@@ -44,6 +44,15 @@ final class ApiEndpointServiceTests: XCTestCase {
         XCTAssertEqual(sut.currentApiEndpoint, .custom(url: URL(string: urlString)))
     }
 
+    func test_an_endpoint_override_wins_over_the_stored_endpoint() {
+        let override = "http://localhost:8090/"
+        userDefaults.setValue("https://www.endpoint.com", forKey: Self.userDefaultsKey)
+
+        createSut(endpointOverride: override)
+
+        XCTAssertEqual(sut.currentApiEndpoint, .custom(url: URL(string: override)))
+    }
+
     func test_sets_default_endpoint_on_init_when_no_userdefaults_are_set() {
         createSut()
         XCTAssertEqual(sut.currentApiEndpoint, ApiEndpointOption.dev)
@@ -125,12 +134,13 @@ final class ApiEndpointServiceTests: XCTestCase {
 
     // MARK: - Private
 
-    private func createSut(userDefaults: UserDefaultsProtocol? = nil) {
+    private func createSut(userDefaults: UserDefaultsProtocol? = nil, endpointOverride: String? = nil) {
         sut = .init(
             appDelegate: mockAppDelegate,
             userDefaults: userDefaults ?? self.userDefaults,
             userDefaultsKey: Self.userDefaultsKey,
             customUrlUserDefaultsKey: Self.customUrlUserDefaultsKey,
+            endpointOverride: endpointOverride,
             rebootDelay: .inverted
         )
     }

@@ -37,7 +37,21 @@ final class BagPage {
         app.descendants(matching: .any)[AccessibilityID.Bag.emptyState]
     }
 
+    var errorView: XCUIElement {
+        app.descendants(matching: .any)[AccessibilityID.Bag.errorView]
+    }
+
+    var errorRetryButton: XCUIElement {
+        app.buttons[AccessibilityID.Bag.errorRetryButton]
+    }
+
     // MARK: - Actions
+
+    @discardableResult
+    func tapRetry() -> Self {
+        errorRetryButton.tap()
+        return self
+    }
 
     @discardableResult
     func open() -> Self {

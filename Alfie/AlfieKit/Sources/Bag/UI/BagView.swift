@@ -77,6 +77,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
                     ),
                 ]
             )
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Bag.errorView)
         }
     }
