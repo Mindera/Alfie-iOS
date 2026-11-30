@@ -25,7 +25,7 @@ public final class BagViewModel: BagViewModelProtocol {
         self.dependencies = dependencies
         self.navigate = navigate
 
-        show(dependencies.cartService.cart)
+        resolveState(for: dependencies.cartService.cart)
         cartSubscription = dependencies.cartService.cartPublisher
             .receive(on: dependencies.scheduler)
             .sink { [weak self] in self?.cartDidChange(to: $0) }
@@ -90,12 +90,14 @@ public final class BagViewModel: BagViewModelProtocol {
                 dependencies.log.error("Error fetching the cart: \(error)")
                 guard readID == latestReadID else { return }
                 let error = error as? BFFRequestError ?? BFFRequestError(type: .generic, error: error)
-                readPhase = .failed(error)
-                if Self.hasLines(dependencies.cartService.cart) {
+                if dependencies.cartService.cart?.hasLines == true {
+                    readPhase = .settled
                     transientFailure = error.type
+                } else {
+                    readPhase = .failed(error)
                 }
             }
-            show(dependencies.cartService.cart)
+            resolveState(for: dependencies.cartService.cart)
         }
     }
 
@@ -104,11 +106,11 @@ public final class BagViewModel: BagViewModelProtocol {
         if case .failed = readPhase {
             readPhase = .settled
         }
-        show(cart)
+        resolveState(for: cart)
     }
 
-    private func show(_ cart: Cart?) {
-        if Self.hasLines(cart) {
+    private func resolveState(for cart: Cart?) {
+        if cart?.hasLines == true {
             state = .success(cart)
             return
         }
@@ -122,9 +124,5 @@ public final class BagViewModel: BagViewModelProtocol {
         case .failed(let error):
             state = .error(error)
         }
-    }
-
-    private static func hasLines(_ cart: Cart?) -> Bool {
-        cart?.lines.isEmpty == false
     }
 }

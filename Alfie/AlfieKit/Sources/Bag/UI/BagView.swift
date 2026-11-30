@@ -44,7 +44,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
 
         case .success(let cart):
             // A shopper with no cart and a cart with nothing left in it are the same empty bag.
-            if let cart, !cart.lines.isEmpty {
+            if let cart, cart.hasLines {
                 VStack(spacing: 0) {
                     // The Snackbar belongs to the list, so it rises above the summary, not over it.
                     BagLineList(

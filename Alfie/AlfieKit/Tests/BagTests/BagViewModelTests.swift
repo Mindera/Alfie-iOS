@@ -62,7 +62,7 @@ final class BagViewModelTests: XCTestCase {
         XCTAssertEqual(sut.state.failure?.type, .noInternet)
     }
 
-    func test_didTapRetry_readsAgainAndRecoversFromTheError() {
+    func test_retry_reads_again_and_recovers_from_the_error() {
         showBlockingError()
 
         mockCartService.onFetchCalled = { .fixture(id: "cart-1", lines: [.fixture(id: "line-1")]) }
@@ -115,7 +115,24 @@ final class BagViewModelTests: XCTestCase {
         XCTAssertEqual(sut.transientFailure, .noInternet)
     }
 
-    func test_a_failed_read_superseded_by_a_later_read_shows_no_error() {
+    func test_removing_the_last_line_after_a_failed_re_read_is_an_empty_bag_rather_than_an_error() {
+        let line = CartLine.fixture(id: "line-1")
+        showCart(.fixture(id: "cart-1", lines: [line]))
+        mockCartService.onFetchCalled = { throw BFFRequestError(type: .noInternet) }
+        XCTAssertEmitsValue(from: sut.$transientFailure, where: { $0 != nil }, afterTrigger: { self.sut.viewDidAppear() })
+        mockCartService.onRemoveCalled = { _ in .fixture(id: "cart-1", lines: []) }
+
+        XCTAssertEmitsValue(
+            from: sut.$state,
+            where: { $0.cart?.lines.isEmpty == true },
+            afterTrigger: { self.sut.didSelectDelete(line) }
+        )
+
+        XCTAssertFalse(sut.state.didFail)
+    }
+
+    @MainActor
+    func test_a_failed_read_superseded_by_a_later_read_shows_no_error() async {
         // The cart service runs reads in order, so the earlier read fails while the later one is
         // still in flight. Its failure is not the answer the shopper is waiting for.
         let firstRead = ReadGate()
@@ -134,9 +151,9 @@ final class BagViewModelTests: XCTestCase {
         }
         addTeardownBlock { await secondRead.open() }
         sut.viewDidAppear()
-        wait(for: [firstReadStarted], timeout: .default)
+        await fulfillment(of: [firstReadStarted], timeout: .default)
         sut.viewDidAppear()
-        wait(for: [secondReadStarted], timeout: .default)
+        await fulfillment(of: [secondReadStarted], timeout: .default)
 
         XCTAssertNoEmit(from: sut.$state, afterTrigger: { Task { await firstRead.open() } }, timeout: .default)
 
@@ -147,7 +164,7 @@ final class BagViewModelTests: XCTestCase {
     func test_a_cart_already_held_shows_its_lines_before_any_read() {
         mockCartService.send(cart: .fixture(id: "cart-1", lines: [.fixture(id: "line-1")]))
 
-        sut = .init(dependencies: mockDependencies) { _ in }
+        makeSUT()
 
         XCTAssertEqual(sut.state.cart?.lines.map(\.id), ["line-1"])
     }
@@ -155,7 +172,7 @@ final class BagViewModelTests: XCTestCase {
     func test_a_failed_first_read_with_a_cart_already_held_keeps_the_lines_and_reports_why() {
         mockCartService.send(cart: .fixture(id: "cart-1", lines: [.fixture(id: "line-1")]))
         mockCartService.onFetchCalled = { throw BFFRequestError(type: .timeout) }
-        sut = .init(dependencies: mockDependencies) { _ in }
+        makeSUT()
 
         XCTAssertEmitsValue(
             from: sut.$transientFailure,
@@ -287,18 +304,21 @@ final class BagViewModelTests: XCTestCase {
         XCTAssertEqual(cart?.grandTotal?.amount, 2000)
     }
 
-    func test_didSelectDelete_tracksTheRemovalOnceTheServerHasConfirmedIt() {
+    func test_removing_a_line_tracks_the_removal_once_the_server_has_confirmed_it() {
         let line = CartLine.fixture(id: "line-1")
         showCart(.fixture(id: "cart-1", lines: [line]))
         mockCartService.onRemoveCalled = { _ in .fixture(id: "cart-1", lines: []) }
         let tracked = expectation(description: "removal tracked")
         mockAnalytics.onTrackCalled = { _ in tracked.fulfill() }
 
-        sut.didSelectDelete(line)
+        XCTAssertEmitsValue(
+            from: sut.$state,
+            where: { $0.cart?.lines.isEmpty == true },
+            afterTrigger: { self.sut.didSelectDelete(line) }
+        )
 
         wait(for: [tracked], timeout: .default)
         XCTAssertEqual(mockAnalytics.trackedActions, [.removeFromBag])
-        XCTAssertEqual(sut.state.cart?.lines, [])
     }
 
     func test_didSelectDelete_thatFails_tracksNothingAndLeavesTheBagStanding() {
@@ -391,7 +411,6 @@ final class BagViewModelTests: XCTestCase {
         sut = .init(dependencies: mockDependencies) { [weak self] in self?.capturedRoutes.append($0) }
     }
 
-    /// Puts the view model into `.success` holding `cart`.
     private func showCart(_ cart: Cart) {
         mockCartService.onFetchCalled = { cart }
         XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })

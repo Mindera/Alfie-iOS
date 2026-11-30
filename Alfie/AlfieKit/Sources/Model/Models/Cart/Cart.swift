@@ -15,6 +15,10 @@ public struct Cart: Hashable {
         lines.reduce(0) { $0 + $1.quantity }
     }
 
+    public var hasLines: Bool {
+        !lines.isEmpty
+    }
+
     public init(id: String, lines: [CartLine], subtotal: Money?, grandTotal: Money?) {
         self.id = id
         self.lines = lines
