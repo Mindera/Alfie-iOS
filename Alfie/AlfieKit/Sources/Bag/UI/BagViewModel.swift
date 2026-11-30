@@ -109,7 +109,6 @@ public final class BagViewModel: BagViewModelProtocol {
 
     private func show(_ cart: Cart?) {
         if Self.hasLines(cart) {
-            readPhase = .settled
             state = .success(cart)
             return
         }

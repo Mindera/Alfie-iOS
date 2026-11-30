@@ -85,8 +85,8 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
     /// rather than with a `default`, so a new `BFFRequestErrorType` has to come here and choose its
     /// copy instead of silently inheriting the generic message.
     ///
-    /// Shared with the removal-failure Snackbar, so a failed read and a failed write tell the
-    /// shopper the same thing about the same cause.
+    /// Shared with the Transient error Snackbar, so a Blocking error, a failed re-read and a failed
+    /// removal tell the shopper the same thing about the same cause.
     static func errorMessage(for type: BFFRequestError.BFFRequestErrorType) -> String {
         switch type {
         case .noInternet:
