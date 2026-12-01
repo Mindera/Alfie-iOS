@@ -29,7 +29,7 @@ final class BFFClientServiceErrorTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        StubGraphQLProtocol.response = nil
+        StubGraphQLProtocol.reset()
         sut = nil
         reporter = nil
         try super.tearDownWithError()
@@ -111,42 +111,4 @@ private final class SpyErrorReporter: BFFErrorReporterProtocol {
     func report(error: BFFRequestError, operationName: String, httpStatus: Int?, graphqlErrorCode: String?) {
         reports.append(Report(type: error.type, operationName: operationName, graphqlErrorCode: graphqlErrorCode))
     }
-}
-
-private final class StubGraphQLProtocol: URLProtocol {
-    enum Response {
-        case graphQL(String)
-        case failure(Error)
-    }
-
-    static var response: Response?
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        guard let client else { return }
-        switch Self.response {
-        case .graphQL(let body):
-            let httpResponse = HTTPURLResponse(
-                url: request.url ?? URL(fileURLWithPath: "/"),
-                statusCode: 200,
-                httpVersion: nil,
-                headerFields: ["Content-Type": "application/json"]
-            )
-            if let httpResponse {
-                client.urlProtocol(self, didReceive: httpResponse, cacheStoragePolicy: .notAllowed)
-            }
-            client.urlProtocol(self, didLoad: Data(body.utf8))
-            client.urlProtocolDidFinishLoading(self)
-
-        case .failure(let error):
-            client.urlProtocol(self, didFailWithError: error)
-
-        case nil:
-            client.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
-        }
-    }
-
-    override func stopLoading() { }
 }
