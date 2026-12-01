@@ -42,8 +42,6 @@ class IntegrationTestCase: XCTestCase {
 
         try await skipUnlessBFFReady()
 
-        // Fresh service per test → fresh Apollo in-memory cache, so a cached page/details response
-        // can't leak into another test's pagination/sort/filter assertions.
         sut = BFFClientService(
             url: url,
             logRequests: false,

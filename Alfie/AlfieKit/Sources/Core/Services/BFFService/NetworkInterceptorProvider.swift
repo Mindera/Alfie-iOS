@@ -4,7 +4,6 @@ import BFFGraph
 import Model
 
 final class NetworkInterceptorProvider: InterceptorProvider {
-    private let store: ApolloStore
     private let client: URLSessionClient
     private let reachabilityService: ReachabilityServiceProtocol
     private let apiKeyService: BFFApiKeyServiceProtocol
@@ -13,13 +12,11 @@ final class NetworkInterceptorProvider: InterceptorProvider {
 
     init(
         client: URLSessionClient,
-        store: ApolloStore,
         reachabilityService: ReachabilityServiceProtocol,
         apiKeyService: BFFApiKeyServiceProtocol,
         logRequests: Bool,
         log: Logger
     ) {
-        self.store = store
         self.client = client
         self.reachabilityService = reachabilityService
         self.apiKeyService = apiKeyService
@@ -39,16 +36,6 @@ final class NetworkInterceptorProvider: InterceptorProvider {
         // without anyone needing to remember to bump a separate constant.
         let retryInterceptor = RetryInterceptor() // Custom
         interceptors.append(MaxRetryInterceptor(maxRetriesAllowed: retryInterceptor.configuration.chainSafetyCap))
-        // Only queries are cacheable. Apollo's CacheReadInterceptor already skips mutations, so
-        // the read side is belt-and-braces; the write side is not — CacheWriteInterceptor gates
-        // only on `.fetchIgnoringCacheCompletely`, so without this a mutation's response would be
-        // written to the store. That is harmless while `SchemaConfiguration.cacheKeyInfo` returns
-        // nil and records key by field path, but the moment anything normalises by `id` a
-        // mutation's cart would merge into the record a CartQuery reads.
-        let isCacheable = Operation.isQuery
-        if isCacheable {
-            interceptors.append(CacheReadInterceptor(store: self.store))
-        }
         interceptors.append(NetworkPreConditionInterceptor(reachabilityService: self.reachabilityService)) // Custom
         interceptors.append(AuthorizationInterceptor(apiKeyService: self.apiKeyService))
         if logRequests {
@@ -66,9 +53,6 @@ final class NetworkInterceptorProvider: InterceptorProvider {
         interceptors.append(MultipartResponseParsingInterceptor())
         interceptors.append(JSONResponseParsingInterceptor())
         interceptors.append(AutomaticPersistedQueryInterceptor())
-        if isCacheable {
-            interceptors.append(CacheWriteInterceptor(store: self.store))
-        }
 
         return interceptors
     }

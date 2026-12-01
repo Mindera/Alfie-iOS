@@ -32,11 +32,8 @@ public final class BFFClientService: BFFClientServiceProtocol {
         sessionConfiguration.timeoutIntervalForResource = 60
 
         let client = URLSessionClient(sessionConfiguration: sessionConfiguration)
-        let cache = InMemoryNormalizedCache()
-        let store = ApolloStore(cache: cache)
         let provider = NetworkInterceptorProvider(
             client: client,
-            store: store,
             reachabilityService: dependencies.reachabilityService,
             apiKeyService: dependencies.apiKeyService,
             logRequests: logRequests,
@@ -47,7 +44,7 @@ public final class BFFClientService: BFFClientServiceProtocol {
             endpointURL: url.appending(path: BFFEndpoint.graphQL.rawValue)
         )
         self.executor = BFFOperationExecutor(
-            apolloClient: ApolloClient(networkTransport: transport, store: store),
+            apolloClient: ApolloClient(networkTransport: transport, store: ApolloStore()),
             errorReporter: dependencies.errorReporter
         )
     }
@@ -59,11 +56,8 @@ public final class BFFClientService: BFFClientServiceProtocol {
         log.info("menu → handle=\(menuHandle)")
 
         do {
-            // The menu is never served from cache: the normalized cache has no TTL, so a cached menu
-            // would hide merchandising changes until an app relaunch. Always fetch fresh.
             let response = try await executor.fetch(
-                BFFGraphAPI.MainMenuQuery(handle: menuHandle),
-                cachePolicy: .fetchIgnoringCacheData
+                BFFGraphAPI.MainMenuQuery(handle: menuHandle)
             )
             let items = response.menu.convertToNavigationItems()
             if items.isEmpty {
@@ -330,13 +324,8 @@ public final class BFFClientService: BFFClientServiceProtocol {
         log.info("getCart → cartId=\(cartId)")
 
         do {
-            // The cart never touches the cache, in either direction: a stale bag is worse than no
-            // bag, and every mutation already returns the authoritative cart. `Completely` rather
-            // than `.fetchIgnoringCacheData`, which skips the read but still writes — that write
-            // is one nobody reads, and it leaves a stale cart for the next caller to trip over.
             let response = try await executor.fetch(
                 BFFGraphAPI.CartQuery(cartId: cartId),
-                cachePolicy: .fetchIgnoringCacheCompletely,
                 mapError: { $0.mappingCartNotFound() }
             )
             return received(response.cart.fragments.cartFragment, from: "getCart")
