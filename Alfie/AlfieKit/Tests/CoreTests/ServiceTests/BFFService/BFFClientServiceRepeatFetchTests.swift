@@ -10,19 +10,7 @@ final class BFFClientServiceRepeatFetchTests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [StubGraphQLProtocol.self]
-        sut = BFFClientService(
-            url: try XCTUnwrap(URL(string: "https://www.endpoint.com/")),
-            sessionConfiguration: configuration,
-            logRequests: false,
-            dependencies: BFFClientDependencyContainer(
-                reachabilityService: MockReachabilityService(),
-                restNetworkClient: NetworkClient(log: Log.DummyLogger()),
-                apiKeyService: MockBFFApiKeyService()
-            ),
-            log: Log.DummyLogger()
-        )
+        sut = try .overStubbedGraphQL()
     }
 
     override func tearDownWithError() throws {

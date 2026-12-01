@@ -7,7 +7,6 @@ import Foundation
 import Mocks
 import XCTest
 
-/// Mutations are not idempotent: a retried `addToCart` adds the line twice.
 final class MutationInterceptorChainTests: XCTestCase {
     // MARK: - Retry
 
