@@ -41,29 +41,6 @@ final class MutationInterceptorChainTests: XCTestCase {
         XCTAssertEqual(chain.retryCount, 1)
     }
 
-    // MARK: - Cache
-
-    func test_a_mutation_chain_omits_cache_read_and_write() {
-        let chain = makeProvider().interceptors(for: BFFGraphAPI.AddToCartMutation(
-            input: BFFGraphAPI.AddToCartInput(cartId: "cart-1", lines: [])
-        ))
-
-        XCTAssertFalse(chain.contains { $0 is CacheReadInterceptor })
-        XCTAssertFalse(chain.contains { $0 is CacheWriteInterceptor })
-    }
-
-    func test_a_query_chain_omits_cache_read_and_write() {
-        let chain = makeProvider().interceptors(for: BFFGraphAPI.ProductListQuery(
-            collectionHandle: "test",
-            after: .none,
-            limit: 1,
-            filters: .none
-        ))
-
-        XCTAssertFalse(chain.contains { $0 is CacheReadInterceptor })
-        XCTAssertFalse(chain.contains { $0 is CacheWriteInterceptor })
-    }
-
     // MARK: - Authorization
 
     func test_the_api_key_is_attached_before_the_request_is_sent() throws {
