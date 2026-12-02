@@ -37,8 +37,7 @@ final class ServiceProvider: ServiceProviderProtocol {
         self.apiEndpointService = ApiEndpointService(
             appDelegate: AppDelegate.instance,
             userDefaults: userDefaults,
-            usesStoredEndpoint: !isUITest,
-            endpointOverride: ProcessInfo.uiTestBFFBaseURL
+            usesStoredEndpoint: !isUITest
         )
         self.bffApiKeyService = BFFApiKeyService(userDefaults: userDefaults, apiEndpointService: apiEndpointService)
         self.webUrlProvider = WebURLProvider(host: ThemedURL.preferredHost, log: log)

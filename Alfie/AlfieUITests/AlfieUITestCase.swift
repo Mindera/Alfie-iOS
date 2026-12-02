@@ -5,12 +5,9 @@ class AlfieUITestCase: XCTestCase {
     private(set) var app: XCUIApplication!
     let timeout: TimeInterval = 5
 
-    var launchEnvironment: [String: String] { [:] }
-
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = Self.makeApp()
-        app.launchEnvironment.merge(launchEnvironment) { _, new in new }
         app.launch()
     }
 

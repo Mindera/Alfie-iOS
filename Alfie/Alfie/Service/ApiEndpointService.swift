@@ -20,7 +20,6 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         userDefaultsKey: String = ApiEndpointService.defaultUserDefaultsKey,
         customUrlUserDefaultsKey: String = ApiEndpointService.defaultCustomUrlUserDefaultsKey,
         usesStoredEndpoint: Bool = true,
-        endpointOverride: String? = nil,
         rebootDelay: TimeInterval = 5
     ) {
         self.appDelegate = appDelegate
@@ -29,7 +28,7 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         self.customApiUrlUserDefaultsKey = customUrlUserDefaultsKey
         self.rebootDelay = rebootDelay
         let storedApiUrl: String? = usesStoredEndpoint ? userDefaults.value(for: userDefaultsKey) : nil
-        self.currentApiEndpoint = ApiEndpointOption.option(with: endpointOverride ?? storedApiUrl)
+        self.currentApiEndpoint = ApiEndpointOption.option(with: storedApiUrl)
     }
 
     var lastCustomApiEndpoint: URL? {
