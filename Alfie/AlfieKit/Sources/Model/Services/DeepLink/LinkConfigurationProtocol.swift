@@ -15,7 +15,6 @@ public extension LinkConfigurationProtocol {
 
     func isURLSupported(_ url: URL) -> Bool {
         guard
-            url.absoluteString != "about:blank", // Prevents a crash on iOS 16.1
             let scheme = url.scheme,
             let host = url.host()
         else {
