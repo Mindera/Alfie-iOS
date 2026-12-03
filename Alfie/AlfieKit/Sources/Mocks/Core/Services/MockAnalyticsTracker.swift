@@ -14,10 +14,13 @@ public class MockAnalyticsTracker: AnalyticsTracker {
         }
     }
 
+    public var onTrackCalled: ((AnalyticsEvent) -> Void)?
+
     public init() { }
 
     public func track(_ event: AnalyticsEvent) {
         trackedEvents.append(event)
+        onTrackCalled?(event)
     }
 
     /// The value carried by `parameter` on each tracked `action`, in order.

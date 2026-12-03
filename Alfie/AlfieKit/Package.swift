@@ -142,10 +142,10 @@ let package = Package(
             name: "Bag",
             dependencies: [
                 "Model",
-                "MyAccount",
                 "ProductDetails",
                 "SharedUI",
-                "Wishlist",
+                "Web",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
@@ -417,6 +417,7 @@ let package = Package(
                 // names them directly rather than relying on `Bag` re-exporting them.
                 "ProductDetails",
                 "TestUtils",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 

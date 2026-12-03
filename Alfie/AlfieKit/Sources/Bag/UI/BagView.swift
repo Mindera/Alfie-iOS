@@ -8,7 +8,7 @@ import Mocks
 
 struct BagView<ViewModel: BagViewModelProtocol>: View {
     @StateObject private var viewModel: ViewModel
-    @State private var removalSnackbarConfiguration: SnackbarViewConfiguration?
+    @State private var snackbarConfiguration: SnackbarViewConfiguration?
 
     init(viewModel: ViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
@@ -20,19 +20,19 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
             .onAppear {
                 viewModel.viewDidAppear()
             }
-            // A failed removal is transient and never leaves the bag. Dismissing the Snackbar
-            // clears the outcome so an identical later one re-presents cleanly.
-            .onChange(of: viewModel.removalFailure) { failure in
+            // A Transient error never replaces the Lines. Dismissing the Snackbar clears the outcome
+            // so an identical later one re-presents cleanly.
+            .onChange(of: viewModel.transientFailure) { failure in
                 guard let failure else {
-                    removalSnackbarConfiguration = nil
+                    snackbarConfiguration = nil
                     return
                 }
-                removalSnackbarConfiguration = .init(
+                snackbarConfiguration = .init(
                     type: .error,
                     text: Self.errorMessage(for: failure),
                     showCloseButton: true,
                     icon: Icon.warning.image,
-                    onDismiss: viewModel.didDismissRemovalFailure
+                    onDismiss: viewModel.didDismissTransientFailure
                 )
             }
     }
@@ -44,7 +44,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
 
         case .success(let cart):
             // A shopper with no cart and a cart with nothing left in it are the same empty bag.
-            if let cart, !cart.lines.isEmpty {
+            if let cart, cart.hasLines {
                 VStack(spacing: 0) {
                     // The Snackbar belongs to the list, so it rises above the summary, not over it.
                     BagLineList(
@@ -52,13 +52,13 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
                         onSelect: viewModel.didSelectLine,
                         onDelete: viewModel.didSelectDelete
                     )
-                    .snackbarView(configuration: $removalSnackbarConfiguration)
+                    .snackbarView(configuration: $snackbarConfiguration)
                     BagPurchaseSummary(total: cart.grandTotal.amountFormattedOrUnavailable)
                 }
                 // The Snackbar goes with the list, so a failure cannot outlive it and re-present later.
                 .onDisappear {
-                    removalSnackbarConfiguration = nil
-                    viewModel.didDismissRemovalFailure()
+                    snackbarConfiguration = nil
+                    viewModel.didDismissTransientFailure()
                 }
             } else {
                 EmptyStateView(icon: .bag, title: L10n.Bag.Empty.title)
@@ -77,6 +77,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
                     ),
                 ]
             )
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.Bag.errorView)
         }
     }
@@ -85,8 +86,8 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
     /// rather than with a `default`, so a new `BFFRequestErrorType` has to come here and choose its
     /// copy instead of silently inheriting the generic message.
     ///
-    /// Shared with the removal-failure Snackbar, so a failed read and a failed write tell the
-    /// shopper the same thing about the same cause.
+    /// Shared with the Transient error Snackbar, so a Blocking error, a failed re-read and a failed
+    /// removal tell the shopper the same thing about the same cause.
     static func errorMessage(for type: BFFRequestError.BFFRequestErrorType) -> String {
         switch type {
         case .noInternet:
