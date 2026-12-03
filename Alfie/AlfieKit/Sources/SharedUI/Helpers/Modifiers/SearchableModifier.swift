@@ -297,20 +297,10 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
     private func onCancelButtonTapped() {
         if let transition, transition.isGrowFromTrailingIcon {
             animateOpacity(to: 0)
-            if #available(iOS 17.0, *) {
-                withAnimation(.standardDecelerate) {
-                    animatingTransition = true
-                } completion: {
-                    onCancel?()
-                }
-            } else {
-                withAnimation(.standardDecelerate) {
-                    animatingTransition = true
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    onCancel?()
-                }
+            withAnimation(.standardDecelerate) {
+                animatingTransition = true
+            } completion: {
+                onCancel?()
             }
         } else {
             onCancel?()

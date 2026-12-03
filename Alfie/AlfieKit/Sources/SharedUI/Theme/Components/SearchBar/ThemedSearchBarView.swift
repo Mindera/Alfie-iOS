@@ -362,7 +362,6 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
     }
 }
 
-@available(iOS 17, *)
 #Preview {
     VStack {
         Text("Soft")
