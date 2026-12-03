@@ -124,9 +124,8 @@ public final class CategoriesViewModel: CategoriesViewModelProtocol {
 
     @MainActor
     public func refresh() async {
-        // Pull-to-refresh keeps its own spinner (no flip to `.loading`) and keeps the current list on
-        // screen. The menu is never cached, so this always re-fetches. If a fetch is already in
-        // flight (e.g. the initial load) `fetchNavigationItems` no-ops, so the two can't race.
+        // If a fetch is already in flight (e.g. the initial load) `fetchNavigationItems` no-ops, so
+        // the two can't race.
         await fetchNavigationItems()
     }
 

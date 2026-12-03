@@ -35,8 +35,10 @@ stale against it.
   and a read sent before a write can publish the older Cart after it.
 - A failed quantity update re-reads the Cart: BigCommerce applies an update Line by Line and can
   fail with earlier Lines committed.
-- Mutations are excluded from the retry interceptor and the Apollo cache. A retried add would
-  raise the Line's quantity twice.
+- Mutations are excluded from the retry interceptor. A retried add would raise the Line's quantity
+  twice.
+- The app keeps no client cache of BFF answers: every read, the Cart's included, reaches the BFF.
+  A cached answer had no expiry and showed old prices, stock and Lines until relaunch.
 - The BFF accepts at most 50 Lines per request, each with a quantity of 1–100. It limits neither
   the Cart itself nor a Line's running quantity, and knows nothing of stock: an over-order fails
   at the platform as a `BAD_REQUEST`. The app surfaces the rejection rather

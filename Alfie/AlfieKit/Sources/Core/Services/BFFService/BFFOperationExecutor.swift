@@ -19,21 +19,24 @@ final class BFFOperationExecutor {
     /// nothing to add passes failures through untouched.
     func fetch<Query: GraphQLQuery>(
         _ query: Query,
-        cachePolicy: CachePolicy = .default,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Query.Data {
         try await execute(operationName: Query.operationName, mapError: mapError) { [apolloClient] resultHandler in
-            apolloClient.fetch(query: query, cachePolicy: cachePolicy, resultHandler: resultHandler)
+            apolloClient.fetch(
+                query: query,
+                cachePolicy: .fetchIgnoringCacheCompletely,
+                resultHandler: resultHandler
+            )
         }
     }
 
-    /// `mapError` as in `fetch(_:cachePolicy:mapError:)`.
+    /// `mapError` as in `fetch(_:mapError:)`.
     func perform<Mutation: GraphQLMutation>(
         _ mutation: Mutation,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Mutation.Data {
         try await execute(operationName: Mutation.operationName, mapError: mapError) { [apolloClient] resultHandler in
-            apolloClient.perform(mutation: mutation, resultHandler: resultHandler)
+            apolloClient.perform(mutation: mutation, publishResultToStore: false, resultHandler: resultHandler)
         }
     }
 

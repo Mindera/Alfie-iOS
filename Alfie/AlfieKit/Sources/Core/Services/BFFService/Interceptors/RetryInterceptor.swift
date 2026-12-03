@@ -79,7 +79,7 @@ final class RetryInterceptor: ApolloInterceptor {
         // Never retry non-idempotent operations, and only act on completed responses
         // that carry a status code we care about.
         guard
-            Operation.isQuery,
+            Operation.operationType == .query,
             let statusCode = response?.httpResponse.statusCode,
             let kind = TransientFailureKind(statusCode: statusCode)
         else {
