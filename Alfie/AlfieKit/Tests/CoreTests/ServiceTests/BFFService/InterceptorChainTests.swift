@@ -7,7 +7,7 @@ import Foundation
 import Mocks
 import XCTest
 
-final class MutationInterceptorChainTests: XCTestCase {
+final class InterceptorChainTests: XCTestCase {
     // MARK: - Retry
 
     func test_a_transient_failure_on_a_mutation_is_not_retried_so_an_add_cannot_double_add() {

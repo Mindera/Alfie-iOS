@@ -22,7 +22,11 @@ final class BFFOperationExecutor {
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Query.Data {
         try await execute(operationName: Query.operationName, mapError: mapError) { [apolloClient] resultHandler in
-            apolloClient.fetch(query: query, resultHandler: resultHandler)
+            apolloClient.fetch(
+                query: query,
+                cachePolicy: .fetchIgnoringCacheCompletely,
+                resultHandler: resultHandler
+            )
         }
     }
 
@@ -32,7 +36,7 @@ final class BFFOperationExecutor {
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Mutation.Data {
         try await execute(operationName: Mutation.operationName, mapError: mapError) { [apolloClient] resultHandler in
-            apolloClient.perform(mutation: mutation, resultHandler: resultHandler)
+            apolloClient.perform(mutation: mutation, publishResultToStore: false, resultHandler: resultHandler)
         }
     }
 

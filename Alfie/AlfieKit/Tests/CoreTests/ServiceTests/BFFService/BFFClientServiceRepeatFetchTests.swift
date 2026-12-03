@@ -19,6 +19,7 @@ final class BFFClientServiceRepeatFetchTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    // A refresh must reach the BFF, never an in-memory answer (#218).
     func test_product_list_repeated_with_identical_arguments_reaches_the_network_each_time() async throws {
         StubGraphQLProtocol.response = .graphQL("""
         {"data":{"productList":{"__typename":"ProductListing","totalCount":0,\
