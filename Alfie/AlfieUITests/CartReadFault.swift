@@ -1,7 +1,8 @@
 import XCTest
 
 /// The Mock BFF's Injected fault on cart reads (Alfie-BFF `docs/mock-platform.md`): one switch for
-/// the whole BFF, so whoever switches it on must switch it off.
+/// the whole BFF, so whoever switches it on must switch it off, and no other cart test may run
+/// against that BFF while it is on. Keep `AlfieUI.xctestplan` serial.
 enum CartReadFault {
     struct SwitchFailed: Error, CustomStringConvertible {
         let method: String
