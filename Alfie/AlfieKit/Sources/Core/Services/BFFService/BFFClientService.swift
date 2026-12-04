@@ -239,7 +239,7 @@ public final class BFFClientService: BFFClientServiceProtocol {
         do {
             return try await dependencies.restNetworkClient.getData(
                 from: url,
-                authenticationToken: dependencies.bearerCredential
+                authenticationToken: dependencies.apiKeyService.currentApiKey
             )
         } catch {
             throw BFFRequestError(type: .generic)
