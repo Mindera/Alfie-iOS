@@ -96,17 +96,17 @@ struct ToolbarDemoView: View {
             trailingToolbarContent
         }
         .modifier(ThemedToolbarModifier(showDivider: alwaysShowDivider))
-        .onChange(of: leftAlign) { newValue in
+        .onChange(of: leftAlign) { _, newValue in
             if newValue {
                 showLogo = false
             }
         }
-        .onChange(of: showLogo) { newValue in
+        .onChange(of: showLogo) { _, newValue in
             if newValue {
                 leftAlign = false
             }
         }
-        .onChange(of: darkMode) { newValue in
+        .onChange(of: darkMode) { _, newValue in
             if newValue {
                 alwaysShowDivider = true
             }

@@ -271,7 +271,7 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
                 showSearchBar = true
             }
         }
-        .onChange(of: scrollOffset) { newValue in
+        .onChange(of: scrollOffset) { _, newValue in
             guard
                 pullToSearchConfig.isEnabled,
                 let threshold = pullToSearchConfig.searchFocusThreshold
@@ -283,7 +283,7 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
             updateOpacity(for: newValue.y, threshold: threshold)
             updateSearchBarYOffset(for: newValue.y)
         }
-        .onChange(of: searchBarFocused) { newValue in
+        .onChange(of: searchBarFocused) { _, newValue in
             updateOpacity(for: scrollOffset.y, threshold: pullToSearchConfig.searchFocusThreshold)
 
             guard containsResultsView else { return }

@@ -76,12 +76,12 @@ struct ChipsDemoView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, theme.sizing.spacingSpacingMd)
-        .onChange(of: isSelected) { newValue in
+        .onChange(of: isSelected) { _, newValue in
             if newValue {
                 isDisabled = false
             }
         }
-        .onChange(of: isDisabled) { newValue in
+        .onChange(of: isDisabled) { _, newValue in
             if newValue {
                 isSelected = false
             }
