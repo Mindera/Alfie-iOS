@@ -1,7 +1,6 @@
 import SharedUI
 import SwiftUI
 
-@available(iOS 17.0, *)
 struct PageControlCarouselDemoView: View {
     private var smallColors: [Color] {
         [theme.color.borderSoft, theme.color.borderMedium, theme.color.borderStrong, theme.color.contentContentTerciary]
@@ -116,7 +115,6 @@ struct PageControlCarouselDemoView: View {
     }
 }
 
-@available(iOS 17.0, *)
 #Preview {
     PageControlCarouselDemoView()
 }

@@ -142,13 +142,8 @@ public struct StyleGuideDemoView: View {
                 .modifier(ContainerDemoViewModifier())
 
         case .pageControl:
-            if #available(iOS 17.0, *) {
-                PageControlCarouselDemoView()
-                    .modifier(ContainerDemoViewModifier())
-            } else {
-                PageControlDemoView()
-                    .modifier(ContainerDemoViewModifier())
-            }
+            PageControlCarouselDemoView()
+                .modifier(ContainerDemoViewModifier())
 
         case .modal:
             ModalDemoView()

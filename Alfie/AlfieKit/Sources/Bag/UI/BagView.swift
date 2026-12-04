@@ -22,7 +22,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
             }
             // A Transient error never replaces the Lines. Dismissing the Snackbar clears the outcome
             // so an identical later one re-presents cleanly.
-            .onChange(of: viewModel.transientFailure) { failure in
+            .onChange(of: viewModel.transientFailure) { _, failure in
                 guard let failure else {
                     snackbarConfiguration = nil
                     return

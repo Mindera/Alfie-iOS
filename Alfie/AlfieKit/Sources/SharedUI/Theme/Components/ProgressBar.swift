@@ -40,7 +40,7 @@ public struct ProgressBar: View {
                     .onAppear {
                         width = geometry.size.width
                     }
-                    .onChange(of: geometry.size) { size in
+                    .onChange(of: geometry.size) { _, size in
                         width = size.width
                     }
             }

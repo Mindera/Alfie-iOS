@@ -1,4 +1,3 @@
-import AlicerceLogging
 import OrderedCollections
 import SwiftUI
 
@@ -17,8 +16,6 @@ public struct TabbedView<Content>: View where Content: View {
         Array(tabs.keys)
     }
 
-    /// - Parameters:
-    ///   - lazyLoading: always true on iOS 16!
     public init(
         currentIndex: Binding<Int>,
         style: TabControl.Style,
@@ -42,47 +39,28 @@ public struct TabbedView<Content>: View where Content: View {
         }
     }
 
-    @ViewBuilder private var tabbedCarousel: some View {
-        if #available(iOS 17.0, *) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                if lazyLoading {
-                    LazyHStack(spacing: theme.sizing.spacingSpacingNone) { stackContent }
-                        .scrollTargetLayout()
-                } else {
-                    HStack(spacing: theme.sizing.spacingSpacingNone) { stackContent }
-                        .scrollTargetLayout()
-                }
-            }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: .init(get: {
-                currentIndex
-            }, set: { newValue in
-                guard let newValue else {
-                    return
-                }
-                currentIndex = newValue
-            }))
-            .scrollDisabled(!swipeToSwitchTabEnabled)
-        } else {
-            TabView(selection: $currentIndex) {
-                ForEach(Array(tabs.enumerated()), id: \.0) { _, tab in
-                    tab.value
-                    // this doesnt do anything, its just a simple hack to disable the swipe on iOS 16
-                        .gesture(swipeToSwitchTabEnabled ? nil : DragGesture())
-                        .accessibilityIdentifier(tab.key.accessibilityId.orEmpty)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .task {
-                if !lazyLoading {
-                    log.info("Beware: Lazy Loading on TabbedView cannot be disabled on iOS 16")
-                }
+    private var tabbedCarousel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            if lazyLoading {
+                LazyHStack(spacing: theme.sizing.spacingSpacingNone) { stackContent }
+                    .scrollTargetLayout()
+            } else {
+                HStack(spacing: theme.sizing.spacingSpacingNone) { stackContent }
+                    .scrollTargetLayout()
             }
         }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: .init(get: {
+            currentIndex
+        }, set: { newValue in
+            guard let newValue else {
+                return
+            }
+            currentIndex = newValue
+        }))
+        .scrollDisabled(!swipeToSwitchTabEnabled)
     }
 
-    @available(iOS 17.0, *)
-    // swiftlint:disable:next attributes
     @ViewBuilder private var stackContent: some View {
         ForEach(Array(tabs.enumerated()), id: \.0) { _, tab in
             tab.value
