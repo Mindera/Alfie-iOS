@@ -62,7 +62,7 @@ public final class BFFErrorReporter: BFFErrorReporterProtocol {
         case .noInternet:
             return "network"
 
-        case .product, .cart, .emptyResponse:
+        case .product, .cart, .customer, .emptyResponse:
             return "graphql"
 
         case .generic:
@@ -75,7 +75,7 @@ public final class BFFErrorReporter: BFFErrorReporterProtocol {
         case .serverError, .generic:
             return true
 
-        case .product, .cart, .emptyResponse, .rateLimited, .timeout, .noInternet:
+        case .product, .cart, .customer, .emptyResponse, .rateLimited, .timeout, .noInternet:
             // "No products", an expired cart and similar GraphQL-level signals are legitimate
             // empty states, not failures — keep them out of Crashlytics. Rate-limit /
             // timeout / network are operational signals tracked via Analytics only.

@@ -6,20 +6,20 @@ import Model
 final class NetworkInterceptorProvider: InterceptorProvider {
     private let client: URLSessionClient
     private let reachabilityService: ReachabilityServiceProtocol
-    private let apiKeyService: BFFApiKeyServiceProtocol
+    private let credential: () -> String?
     private let logRequests: Bool
     private let log: Logger
 
     init(
         client: URLSessionClient,
         reachabilityService: ReachabilityServiceProtocol,
-        apiKeyService: BFFApiKeyServiceProtocol,
+        credential: @escaping () -> String?,
         logRequests: Bool,
         log: Logger
     ) {
         self.client = client
         self.reachabilityService = reachabilityService
-        self.apiKeyService = apiKeyService
+        self.credential = credential
         self.logRequests = logRequests
         self.log = log
     }
@@ -37,7 +37,7 @@ final class NetworkInterceptorProvider: InterceptorProvider {
         let retryInterceptor = RetryInterceptor() // Custom
         interceptors.append(MaxRetryInterceptor(maxRetriesAllowed: retryInterceptor.configuration.chainSafetyCap))
         interceptors.append(NetworkPreConditionInterceptor(reachabilityService: self.reachabilityService)) // Custom
-        interceptors.append(AuthorizationInterceptor(apiKeyService: self.apiKeyService))
+        interceptors.append(AuthorizationInterceptor(credential: self.credential))
         if logRequests {
             interceptors.append(RequestLogInterceptor(log: log)) // Custom
         }

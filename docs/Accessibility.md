@@ -93,7 +93,8 @@ final class ProductListingPage {
 
 Every UI test class subclasses `AlfieUITestCase`, which launches the app with the UI test signal
 (`ALFIE_UI_TEST=1` in the launch environment, read by `ProcessInfo.isUITest`, Debug builds only) and
-pinned to `en_US`. With the signal the app clears its saved state (keeping the debug endpoint and BFF
+pinned to `en_US`. It also hands the app the run's BFF API key (`ALFIE_BFF_API_KEY`), which the
+app sends in place of a stored one. With the signal the app clears its saved state (keeping the debug endpoint and BFF
 API key settings, which it ignores in favour of the default endpoint), skips Firebase, Braze and the
 push prompt, reads Remote Config from the bundled local config only, and skips the splash delay.
 

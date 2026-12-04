@@ -3,21 +3,37 @@ import Foundation
 import Model
 
 public final class MockSessionService: SessionServiceProtocol {
-    public var isUserSignedInPublisher: AnyPublisher<Bool, Never> {
-        $isUserSignedIn.eraseToAnyPublisher()
+    private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
+
+    public var state: CustomerSessionState { stateSubject.value }
+    public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
+
+    public init(state: CustomerSessionState = .signedOut) {
+        self.stateSubject = .init(state)
     }
 
-    @Published private var isUserSignedIn: Bool
-
-    public init() {
-        self.isUserSignedIn = false
+    public var onSignInMethodCalled: (() async throws -> SignInMethod)?
+    public func signInMethod() async throws -> SignInMethod {
+        guard let method = try await onSignInMethodCalled?() else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return method
     }
 
-    public func signInUser() {
-        isUserSignedIn = true
+    /// Returns the display name the Customer signs in under.
+    public var onSignInCalled: ((String, String) async throws -> String)?
+    public func signIn(email: String, password: String) async throws {
+        guard let displayName = try await onSignInCalled?(email, password) else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        stateSubject.send(.signedIn(displayName: displayName))
     }
 
-    public func signOutUser() {
-        isUserSignedIn = false
+    public func signOut() {
+        stateSubject.send(.signedOut)
+    }
+
+    public func send(state: CustomerSessionState) {
+        stateSubject.send(state)
     }
 }

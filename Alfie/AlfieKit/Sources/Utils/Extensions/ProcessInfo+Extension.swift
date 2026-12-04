@@ -14,6 +14,11 @@ extension ProcessInfo {
         #endif
     }()
 
+    public static var uiTestBFFApiKey: String? {
+        guard isUITest else { return nil }
+        return processInfo.environment[UITestSignal.bffApiKeyEnvironmentKey]
+    }
+
     public static var isSwiftUIPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }

@@ -5,7 +5,6 @@ import XCTest
 @testable import Mocks
 
 final class HomeViewModelTests: XCTestCase {
-    private var mockSessionService: MockSessionService!
     private var capturedRoute: HomeRoute?
     private var showSearchCalled = false
     private var showScannerCalled = false
@@ -13,7 +12,6 @@ final class HomeViewModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        mockSessionService = MockSessionService()
         capturedRoute = nil
         showSearchCalled = false
         showScannerCalled = false
@@ -21,8 +19,7 @@ final class HomeViewModelTests: XCTestCase {
             dependencies: HomeDependencyContainer(
                 configurationService: MockConfigurationService(),
                 apiEndpointService: MockApiEndpointService(),
-                bffApiKeyService: MockBFFApiKeyService(),
-                sessionService: mockSessionService
+                bffApiKeyService: MockBFFApiKeyService()
             ),
             navigate: { [weak self] route in self?.capturedRoute = route },
             showSearch: { [weak self] in self?.showSearchCalled = true },
@@ -32,7 +29,6 @@ final class HomeViewModelTests: XCTestCase {
 
     override func tearDown() {
         sut = nil
-        mockSessionService = nil
         showScannerCalled = false
         super.tearDown()
     }
@@ -42,16 +38,6 @@ final class HomeViewModelTests: XCTestCase {
         XCTAssertEqual(banners.count, 3)
         XCTAssertEqual(banners.map(\.id), ["hero-1", "hero-2", "hero-3"])
         XCTAssertEqual(banners.map(\.imageName), ["hero-1", "hero-2", "hero-3"])
-    }
-
-    func test_WhenSignedOut_SignInButtonText_ReflectsSignedOutState() {
-        XCTAssertEqual(sut.signInButtonText, L10n.Home.SignIn.Button.cta)
-    }
-
-    func test_WhenSignedIn_SignInButtonText_ReflectsSignedInState() {
-        mockSessionService.signInUser()
-
-        XCTAssertEqual(sut.signInButtonText, L10n.Home.SignOut.Button.cta)
     }
 
     func test_DidTapSearch_CallsShowSearch() {

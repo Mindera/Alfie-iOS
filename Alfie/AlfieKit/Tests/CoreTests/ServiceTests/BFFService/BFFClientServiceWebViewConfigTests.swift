@@ -20,7 +20,8 @@ final class BFFClientServiceWebViewConfigTests: XCTestCase {
             dependencies: BFFClientDependencyContainer(
                 reachabilityService: MockReachabilityService(),
                 restNetworkClient: networkClient,
-                apiKeyService: mockApiKeyService
+                apiKeyService: mockApiKeyService,
+                customerSessionStore: InMemoryCustomerSessionStore()
             ),
             log: Log.DummyLogger()
         )

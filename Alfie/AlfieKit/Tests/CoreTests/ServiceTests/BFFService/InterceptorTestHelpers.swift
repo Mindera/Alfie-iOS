@@ -74,3 +74,24 @@ extension InterceptorTestHelpers {
         )
     }
 }
+
+extension InterceptorTestHelpers {
+    static func makeRequest<Operation: GraphQLOperation>(for operation: Operation) -> HTTPRequest<Operation> {
+        HTTPRequest<Operation>(
+            graphQLEndpoint: endpoint,
+            operation: operation,
+            contentType: "application/json",
+            clientName: "test",
+            clientVersion: "test",
+            additionalHeaders: [:]
+        )
+    }
+
+    static func makeResponse<Operation: GraphQLOperation>(
+        for _: Operation,
+        bodyJSON: String
+    ) -> HTTPResponse<Operation> {
+        let http = HTTPURLResponse(url: endpoint, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [:])!
+        return HTTPResponse<Operation>(response: http, rawData: Data(bodyJSON.utf8), parsedResponse: nil)
+    }
+}

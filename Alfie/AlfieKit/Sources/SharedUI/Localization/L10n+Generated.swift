@@ -46,10 +46,6 @@ public enum L10n {
   public enum Account {
     /// My Address Book
     public static let addressBook = L10n.tr("L10n", "account.address_book")
-    /// Hi, Alfie
-    public static let greeting = L10n.tr("L10n", "account.greeting")
-    /// Member since 2024
-    public static let memberSince = L10n.tr("L10n", "account.member_since")
     /// Orders
     public static let orders = L10n.tr("L10n", "account.orders")
     /// Personal Information
@@ -64,6 +60,12 @@ public enum L10n {
     public static let wallet = L10n.tr("L10n", "account.wallet")
     /// Wishlist
     public static let wishlist = L10n.tr("L10n", "account.wishlist")
+    public enum SignedIn {
+      /// Hi, %@
+      public static func greeting(_ p1: Any) -> String {
+        return L10n.tr("L10n", "account.signed_in.greeting", String(describing: p1))
+      }
+    }
   }
   public enum Bag {
     /// Bag
@@ -175,18 +177,6 @@ public enum L10n {
     public enum SearchBar {
       /// What are you looking for?
       public static let placeholder = L10n.tr("L10n", "home.search_bar.placeholder")
-    }
-    public enum SignIn {
-      public enum Button {
-        /// Sign in
-        public static let cta = L10n.tr("L10n", "home.sign_in.button.cta")
-      }
-    }
-    public enum SignOut {
-      public enum Button {
-        /// Sign out
-        public static let cta = L10n.tr("L10n", "home.sign_out.button.cta")
-      }
     }
   }
   public enum Loading {
@@ -721,6 +711,62 @@ public enum L10n {
       }
     }
   }
+  public enum SignIn {
+    /// Sign in
+    public static let title = L10n.tr("L10n", "sign_in.title")
+    public enum Button {
+      /// Sign in
+      public static let cta = L10n.tr("L10n", "sign_in.button.cta")
+    }
+    public enum Close {
+      public enum Button {
+        /// Close
+        public static let accessibilityLabel = L10n.tr("L10n", "sign_in.close.button.accessibility_label")
+      }
+    }
+    public enum Email {
+      /// Email
+      public static let label = L10n.tr("L10n", "sign_in.email.label")
+    }
+    public enum Error {
+      public enum Generic {
+        /// Something went wrong.
+        public static let message = L10n.tr("L10n", "sign_in.error.generic.message")
+        /// Oops!
+        public static let title = L10n.tr("L10n", "sign_in.error.generic.title")
+      }
+      public enum InvalidCredentials {
+        /// Email or password is incorrect
+        public static let message = L10n.tr("L10n", "sign_in.error.invalid_credentials.message")
+      }
+      public enum NoConnection {
+        /// Check your connection.
+        public static let message = L10n.tr("L10n", "sign_in.error.no_connection.message")
+        /// No connection
+        public static let title = L10n.tr("L10n", "sign_in.error.no_connection.title")
+      }
+      public enum RateLimited {
+        /// Please wait a moment and try again.
+        public static let message = L10n.tr("L10n", "sign_in.error.rate_limited.message")
+        /// Too many requests
+        public static let title = L10n.tr("L10n", "sign_in.error.rate_limited.title")
+      }
+      public enum Retry {
+        /// Retry
+        public static let cta = L10n.tr("L10n", "sign_in.error.retry.cta")
+      }
+      public enum ServerError {
+        /// We're having trouble reaching our servers. Please try again.
+        public static let message = L10n.tr("L10n", "sign_in.error.server_error.message")
+        /// Service unavailable
+        public static let title = L10n.tr("L10n", "sign_in.error.server_error.title")
+      }
+    }
+    public enum Password {
+      /// Password
+      public static let label = L10n.tr("L10n", "sign_in.password.label")
+    }
+  }
   public enum SortBy {
     public enum AlphaAsc {
       /// A-Z
@@ -871,8 +917,6 @@ public extension L10n {
       case accessibilityWishlist = "accessibility.wishlist"
       case accessibilityWishlistEmpty = "accessibility.wishlistEmpty"
       case accountAddressBook = "account.address_book"
-      case accountGreeting = "account.greeting"
-      case accountMemberSince = "account.member_since"
       case accountOrders = "account.orders"
       case accountPersonalInformation = "account.personal_information"
       case accountSettings = "account.settings"
@@ -880,6 +924,7 @@ public extension L10n {
       case accountSignOut = "account.sign_out"
       case accountWallet = "account.wallet"
       case accountWishlist = "account.wishlist"
+      case accountSignedInGreeting = "account.signed_in.greeting"
       case bagTitle = "bag.title"
       case bagAmountUnavailable = "bag.amount.unavailable"
       case bagContinueCta = "bag.continue.cta"
@@ -904,8 +949,6 @@ public extension L10n {
       case homeLoggedInSubtitle = "home.logged_in.subtitle"
       case homeLoggedInTitle = "home.logged_in.title"
       case homeSearchBarPlaceholder = "home.search_bar.placeholder"
-      case homeSignInButtonCta = "home.sign_in.button.cta"
-      case homeSignOutButtonCta = "home.sign_out.button.cta"
       case loadingTitle = "loading.title"
       case pdpAvailabilityOnlineNote = "pdp.availability.online_note"
       case pdpColourOutOfStockAccessibilityValue = "pdp.colour.out_of_stock.accessibility_value"
@@ -1030,6 +1073,21 @@ public extension L10n {
       case shopCategoriesErrorViewServerErrorMessage = "shop.categories.error_view.server_error.message"
       case shopCategoriesErrorViewServerErrorTitle = "shop.categories.error_view.server_error.title"
       case shopCategoriesSegmentTitle = "shop.categories.segment.title"
+      case signInTitle = "sign_in.title"
+      case signInButtonCta = "sign_in.button.cta"
+      case signInCloseButtonAccessibilityLabel = "sign_in.close.button.accessibility_label"
+      case signInEmailLabel = "sign_in.email.label"
+      case signInErrorGenericMessage = "sign_in.error.generic.message"
+      case signInErrorGenericTitle = "sign_in.error.generic.title"
+      case signInErrorInvalidCredentialsMessage = "sign_in.error.invalid_credentials.message"
+      case signInErrorNoConnectionMessage = "sign_in.error.no_connection.message"
+      case signInErrorNoConnectionTitle = "sign_in.error.no_connection.title"
+      case signInErrorRateLimitedMessage = "sign_in.error.rate_limited.message"
+      case signInErrorRateLimitedTitle = "sign_in.error.rate_limited.title"
+      case signInErrorRetryCta = "sign_in.error.retry.cta"
+      case signInErrorServerErrorMessage = "sign_in.error.server_error.message"
+      case signInErrorServerErrorTitle = "sign_in.error.server_error.title"
+      case signInPasswordLabel = "sign_in.password.label"
       case sortByAlphaAscTitle = "sort_by.alpha_asc.title"
       case sortByMostPopularTitle = "sort_by.most_popular.title"
       case sortByPriceHighToLowTitle = "sort_by.price_high_to_low.title"

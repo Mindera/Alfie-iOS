@@ -82,6 +82,9 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
                     bffApiKeyService: serviceProvider.bffApiKeyService,
                     present: present
                 )
+            },
+            makeSignInView: { present in
+                SignInViewFactory.make(sessionService: serviceProvider.sessionService, present: present)
             }
         )
         let productDetailsDependencyContainer = ProductDetailsDependencyContainer(
@@ -138,8 +141,7 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
         let homeDependencyContainer = HomeDependencyContainer(
             configurationService: serviceProvider.configurationService,
             apiEndpointService: serviceProvider.apiEndpointService,
-            bffApiKeyService: serviceProvider.bffApiKeyService,
-            sessionService: serviceProvider.sessionService
+            bffApiKeyService: serviceProvider.bffApiKeyService
         )
 
         let bagFlowViewModel = BagFlowViewModel(

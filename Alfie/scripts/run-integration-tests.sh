@@ -6,6 +6,9 @@
 # ALFIE_BFF_START_CMD overrides the start command (e.g. a Live BFF platform); set
 # ALFIE_BFF_PLATFORM=mock alongside it if the override still boots the Mock BFF, or
 # ALFIE_BFF_PLATFORM=shopify if it boots a Live BFF on Shopify (runs the tests only the Mock BFF and Shopify can answer).
+# The Mock BFF boots with a throwaway API key for the ios channel, so a seeded Customer can sign in;
+# the tests and the app under UI test send it. With ALFIE_BFF_START_CMD, set ALFIE_BFF_API_KEY to
+# a key that BFF accepts (unset: no key is sent, and the sign-in tests skip).
 # ALFIE_XCODEBUILD_ARGS adds space-separated flags to this script's xcodebuild calls (CI's package
 # flags).
 # Every run writes the BFF checkout's node_modules and dist (yarn install + build); its git refs are
@@ -80,15 +83,18 @@ if [ -n "$ALFIE_BFF_START_CMD" ]; then
     ALFIE_BFF_PLATFORM="${ALFIE_BFF_PLATFORM:-custom}"
 else
     command -v openssl >/dev/null 2>&1 || fail "openssl not found — needed for the Mock BFF's throwaway JWT secret."
-    # Auth disabled and a throwaway JWT secret: no customer can log in on the mock, so nothing is
+    # A throwaway JWT secret and API key: only seeded Mock Customers can sign in, so nothing is
     # signed that outlives the run. Explicit env wins over the BFF's own .env.
     BFF_JWT_SECRET="$(openssl rand -hex 32)"
     [ -n "$BFF_JWT_SECRET" ] || fail "openssl rand produced no JWT secret."
     export BFF_JWT_SECRET
-    BFF_START_CMD="PLATFORM=mock AUTH_DISABLED=true PORT=$BFF_PORT MOCK_ASSETS_BASE_URL=$(printf '%q' "$ALFIE_BFF_BASE_URL") node dist/main"
+    ALFIE_BFF_API_KEY="$(openssl rand -hex 16)"
+    [ -n "$ALFIE_BFF_API_KEY" ] || fail "openssl rand produced no API key."
+    BFF_START_CMD="PLATFORM=mock AUTH_DISABLED=false BFF_API_KEYS=$ALFIE_BFF_API_KEY:ios PORT=$BFF_PORT MOCK_ASSETS_BASE_URL=$(printf '%q' "$ALFIE_BFF_BASE_URL") node dist/main"
     ALFIE_BFF_PLATFORM=mock
 fi
 export TEST_RUNNER_ALFIE_BFF_PLATFORM="$ALFIE_BFF_PLATFORM"
+export TEST_RUNNER_ALFIE_BFF_API_KEY="${ALFIE_BFF_API_KEY:-}"
 
 if [ "$ALFIE_BFF_PLATFORM" = mock ]; then
     PHASE_STARTED=$SECONDS
@@ -157,6 +163,7 @@ for _ in $(seq 1 "$READINESS_TIMEOUT"); do
     # 200-landing/404/405 inconsistently).
     body="$(curl -s -X POST "$GRAPHQL_URL" \
         -H 'Content-Type: application/json' \
+        ${ALFIE_BFF_API_KEY:+-H "Authorization: Bearer $ALFIE_BFF_API_KEY"} \
         --data '{"query":"{__typename}"}' 2>/dev/null)"
     if echo "$body" | grep -q '"data"\|"errors"'; then
         ready=true

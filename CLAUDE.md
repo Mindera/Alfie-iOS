@@ -40,7 +40,8 @@ Native iOS e-commerce app: SwiftUI (iOS 16+), MVVM with Flow-based navigation, S
 
 `verify.sh` builds once, then runs unit tests (mocked BFF), then the `AlfieIntegration` and
 `AlfieUI` test plans against the **Mock BFF**, which it installs, builds (yarn) and boots itself on
-port 3000 with `PLATFORM=mock`, overriding the BFF's `.env`. It needs Node, yarn and the `Alfie-BFF`
+port 3000 with `PLATFORM=mock` and a throwaway API key (a seeded Customer can then sign in),
+overriding the BFF's `.env`. It needs Node, yarn and the `Alfie-BFF`
 repo beside this one; from a worktree, point `ALFIE_BFF_PATH` at it. `--only-unit` drops the
 integration and UI stage. Integration tests pin only to `SeedAnchors` (`TestSeed` module).
 

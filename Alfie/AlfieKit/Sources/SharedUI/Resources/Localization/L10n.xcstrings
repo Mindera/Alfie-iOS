@@ -189,6 +189,17 @@
         }
       }
     },
+    "accessibility.wishlistEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your wishlist is empty. Tap the heart on products you like to see them here."
+          }
+        }
+      }
+    },
     "account.address_book" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -196,28 +207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "My Address Book"
-          }
-        }
-      }
-    },
-    "account.greeting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hi, Alfie"
-          }
-        }
-      }
-    },
-    "account.member_since" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Member since 2024"
           }
         }
       }
@@ -277,6 +266,17 @@
         }
       }
     },
+    "account.signed_in.greeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hi, %@"
+          }
+        }
+      }
+    },
     "account.wallet" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -317,17 +317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
-          }
-        }
-      }
-    },
-    "accessibility.wishlistEmpty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your wishlist is empty. Tap the heart on products you like to see them here."
           }
         }
       }
@@ -559,28 +548,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What are you looking for?"
-          }
-        }
-      }
-    },
-    "home.sign_in.button.cta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in"
-          }
-        }
-      }
-    },
-    "home.sign_out.button.cta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out"
           }
         }
       }
@@ -1095,57 +1062,13 @@
         }
       }
     },
-    "plp.quick_filter.wool.label" : {
+    "plp.quick_filter.cotton.label" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wool"
-          }
-        }
-      }
-    },
-    "plp.quick_filter.straight_fit.label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Straight Fit"
-          }
-        }
-      }
-    },
-    "plp.quick_filter.slim_fit.label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slim Fit"
-          }
-        }
-      }
-    },
-    "plp.quick_filter.silk.label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Silk"
-          }
-        }
-      }
-    },
-    "plp.quick_filter.regular_fit.label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Regular Fit"
+            "value" : "Cotton"
           }
         }
       }
@@ -1161,13 +1084,57 @@
         }
       }
     },
-    "plp.quick_filter.cotton.label" : {
+    "plp.quick_filter.regular_fit.label" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cotton"
+            "value" : "Regular Fit"
+          }
+        }
+      }
+    },
+    "plp.quick_filter.silk.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silk"
+          }
+        }
+      }
+    },
+    "plp.quick_filter.slim_fit.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slim Fit"
+          }
+        }
+      }
+    },
+    "plp.quick_filter.straight_fit.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straight Fit"
+          }
+        }
+      }
+    },
+    "plp.quick_filter.wool.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wool"
           }
         }
       }
@@ -1183,90 +1150,13 @@
         }
       }
     },
-    "plp.refine.price.no_minimum.accessibility_value" : {
+    "plp.refine.price.invalid_range.message" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No minimum"
-          }
-        }
-      }
-    },
-    "plp.refine.price.no_maximum.accessibility_value" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No maximum"
-          }
-        }
-      }
-    },
-    "plp.refine.price.summary.up_to" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to %@"
-          }
-        }
-      }
-    },
-    "plp.refine.price.summary.from" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ and up"
-          }
-        }
-      }
-    },
-    "plp.refine.price.summary.between" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ – %2$@"
-          }
-        }
-      }
-    },
-    "plp.refine.remove_all.button.cta" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove All"
-          }
-        }
-      }
-    },
-    "plp.refine.price.option.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price"
-          }
-        }
-      }
-    },
-    "plp.refine.price.min.label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min"
+            "value" : "The minimum must be lower than the maximum."
           }
         }
       }
@@ -1282,24 +1172,90 @@
         }
       }
     },
-    "plp.refine.price.invalid_range.message" : {
+    "plp.refine.price.min.label" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The minimum must be lower than the maximum."
+            "value" : "Min"
           }
         }
       }
     },
-    "plp.refresh.error_message" : {
+    "plp.refine.price.no_maximum.accessibility_value" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't refresh. Please try again."
+            "value" : "No maximum"
+          }
+        }
+      }
+    },
+    "plp.refine.price.no_minimum.accessibility_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No minimum"
+          }
+        }
+      }
+    },
+    "plp.refine.price.option.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price"
+          }
+        }
+      }
+    },
+    "plp.refine.price.summary.between" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "plp.refine.price.summary.from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and up"
+          }
+        }
+      }
+    },
+    "plp.refine.price.summary.up_to" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to %@"
+          }
+        }
+      }
+    },
+    "plp.refine.remove_all.button.cta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove All"
           }
         }
       }
@@ -1311,6 +1267,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refine and Sort"
+          }
+        }
+      }
+    },
+    "plp.refresh.error_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't refresh. Please try again."
           }
         }
       }
@@ -1447,17 +1414,6 @@
         }
       }
     },
-    "product.quantity.error.message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't update quantity"
-          }
-        }
-      }
-    },
     "product.quantity.decrease.accessibility_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1465,6 +1421,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decrease quantity"
+          }
+        }
+      }
+    },
+    "product.quantity.error.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update quantity"
           }
         }
       }
@@ -1983,6 +1950,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shop"
+          }
+        }
+      }
+    },
+    "sign_in.button.cta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sign in"
+          }
+        }
+      }
+    },
+    "sign_in.close.button.accessibility_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "sign_in.email.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Email"
+          }
+        }
+      }
+    },
+    "sign_in.error.generic.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Something went wrong."
+          }
+        }
+      }
+    },
+    "sign_in.error.generic.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oops!"
+          }
+        }
+      }
+    },
+    "sign_in.error.invalid_credentials.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Email or password is incorrect"
+          }
+        }
+      }
+    },
+    "sign_in.error.no_connection.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Check your connection."
+          }
+        }
+      }
+    },
+    "sign_in.error.no_connection.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No connection"
+          }
+        }
+      }
+    },
+    "sign_in.error.rate_limited.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Please wait a moment and try again."
+          }
+        }
+      }
+    },
+    "sign_in.error.rate_limited.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Too many requests"
+          }
+        }
+      }
+    },
+    "sign_in.error.retry.cta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retry"
+          }
+        }
+      }
+    },
+    "sign_in.error.server_error.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "We're having trouble reaching our servers. Please try again."
+          }
+        }
+      }
+    },
+    "sign_in.error.server_error.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Service unavailable"
+          }
+        }
+      }
+    },
+    "sign_in.password.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "sign_in.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sign in"
           }
         }
       }

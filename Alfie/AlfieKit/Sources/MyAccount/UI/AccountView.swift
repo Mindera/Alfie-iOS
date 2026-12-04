@@ -15,7 +15,12 @@ public struct AccountView<ViewModel: AccountViewModelProtocol>: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingLg) {
-                welcome
+                if let greeting = viewModel.greeting {
+                    Text.build(theme.font.display.small(greeting))
+                        .foregroundStyle(theme.color.contentContentPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier(AccessibilityID.Account.greetingLabel)
+                }
 
                 VStack(spacing: theme.sizing.spacingSpacingNone) {
                     ForEach(viewModel.sectionList, id: \.self) { section in
@@ -37,19 +42,6 @@ public struct AccountView<ViewModel: AccountViewModelProtocol>: View {
         ) {
             viewModel.fullScreenCover
         }
-    }
-
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingNone) {
-            Text.build(theme.font.display.small(L10n.Account.greeting))
-                .foregroundStyle(theme.color.contentContentPrimary)
-                .accessibilityIdentifier(AccessibilityID.Account.greetingLabel)
-
-            Text.build(theme.font.label.small(L10n.Account.memberSince))
-                .foregroundStyle(theme.color.contentContentTerciary)
-                .accessibilityIdentifier(AccessibilityID.Account.memberSinceLabel)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(for section: AccountSection) -> some View {
@@ -117,7 +109,8 @@ private extension AccountSection {
             dependencies: .init(
                 configurationService: MockConfigurationService(),
                 sessionService: MockSessionService(),
-                makeSettingsView: { _ in AnyView(EmptyView()) }
+                makeSettingsView: { _ in AnyView(EmptyView()) },
+                makeSignInView: { _ in AnyView(EmptyView()) }
             )
         ) { _ in
         }

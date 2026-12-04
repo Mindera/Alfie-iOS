@@ -10,10 +10,10 @@ private enum BFFEndpoint: String {
 }
 
 public final class BFFClientService: BFFClientServiceProtocol {
-    private let executor: BFFOperationExecutor
+    let executor: BFFOperationExecutor
     private let dependencies: BFFClientDependencyContainer
     private let baseUrl: Foundation.URL
-    private let log: Logger
+    let log: Logger
 
     public init(
         url: Foundation.URL,
@@ -35,7 +35,7 @@ public final class BFFClientService: BFFClientServiceProtocol {
         let provider = NetworkInterceptorProvider(
             client: client,
             reachabilityService: dependencies.reachabilityService,
-            apiKeyService: dependencies.apiKeyService,
+            credential: { [dependencies] in dependencies.bearerCredential },
             logRequests: logRequests,
             log: log
         )
@@ -239,7 +239,7 @@ public final class BFFClientService: BFFClientServiceProtocol {
         do {
             return try await dependencies.restNetworkClient.getData(
                 from: url,
-                authenticationToken: dependencies.apiKeyService.currentApiKey
+                authenticationToken: dependencies.bearerCredential
             )
         } catch {
             throw BFFRequestError(type: .generic)

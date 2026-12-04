@@ -240,7 +240,6 @@ public enum AccessibilityID {
 
     public enum Account {
         public static let greetingLabel = "account.greeting.label"
-        public static let memberSinceLabel = "account.memberSince.label"
         public static let sectionIcon = "account.section.image"
 
         public static let addressBookSection = "account.addressBook.section"
@@ -251,6 +250,19 @@ public enum AccessibilityID {
         public static let signOutSection = "account.signOut.section"
         public static let walletSection = "account.wallet.section"
         public static let wishlistSection = "account.wishlist.section"
+    }
+
+    // MARK: - SignIn
+
+    public enum SignIn {
+        public static let titleHeader = "signIn.title.header"
+        public static let closeButton = "signIn.close.button"
+        public static let loader = "signIn.loader.view"
+        public static let retryButton = "signIn.retry.button"
+        public static let emailTextField = "signIn.email.textField"
+        public static let passwordTextField = "signIn.password.textField"
+        public static let failureLabel = "signIn.failure.label"
+        public static let signInButton = "signIn.signIn.button"
     }
 
     // MARK: - Wishlist
