@@ -84,7 +84,10 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
                 )
             },
             makeSignInView: { present in
-                SignInViewFactory.make(sessionService: serviceProvider.sessionService, present: present)
+                SignInViewFactory.make(
+                    dependencies: SignInDependencyContainer(sessionService: serviceProvider.sessionService),
+                    present: present
+                )
             }
         )
         let productDetailsDependencyContainer = ProductDetailsDependencyContainer(

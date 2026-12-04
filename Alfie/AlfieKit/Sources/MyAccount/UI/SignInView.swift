@@ -116,19 +116,19 @@ struct SignInView<ViewModel: SignInViewModelProtocol>: View {
 #if DEBUG
 #Preview("Form") {
     SignInView(
-        viewModel: SignInViewModel(sessionService: previewSession { .password }) { }
+        viewModel: SignInViewModel(dependencies: previewDependencies { .password }) { }
     )
 }
 
 #Preview("Failure") {
     SignInView(
-        viewModel: SignInViewModel(sessionService: previewSession { throw BFFRequestError(type: .noInternet) }) { }
+        viewModel: SignInViewModel(dependencies: previewDependencies { throw BFFRequestError(type: .noInternet) }) { }
     )
 }
 
-private func previewSession(method: @escaping () async throws -> SignInMethod) -> MockSessionService {
+private func previewDependencies(method: @escaping () async throws -> SignInMethod) -> SignInDependencyContainer {
     let session = MockSessionService()
     session.onSignInMethodCalled = method
-    return session
+    return SignInDependencyContainer(sessionService: session)
 }
 #endif

@@ -1,5 +1,6 @@
 import Mocks
 import Model
+import TestUtils
 import XCTest
 @testable import MyAccount
 
@@ -12,7 +13,7 @@ final class SignInViewModelTests: XCTestCase {
         try super.setUpWithError()
         mockSessionService = MockSessionService()
         dismissCount = 0
-        sut = SignInViewModel(sessionService: mockSessionService) { [unowned self] in
+        sut = SignInViewModel(dependencies: SignInDependencyContainer(sessionService: mockSessionService)) { [unowned self] in
             self.dismissCount += 1
         }
     }
@@ -181,7 +182,7 @@ final class SignInViewModelTests: XCTestCase {
         fillInForm()
 
         async let signIn: Void = sut.signIn()
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: .default)
         let isSigningInWhileInFlight = sut.isSigningIn
         await gate.open()
         await signIn

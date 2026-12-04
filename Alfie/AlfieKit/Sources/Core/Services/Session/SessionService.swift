@@ -43,7 +43,7 @@ public final class SessionService: SessionServiceProtocol {
         let token = try await bffClient.customerLoginWithPassword(email: email, password: password)
         // `me` is authorized by the stored token, so the token is stored first, under the email
         // until the Customer's name is known.
-        store.save(StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: email))
+        save(token, displayName: email)
 
         let displayName: String
         do {
@@ -53,13 +53,17 @@ public final class SessionService: SessionServiceProtocol {
             throw error
         }
 
-        store.save(StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName))
+        save(token, displayName: displayName)
         await publish(.signedIn(displayName: displayName))
     }
 
     public func signOut() {
         store.delete()
         stateSubject.send(.signedOut)
+    }
+
+    private func save(_ token: CustomerSessionToken, displayName: String) {
+        store.save(StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName))
     }
 
     @MainActor

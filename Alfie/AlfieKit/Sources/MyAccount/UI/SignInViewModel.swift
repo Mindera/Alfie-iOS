@@ -19,8 +19,8 @@ public final class SignInViewModel: SignInViewModelProtocol {
         email.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public init(sessionService: SessionServiceProtocol, dismiss: @escaping () -> Void) {
-        self.sessionService = sessionService
+    public init(dependencies: SignInDependencyContainer, dismiss: @escaping () -> Void) {
+        self.sessionService = dependencies.sessionService
         self.dismiss = dismiss
     }
 
