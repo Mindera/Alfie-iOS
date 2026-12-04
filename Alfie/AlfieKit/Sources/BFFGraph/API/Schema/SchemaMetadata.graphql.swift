@@ -34,6 +34,7 @@ public extension BFFGraphAPI {
       case "CartItem": return BFFGraphAPI.Objects.CartItem
       case "CartTotals": return BFFGraphAPI.Objects.CartTotals
       case "CategoryPriceRange": return BFFGraphAPI.Objects.CategoryPriceRange
+      case "CustomerSessionToken": return BFFGraphAPI.Objects.CustomerSessionToken
       case "Image": return BFFGraphAPI.Objects.Image
       case "Inventory": return BFFGraphAPI.Objects.Inventory
       case "Menu": return BFFGraphAPI.Objects.Menu
@@ -41,6 +42,7 @@ public extension BFFGraphAPI {
       case "Money": return BFFGraphAPI.Objects.Money
       case "MoneyRange": return BFFGraphAPI.Objects.MoneyRange
       case "Mutation": return BFFGraphAPI.Objects.Mutation
+      case "OmniCustomer": return BFFGraphAPI.Objects.OmniCustomer
       case "OmniProduct": return BFFGraphAPI.Objects.OmniProduct
       case "PageInfo": return BFFGraphAPI.Objects.PageInfo
       case "ProductListResponse": return BFFGraphAPI.Objects.ProductListResponse

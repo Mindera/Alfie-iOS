@@ -7,6 +7,7 @@ public struct BFFRequestError: Error {
         case noInternet
         case product(BFFProductRequestErrorType)
         case cart(BFFCartRequestErrorType)
+        case customer(BFFCustomerRequestErrorType)
         case rateLimited(retryAfter: TimeInterval?)
         case timeout
         case serverError(status: Int)
@@ -23,6 +24,10 @@ public struct BFFRequestError: Error {
         /// same line, and a remove surfaces the error, because that removal genuinely did not
         /// happen.
         case cartNotFound
+    }
+
+    public enum BFFCustomerRequestErrorType: Equatable {
+        case invalidCredentials
     }
 
     public let type: BFFRequestErrorType

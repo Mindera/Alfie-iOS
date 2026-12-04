@@ -34,9 +34,9 @@ final class SignOutDiscardsCartTests: XCTestCase {
 
     func test_signing_out_discards_the_cart() async {
         makeSUT()
-        sessionService.signInUser()
+        sessionService.send(state: .signedIn(displayName: "Casey"))
 
-        sessionService.signOutUser()
+        sessionService.signOut()
         await spawnedWork.run()
 
         XCTAssertEqual(discardCount, 1)
@@ -56,7 +56,7 @@ final class SignOutDiscardsCartTests: XCTestCase {
     func test_signing_in_leaves_the_cart_alone() async {
         makeSUT()
 
-        sessionService.signInUser()
+        sessionService.send(state: .signedIn(displayName: "Casey"))
         await spawnedWork.run()
 
         XCTAssertEqual(discardCount, 0)

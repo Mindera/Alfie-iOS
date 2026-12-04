@@ -18,8 +18,18 @@ class AlfieUITestCase: XCTestCase {
     static func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment[UITestSignal.environmentKey] = UITestSignal.enabledValue
+        app.launchEnvironment[UITestSignal.bffApiKeyEnvironmentKey] = bffApiKey
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         return app
+    }
+
+    /// `run-integration-tests.sh` exports `TEST_RUNNER_ALFIE_BFF_API_KEY`; xcodebuild strips the prefix.
+    static var bffApiKey: String? {
+        let value = ProcessInfo.processInfo.environment[UITestSignal.bffApiKeyEnvironmentKey]
+        if let value, !value.isEmpty, !value.hasPrefix("$(") {
+            return value
+        }
+        return nil
     }
 
     func waitFor(

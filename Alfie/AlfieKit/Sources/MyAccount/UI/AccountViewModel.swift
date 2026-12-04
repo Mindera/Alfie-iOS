@@ -8,10 +8,12 @@ public final class AccountViewModel: AccountViewModelProtocol {
     private let configurationService: ConfigurationServiceProtocol
     private let sessionService: SessionServiceProtocol
     private let makeSettingsView: (@escaping PresentCover) -> AnyView
+    private let makeSignInView: (@escaping PresentCover) -> AnyView
     private let navigate: (MyAccountRoute) -> Void
     private var subscriptions: Set<AnyCancellable> = []
     @Published public private(set) var sectionList: [AccountSection] = []
     @Published public private(set) var sessionSection: AccountSection = .signIn
+    @Published public private(set) var greeting: String?
     @Published public var fullScreenCover: AnyView?
 
     public init(
@@ -21,6 +23,7 @@ public final class AccountViewModel: AccountViewModelProtocol {
         self.sessionService = dependencies.sessionService
         self.configurationService = dependencies.configurationService
         self.makeSettingsView = dependencies.makeSettingsView
+        self.makeSignInView = dependencies.makeSignInView
         self.navigate = navigate
 
         setupBindings()
@@ -29,9 +32,9 @@ public final class AccountViewModel: AccountViewModelProtocol {
     private func setupBindings() {
         Publishers.CombineLatest(
             configurationService.featureAvailabilityPublisher,
-            sessionService.isUserSignedInPublisher
+            sessionService.statePublisher
         )
-        .sink { [weak self] featureAvailability, isUserSignedIn in
+        .sink { [weak self] featureAvailability, sessionState in
             guard let self else { return }
             sectionList = [
                 .personalInformation,
@@ -42,7 +45,15 @@ public final class AccountViewModel: AccountViewModelProtocol {
                 .settings,
             ]
             .compactMap { $0 }
-            sessionSection = isUserSignedIn ? .signOut : .signIn
+            switch sessionState {
+            case .signedOut:
+                sessionSection = .signIn
+                greeting = nil
+
+            case .signedIn(let displayName):
+                sessionSection = .signOut
+                greeting = L10n.Account.SignedIn.greeting(displayName)
+            }
         }
         .store(in: &subscriptions)
     }
@@ -52,11 +63,13 @@ public final class AccountViewModel: AccountViewModelProtocol {
     }
 
     public func didTapSignIn() {
-        sessionService.signInUser()
+        fullScreenCover = makeSignInView { [weak self] view in
+            self?.fullScreenCover = view
+        }
     }
 
     public func didTapSignOut() {
-        sessionService.signOutUser()
+        sessionService.signOut()
     }
 
     public func didTapSettings() {
