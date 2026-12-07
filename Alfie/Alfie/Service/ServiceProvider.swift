@@ -51,8 +51,6 @@ final class ServiceProvider: ServiceProviderProtocol {
             : FirebaseAnalyticsTracker().eraseToAnyAnalyticsTracker()
         reachabilityService = ReachabilityService(monitor: NWPathMonitor())
 
-        // BFF API (GraphQL + REST)
-        // Pass false if you wish to remove console clutter
         let restClient = NetworkClient(logRequests: true, logResponses: true, log: log)
         let bffErrorReporter = BFFErrorReporter(analytics: analytics, log: log)
         let customerSessionStore: CustomerSessionStoreProtocol = isUITest
@@ -69,7 +67,7 @@ final class ServiceProvider: ServiceProviderProtocol {
         log.debug("Initializing BFF API with endpoint \(apiUrl.absoluteString)")
         let bffClient = BFFClientService(
             url: apiUrl,
-            logRequests: true, // Pass false if you wish to remove console clutter
+            logRequests: true,
             dependencies: bffDependencies,
             log: log
         )

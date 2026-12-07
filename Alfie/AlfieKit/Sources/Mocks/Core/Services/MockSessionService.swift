@@ -29,6 +29,7 @@ public final class MockSessionService: SessionServiceProtocol {
         stateSubject.send(.signedIn(displayName: displayName))
     }
 
+    @MainActor
     public func signOut() {
         stateSubject.send(.signedOut)
     }

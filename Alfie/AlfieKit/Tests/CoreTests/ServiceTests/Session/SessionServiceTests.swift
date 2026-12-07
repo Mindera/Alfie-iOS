@@ -8,6 +8,7 @@ import XCTest
 final class SessionServiceTests: XCTestCase {
     private static let apiKey = "api-key"
     private static let customerToken = "customer-token"
+    private static let expiresAt = Date(timeIntervalSince1970: 1_800_000_000)
     private static let loginOperation = "CustomerLoginWithPasswordMutation"
     private static let meOperation = "MeQuery"
     private static let loginMethodOperation = "CustomerLoginMethodQuery"
@@ -103,7 +104,7 @@ final class SessionServiceTests: XCTestCase {
         stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
         try await sut.signIn(email: "casey@example.com", password: "secret")
-        sut.signOut()
+        await sut.signOut()
 
         _ = try await bffClient.productByBarcode("123")
 
@@ -124,6 +125,26 @@ final class SessionServiceTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer customer-token")
+    }
+
+    func test_a_new_session_over_a_stored_sign_in_before_its_expiry_starts_signed_in() throws {
+        try store.save(.init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey"))
+
+        try makeSUT(now: { Self.expiresAt.addingTimeInterval(-1) })
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+    }
+
+    func test_a_new_session_over_a_stored_sign_in_at_its_expiry_starts_signed_out_and_never_sends_the_token() async throws {
+        try store.save(.init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey"))
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT(now: { Self.expiresAt })
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(store.session)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
     }
 
     func test_a_new_session_with_nothing_stored_starts_signed_out() {
@@ -244,11 +265,40 @@ final class SessionServiceTests: XCTestCase {
         }
     }
 
+    func test_a_sign_in_that_cannot_be_stored_throws_and_stays_signed_out_on_the_api_key() async throws {
+        let failingStore = UnwritableCustomerSessionStore()
+        bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: failingStore)
+        sut = SessionService(
+            bffClient: bffClient,
+            store: failingStore,
+            analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker()
+        )
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        do {
+            try await sut.signIn(email: "casey@example.com", password: "secret")
+            XCTFail("Expected the store's error")
+        } catch {
+            XCTAssertTrue(error is UnwritableCustomerSessionStore.WriteFailed)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT() throws {
+    private func makeSUT(now: () -> Date = { .distantPast }) throws {
         bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: store)
-        sut = SessionService(bffClient: bffClient, store: store, analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker())
+        sut = SessionService(
+            bffClient: bffClient,
+            store: store,
+            analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
+            now: now
+        )
     }
 
     private func stubSuccessfulLogin() {
@@ -273,4 +323,16 @@ final class SessionServiceTests: XCTestCase {
             return error as? BFFRequestError
         }
     }
+}
+
+private final class UnwritableCustomerSessionStore: CustomerSessionStoreProtocol {
+    struct WriteFailed: Error {}
+
+    let session: StoredCustomerSession? = nil
+
+    func save(_ session: StoredCustomerSession) throws {
+        throw WriteFailed()
+    }
+
+    func delete() { }
 }

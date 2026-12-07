@@ -55,9 +55,9 @@ final class BFFClientServiceWebViewConfigTests: XCTestCase {
 
     /// The config names no Customer, and this call has no way to report a dead token as Sign-in
     /// expiry, so the customer token stays out of it (#307).
-    func test_the_web_view_config_request_carries_the_api_key_rather_than_the_customer_token_while_signed_in() async {
+    func test_the_web_view_config_request_carries_the_api_key_rather_than_the_customer_token_while_signed_in() async throws {
         mockApiKeyService.currentApiKey = "abc-123"
-        customerSessionStore.save(
+        try customerSessionStore.save(
             StoredCustomerSession(token: "customer-token", expiresAt: .distantFuture, displayName: "Casey")
         )
 

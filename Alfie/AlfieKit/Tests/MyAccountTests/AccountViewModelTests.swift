@@ -85,6 +85,7 @@ final class AccountViewModelTests: XCTestCase {
         XCTAssertNil(sut.fullScreenCover)
     }
 
+    @MainActor
     func test_did_tap_sign_out_signs_the_shopper_out() {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 

@@ -241,7 +241,7 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
         cartService: CartServiceProtocol,
         spawn: @escaping Spawn
     ) {
-        sessionService.isUserSignedInPublisher
+        sessionService.isSignedInPublisher
             .removeDuplicates()
             .dropFirst()
             .filter { !$0 }

@@ -72,7 +72,7 @@ struct SignInView<ViewModel: SignInViewModelProtocol>: View {
                         text: $viewModel.email,
                         label: L10n.SignIn.Email.label,
                         keyboardType: .emailAddress,
-                        isError: viewModel.signInFailure == .invalidCredentials,
+                        isError: viewModel.submission?.failure == .invalidCredentials,
                         accessibilityIdentifier: AccessibilityID.SignIn.emailTextField
                     )
                 )
@@ -84,14 +84,14 @@ struct SignInView<ViewModel: SignInViewModelProtocol>: View {
                     configuration: .init(
                         text: $viewModel.password,
                         label: L10n.SignIn.Password.label,
-                        isError: viewModel.signInFailure == .invalidCredentials,
+                        isError: viewModel.submission?.failure == .invalidCredentials,
                         isSecure: true,
                         accessibilityIdentifier: AccessibilityID.SignIn.passwordTextField
                     )
                 )
                 .textContentType(.password)
 
-                if let failure = viewModel.signInFailure {
+                if let failure = viewModel.submission?.failure {
                     Text.build(theme.font.body.small(failure.message))
                         .foregroundStyle(theme.color.contentContentNegative)
                         .accessibilityIdentifier(AccessibilityID.SignIn.failureLabel)
@@ -100,7 +100,7 @@ struct SignInView<ViewModel: SignInViewModelProtocol>: View {
                 ThemedButton(
                     text: L10n.SignIn.Button.cta,
                     isDisabled: .constant(!viewModel.isSignInEnabled),
-                    isLoading: .constant(viewModel.isSigningIn),
+                    isLoading: .constant(viewModel.submission?.isLoading == true),
                     isFullWidth: true
                 ) {
                     Task { await viewModel.signIn() }
@@ -115,20 +115,20 @@ struct SignInView<ViewModel: SignInViewModelProtocol>: View {
 
 #if DEBUG
 #Preview("Form") {
-    SignInView(
-        viewModel: SignInViewModel(dependencies: previewDependencies { .password }) { }
-    )
+    SignInView(viewModel: MockSignInViewModel(state: .success(.password)))
+}
+
+#Preview("Loading") {
+    SignInView(viewModel: MockSignInViewModel(state: .loading))
 }
 
 #Preview("Failure") {
-    SignInView(
-        viewModel: SignInViewModel(dependencies: previewDependencies { throw BFFRequestError(type: .noInternet) }) { }
-    )
+    SignInView(viewModel: MockSignInViewModel(state: .error(.noConnection)))
 }
 
-private func previewDependencies(method: @escaping () async throws -> SignInMethod) -> SignInDependencyContainer {
-    let session = MockSessionService()
-    session.onSignInMethodCalled = method
-    return SignInDependencyContainer(sessionService: session)
+#Preview("Invalid credentials") {
+    SignInView(
+        viewModel: MockSignInViewModel(state: .success(.password), submission: .error(.invalidCredentials))
+    )
 }
 #endif

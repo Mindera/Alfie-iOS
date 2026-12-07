@@ -45,11 +45,14 @@ public extension BFFClientService {
         }
     }
 
-    func me() async throws -> Customer {
+    func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer {
         log.info("me →")
 
         do {
-            let response = try await executor.fetch(BFFGraphAPI.MeQuery())
+            let response = try await executor.fetch(
+                BFFGraphAPI.MeQuery(),
+                context: token.map { AuthorizationOverride(credential: $0.token) }
+            )
 
             log.info("me ← customer")
 

@@ -1,5 +1,3 @@
-import Model
-
 public enum SignInFailure: Error, Equatable {
     case invalidCredentials
     case rateLimited
@@ -7,7 +5,7 @@ public enum SignInFailure: Error, Equatable {
     case serverError
     case generic
 
-    init(error: Error) {
+    public init(error: Error) {
         if (error as? BFFRequestError)?.type == .customer(.invalidCredentials) {
             self = .invalidCredentials
             return

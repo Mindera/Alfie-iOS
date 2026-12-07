@@ -1,3 +1,4 @@
+import Model
 import SharedUI
 
 extension SignInFailure {

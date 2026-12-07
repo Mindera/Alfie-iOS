@@ -18,17 +18,18 @@ final class AuthenticationServiceTests: XCTestCase {
         try super.tearDownWithError()
     }
 
-    func test_user_is_not_signed_in_while_the_session_is_signed_out() {
+    func test_shopper_is_not_signed_in_while_the_session_is_signed_out() {
         XCTAssertFalse(sut.isUserSignedIn)
     }
 
-    func test_user_is_signed_in_once_the_session_signs_in() {
+    func test_shopper_is_signed_in_once_the_session_signs_in() {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 
         XCTAssertTrue(sut.isUserSignedIn)
     }
 
-    func test_user_is_no_longer_signed_in_after_the_session_signs_out() {
+    @MainActor
+    func test_shopper_is_no_longer_signed_in_after_the_session_signs_out() {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 
         mockSessionService.signOut()

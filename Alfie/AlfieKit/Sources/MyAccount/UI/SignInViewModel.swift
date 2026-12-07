@@ -8,8 +8,7 @@ public final class SignInViewModel: SignInViewModelProtocol {
     @Published public private(set) var state: ViewState<SignInMethod, SignInFailure> = .loading
     @Published public var email = ""
     @Published public var password = ""
-    @Published public private(set) var isSigningIn = false
-    @Published public private(set) var signInFailure: SignInFailure?
+    @Published public private(set) var submission: ViewState<Never, SignInFailure>?
 
     public var isSignInEnabled: Bool {
         !trimmedEmail.isEmpty && !password.isEmpty
@@ -42,17 +41,15 @@ public final class SignInViewModel: SignInViewModelProtocol {
 
     @MainActor
     public func signIn() async {
-        guard isSignInEnabled, !isSigningIn else { return }
+        guard isSignInEnabled, submission?.isLoading != true else { return }
 
-        isSigningIn = true
-        signInFailure = nil
+        submission = .loading
         do {
             try await sessionService.signIn(email: trimmedEmail, password: password)
-            isSigningIn = false
+            submission = nil
             dismiss()
         } catch {
-            isSigningIn = false
-            signInFailure = SignInFailure(error: error)
+            submission = .error(SignInFailure(error: error))
         }
     }
 

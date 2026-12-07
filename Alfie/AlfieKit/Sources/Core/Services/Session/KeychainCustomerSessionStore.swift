@@ -3,19 +3,20 @@ import Foundation
 import Model
 import Security
 
-public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
-    public static let defaultService = "com.alfie.customer.session"
+public struct KeychainCustomerSessionStoreError: Error, Equatable {
+    public let status: OSStatus
+}
 
+public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
+    private static let service = "com.alfie.customer.session"
     private static let account = "customer"
 
-    private let service: String
     private let log: Logger
     private let lock = NSLock()
     private var cached: StoredCustomerSession?
     private var hasLoaded = false
 
-    public init(service: String = KeychainCustomerSessionStore.defaultService, log: Logger) {
-        self.service = service
+    public init(log: Logger) {
         self.log = log
     }
 
@@ -29,11 +30,12 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         }
     }
 
-    public func save(_ session: StoredCustomerSession) {
-        lock.withLock {
-            cached = session
+    public func save(_ session: StoredCustomerSession) throws {
+        try lock.withLock {
+            cached = nil
             hasLoaded = true
-            write(session)
+            try write(session)
+            cached = session
         }
     }
 
@@ -50,7 +52,7 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
     private var itemQuery: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: Self.service,
             kSecAttrAccount as String: Self.account,
         ]
     }
@@ -72,8 +74,8 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         return try? JSONDecoder().decode(StoredCustomerSession.self, from: data)
     }
 
-    private func write(_ session: StoredCustomerSession) {
-        guard let data = try? JSONEncoder().encode(session) else { return }
+    private func write(_ session: StoredCustomerSession) throws {
+        let data = try JSONEncoder().encode(session)
 
         remove()
         var attributes = itemQuery
@@ -83,6 +85,7 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         let status = SecItemAdd(attributes as CFDictionary, nil)
         if status != errSecSuccess {
             log.error("Saving the customer session to the Keychain failed: status=\(status)")
+            throw KeychainCustomerSessionStoreError(status: status)
         }
     }
 

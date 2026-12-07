@@ -35,7 +35,7 @@ public final class BFFClientService: BFFClientServiceProtocol {
         let provider = NetworkInterceptorProvider(
             client: client,
             reachabilityService: dependencies.reachabilityService,
-            credential: { [dependencies] in dependencies.bearerCredential },
+            credential: { [dependencies] in dependencies.authorizationCredential },
             logRequests: logRequests,
             log: log
         )

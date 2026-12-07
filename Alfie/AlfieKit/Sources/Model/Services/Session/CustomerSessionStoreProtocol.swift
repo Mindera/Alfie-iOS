@@ -3,6 +3,6 @@ import Foundation
 public protocol CustomerSessionStoreProtocol: AnyObject {
     var session: StoredCustomerSession? { get }
 
-    func save(_ session: StoredCustomerSession)
+    func save(_ session: StoredCustomerSession) throws
     func delete()
 }

@@ -32,6 +32,7 @@ final class SignOutDiscardsCartTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    @MainActor
     func test_signing_out_discards_the_cart() async {
         makeSUT()
         sessionService.send(state: .signedIn(displayName: "Casey"))

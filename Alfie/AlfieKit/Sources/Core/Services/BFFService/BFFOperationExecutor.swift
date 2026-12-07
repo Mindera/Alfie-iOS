@@ -20,12 +20,14 @@ final class BFFOperationExecutor {
     /// nothing to add passes failures through untouched.
     func fetch<Query: GraphQLQuery>(
         _ query: Query,
+        context: RequestContext? = nil,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Query.Data {
         try await execute(operationName: Query.operationName, mapError: mapError) { [apolloClient] resultHandler in
             apolloClient.fetch(
                 query: query,
                 cachePolicy: .fetchIgnoringCacheCompletely,
+                context: context,
                 resultHandler: resultHandler
             )
         }

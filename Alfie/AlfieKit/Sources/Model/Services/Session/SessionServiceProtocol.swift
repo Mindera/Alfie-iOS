@@ -7,11 +7,12 @@ public protocol SessionServiceProtocol {
 
     func signInMethod() async throws -> SignInMethod
     func signIn(email: String, password: String) async throws
+    @MainActor
     func signOut()
 }
 
 public extension SessionServiceProtocol {
-    var isUserSignedInPublisher: AnyPublisher<Bool, Never> {
+    var isSignedInPublisher: AnyPublisher<Bool, Never> {
         statePublisher.map(\.isSignedIn).eraseToAnyPublisher()
     }
 }

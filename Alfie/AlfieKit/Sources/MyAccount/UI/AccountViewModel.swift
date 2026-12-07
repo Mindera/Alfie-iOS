@@ -68,6 +68,7 @@ public final class AccountViewModel: AccountViewModelProtocol {
         }
     }
 
+    @MainActor
     public func didTapSignOut() {
         sessionService.signOut()
     }

@@ -131,8 +131,7 @@ final class SignInViewModelTests: XCTestCase {
         XCTAssertEqual(captured.map(\.email), ["casey@example.com"])
         XCTAssertEqual(captured.map(\.password), [" secret "])
         XCTAssertEqual(dismissCount, 1)
-        XCTAssertNil(sut.signInFailure)
-        XCTAssertFalse(sut.isSigningIn)
+        XCTAssertNil(sut.submission)
     }
 
     func test_invalid_credentials_show_the_invalid_credentials_failure_and_keep_the_form_open() async {
@@ -141,10 +140,9 @@ final class SignInViewModelTests: XCTestCase {
 
         await sut.signIn()
 
-        XCTAssertEqual(sut.signInFailure, .invalidCredentials)
+        XCTAssertEqual(sut.submission, .error(.invalidCredentials))
         XCTAssertEqual(dismissCount, 0)
         XCTAssertEqual(mockSessionService.state, .signedOut)
-        XCTAssertFalse(sut.isSigningIn)
     }
 
     func test_any_other_sign_in_failure_shows_the_failure_for_its_kind() async {
@@ -154,7 +152,7 @@ final class SignInViewModelTests: XCTestCase {
 
             await sut.signIn()
 
-            XCTAssertEqual(sut.signInFailure, row.failure, "\(row.error.type)")
+            XCTAssertEqual(sut.submission, .error(row.failure), "\(row.error.type)")
             XCTAssertEqual(dismissCount, 0, "\(row.error.type)")
         }
     }
@@ -167,7 +165,7 @@ final class SignInViewModelTests: XCTestCase {
 
         await sut.signIn()
 
-        XCTAssertNil(sut.signInFailure)
+        XCTAssertNil(sut.submission)
         XCTAssertEqual(dismissCount, 1)
     }
 
@@ -183,12 +181,12 @@ final class SignInViewModelTests: XCTestCase {
 
         async let signIn: Void = sut.signIn()
         await fulfillment(of: [started], timeout: .default)
-        let isSigningInWhileInFlight = sut.isSigningIn
+        let submissionWhileInFlight = sut.submission
         await gate.open()
         await signIn
 
-        XCTAssertTrue(isSigningInWhileInFlight)
-        XCTAssertFalse(sut.isSigningIn)
+        XCTAssertEqual(submissionWhileInFlight, .loading)
+        XCTAssertNil(sut.submission)
     }
 
     func test_close_dismisses() {

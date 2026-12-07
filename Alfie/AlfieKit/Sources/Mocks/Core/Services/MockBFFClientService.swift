@@ -131,7 +131,7 @@ public class MockBFFClientService: BFFClientServiceProtocol {
     }
 
     public var onMeCalled: (() async throws -> Customer)?
-    public func me() async throws -> Customer {
+    public func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer {
         guard let customer = try await onMeCalled?() else {
             throw BFFRequestError(type: .emptyResponse)
         }

@@ -3,6 +3,10 @@ import BFFGraph
 import Foundation
 import Model
 
+struct AuthorizationOverride: RequestContext {
+    let credential: String
+}
+
 final class AuthorizationInterceptor: ApolloInterceptor {
     var id: String = UUID().uuidString
 
@@ -18,7 +22,7 @@ final class AuthorizationInterceptor: ApolloInterceptor {
         response: HTTPResponse<Operation>?,
         completion: @escaping (Result<GraphQLResult<Operation.Data>, Error>) -> Void
     ) where Operation: GraphQLOperation {
-        if let credential = credential() {
+        if let credential = (request.context as? AuthorizationOverride)?.credential ?? credential() {
             request.addHeader(
                 name: BearerAuthorization.headerName,
                 value: BearerAuthorization.headerValue(token: credential)

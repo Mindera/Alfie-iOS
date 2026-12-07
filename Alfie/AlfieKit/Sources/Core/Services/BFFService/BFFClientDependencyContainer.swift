@@ -22,7 +22,7 @@ public final class BFFClientDependencyContainer {
         self.errorReporter = errorReporter
     }
 
-    var bearerCredential: String? {
+    var authorizationCredential: String? {
         customerSessionStore.session?.token ?? apiKeyService.currentApiKey
     }
 }

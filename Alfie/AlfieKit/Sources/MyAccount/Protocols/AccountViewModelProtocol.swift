@@ -9,6 +9,7 @@ public protocol AccountViewModelProtocol: ObservableObject {
 
     func didTapWishlist()
     func didTapSignIn()
+    @MainActor
     func didTapSignOut()
     func didTapSettings()
 }
