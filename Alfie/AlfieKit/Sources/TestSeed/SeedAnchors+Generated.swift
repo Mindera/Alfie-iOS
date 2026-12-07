@@ -74,6 +74,24 @@ public enum SeedAnchors {
         public static let many = "shirt"
         public static let none = "zzz-no-results"
     }
+    public enum Swatches {
+        public enum HexAndImage {
+            public static let color = "Grey Marl"
+            public static let productSlug = "essential-crew-neck-tee"
+        }
+        public enum HexOnly {
+            public static let color = "Black"
+            public static let productSlug = "essential-crew-neck-tee"
+        }
+        public enum ImageOnly {
+            public static let color = "Red Check"
+            public static let productSlug = "northwind-flannel-check-shirt"
+        }
+        public enum None {
+            public static let color = "Raw Indigo"
+            public static let productSlug = "northwind-selvedge-jeans"
+        }
+    }
     public enum Timestamps {
         public static let defaultProductCreatedAt = "2025-03-03T09:30:00Z"
         public static let defaultProductUpdatedAt = "2026-02-10T10:30:00Z"
