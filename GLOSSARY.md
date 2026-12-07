@@ -162,6 +162,10 @@ _Avoid_: item, line item, product
 The number on the Bag tab: the summed quantity across the Cart's Lines, absent when the Cart is empty.
 _Avoid_: Cart count, line count
 
+**Pending step**:
+A quantity the shopper has stepped a Line to and the Cart has not yet confirmed. Only the quantity stepper shows it; the Bag badge and every total show the Cart's.
+_Avoid_: optimistic quantity, local quantity
+
 ### Wishlist
 
 **Wishlist**:
