@@ -2,7 +2,10 @@
 
 A native iOS storefront for a fashion retailer, backed by a GraphQL BFF that fronts a commerce
 platform (SCAYLE, Shopify or BigCommerce). This glossary fixes the vocabulary for the catalogue, product listing, the
-Bag and Wishlist, signing in, and the physical-retail features that reach into them.
+Wishlist, and the physical-retail features that reach into them.
+
+The Customers and Cart terms are shared by every Alfie context and defined once, in the
+[Alfie Home glossary](https://github.com/Mindera/Alfie-Home/blob/main/GLOSSARY.md).
 
 ## Language
 
@@ -144,71 +147,11 @@ _Avoid_: offline, no internet
 **Timeout**:
 The BFF did not answer in time. Not a kind of its own for the shopper: it shows the generic failure.
 
-### Bag
-
-**Bag**:
-What the shopper sees of their pending purchase, and the name of the tab that shows it.
-_Avoid_: basket, cart (in anything shopper-facing)
-
-**Cart**:
-The server-side object a Bag renders. It outlives the app session and is owned by the commerce platform.
-_Avoid_: bag (for the server object), basket
-
-**Line**:
-One Variant with a quantity in a Cart. Re-adding the same Variant raises its quantity instead of adding a second Line.
-_Avoid_: item, line item, product
-
-**Bag badge**:
-The number on the Bag tab: the summed quantity across the Cart's Lines, absent when the Cart is empty.
-_Avoid_: Cart count, line count
-
 ### Wishlist
 
 **Wishlist**:
 The Variants a shopper has saved to come back to, kept on the device. It needs no sign-in.
 _Avoid_: favourites, saved items, likes
-
-### Customers
-
-**Shopper**:
-Anyone using the app, signed in or not.
-_Avoid_: user, visitor
-
-**Customer**:
-A shopper's account at the commerce platform: what a shopper signs in to.
-_Avoid_: account, member, user
-
-**Sign in**:
-The shopper proving on this device that they are a Customer, so the app acts for that Customer.
-_Avoid_: log in, login (except when naming BFF operations)
-
-**Sign out**:
-The shopper ending their sign-in on this device, so the app no longer acts for a Customer.
-_Avoid_: log out, logout (except when naming BFF operations)
-
-**Signed in**:
-The app is acting for a Customer.
-_Avoid_: logged in, authenticated
-
-**Signed out**:
-The app is acting for a shopper with no Customer.
-_Avoid_: logged out, anonymous
-
-**Sign-in expiry**:
-A Customer's sign-in ending without the shopper signing out, because the platform or the BFF ended it.
-_Avoid_: session timeout, forced logout, kicked out
-
-**Sign-in method**:
-How the platform lets a shopper sign in: Password sign-in or Hosted sign-in. The platform decides, not the shopper.
-_Avoid_: login type, auth flow, login flow
-
-**Password sign-in**:
-Signing in by typing an email and password into our own screen.
-_Avoid_: native login, credentials login
-
-**Hosted sign-in**:
-Signing in on the platform's own page, opened in an in-app browser, which hands the shopper back when done.
-_Avoid_: web login, OAuth login, SSO
 
 ### BFF access
 
