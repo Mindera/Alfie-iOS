@@ -5,8 +5,8 @@ import Model
 /// The PDP's writes to the bag: adding the chosen variant, and stepping its line's quantity.
 ///
 /// Owns every piece of bag state, so the rules on it — one write in flight, quantity steps
-/// debounced into one write, a pending step sent by `flush` when the shopper moves off its line,
-/// analytics only once the cart holds the change — live in one place.
+/// debounced into one write that `flush` sends early, analytics only once the cart holds the
+/// change — live in one place.
 final class BagLineEditor: ObservableObject {
     @Published private(set) var isAdding = false
     @Published private(set) var isUpdating = false
@@ -90,7 +90,7 @@ final class BagLineEditor: ObservableObject {
     }
 
     func flush() {
-        guard !isUpdating, pendingQuantity != nil else { return }
+        guard !isUpdating else { return }
 
         debounce.cancel()
         commitPendingQuantity()
