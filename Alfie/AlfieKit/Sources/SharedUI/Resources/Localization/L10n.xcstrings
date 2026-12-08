@@ -266,6 +266,17 @@
         }
       }
     },
+    "account.sign_out_failed.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "We couldn't sign you out. Please try again."
+          }
+        }
+      }
+    },
     "account.signed_in.greeting" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -33,11 +33,11 @@ final class SignOutDiscardsCartTests: XCTestCase {
     }
 
     @MainActor
-    func test_signing_out_discards_the_cart() async {
+    func test_signing_out_discards_the_cart() async throws {
         makeSUT()
         sessionService.send(state: .signedIn(displayName: "Casey"))
 
-        sessionService.signOut()
+        try sessionService.signOut()
         await spawnedWork.run()
 
         XCTAssertEqual(discardCount, 1)

@@ -8,7 +8,7 @@ public protocol SessionServiceProtocol {
     func signInMethod() async throws -> SignInMethod
     func signIn(email: String, password: String) async throws
     @MainActor
-    func signOut()
+    func signOut() throws
 }
 
 public extension SessionServiceProtocol {

@@ -23,8 +23,12 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
     public var session: StoredCustomerSession? {
         lock.withLock {
             if !hasLoaded {
-                cached = read()
-                hasLoaded = true
+                do {
+                    cached = try read()
+                    hasLoaded = true
+                } catch {
+                    cached = nil
+                }
             }
             return cached
         }
@@ -32,18 +36,17 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
 
     public func save(_ session: StoredCustomerSession) throws {
         try lock.withLock {
-            cached = nil
-            hasLoaded = true
             try write(session)
             cached = session
+            hasLoaded = true
         }
     }
 
-    public func delete() {
-        lock.withLock {
+    public func delete() throws {
+        try lock.withLock {
+            try remove()
             cached = nil
             hasLoaded = true
-            remove()
         }
     }
 
@@ -57,42 +60,51 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         ]
     }
 
-    private func read() -> StoredCustomerSession? {
+    private func read() throws -> StoredCustomerSession? {
         var query = itemQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
+        guard status != errSecItemNotFound else {
+            return nil
+        }
         guard status == errSecSuccess, let data = item as? Data else {
-            if status != errSecItemNotFound {
-                log.error("Reading the customer session from the Keychain failed: status=\(status)")
-            }
+            log.error("Reading the customer session from the Keychain failed: status=\(status)")
+            throw KeychainCustomerSessionStoreError(status: status)
+        }
+        guard let stored = try? JSONDecoder().decode(StoredCustomerSession.self, from: data) else {
+            log.error("The customer session in the Keychain is unreadable and is being discarded")
+            try? remove()
             return nil
         }
 
-        return try? JSONDecoder().decode(StoredCustomerSession.self, from: data)
+        return stored
     }
 
     private func write(_ session: StoredCustomerSession) throws {
         let data = try JSONEncoder().encode(session)
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
 
-        remove()
-        var attributes = itemQuery
-        attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-
-        let status = SecItemAdd(attributes as CFDictionary, nil)
+        var status = SecItemUpdate(itemQuery as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(itemQuery.merging(attributes) { $1 } as CFDictionary, nil)
+        }
         if status != errSecSuccess {
             log.error("Saving the customer session to the Keychain failed: status=\(status)")
             throw KeychainCustomerSessionStoreError(status: status)
         }
     }
 
-    private func remove() {
+    private func remove() throws {
         let status = SecItemDelete(itemQuery as CFDictionary)
         if status != errSecSuccess, status != errSecItemNotFound {
             log.error("Deleting the customer session from the Keychain failed: status=\(status)")
+            throw KeychainCustomerSessionStoreError(status: status)
         }
     }
 }

@@ -29,8 +29,10 @@ public final class MockSessionService: SessionServiceProtocol {
         stateSubject.send(.signedIn(displayName: displayName))
     }
 
+    public var onSignOutCalled: (() throws -> Void)?
     @MainActor
-    public func signOut() {
+    public func signOut() throws {
+        try onSignOutCalled?()
         stateSubject.send(.signedOut)
     }
 

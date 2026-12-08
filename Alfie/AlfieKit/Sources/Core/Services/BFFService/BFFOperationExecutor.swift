@@ -5,7 +5,6 @@ import Model
 
 final class BFFOperationExecutor {
     private static let graphqlRateLimitedCodes: Set<String> = ["RATE_LIMITED", "THROTTLED", "ERR_RATE_LIMITED"]
-    private static let graphqlInvalidCredentialsCode = "ERR_INVALID_CREDENTIALS"
 
     private let apolloClient: ApolloClient
     private let errorReporter: BFFErrorReporterProtocol?
@@ -166,9 +165,6 @@ final class BFFOperationExecutor {
             guard let code else { return .generic }
             if graphqlRateLimitedCodes.contains(code) {
                 return .rateLimited(retryAfter: nil)
-            }
-            if code == graphqlInvalidCredentialsCode {
-                return .customer(.invalidCredentials)
             }
             return .generic
         }()

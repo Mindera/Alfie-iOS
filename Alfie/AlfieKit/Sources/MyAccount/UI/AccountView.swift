@@ -42,6 +42,21 @@ public struct AccountView<ViewModel: AccountViewModelProtocol>: View {
         ) {
             viewModel.fullScreenCover
         }
+        .snackbarView(
+            configuration: Binding(
+                get: {
+                    viewModel.hasSignOutFailed
+                        ? .init(
+                            type: .error,
+                            text: L10n.Account.SignOutFailed.message,
+                            showCloseButton: true,
+                            icon: Icon.warning.image
+                        )
+                        : nil
+                },
+                set: { if $0 == nil { viewModel.hasSignOutFailed = false } }
+            )
+        )
     }
 
     private func row(for section: AccountSection) -> some View {

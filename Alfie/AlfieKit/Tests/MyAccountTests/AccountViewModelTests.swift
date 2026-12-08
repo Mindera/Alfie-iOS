@@ -1,4 +1,5 @@
 import Mocks
+import Model
 import SwiftUI
 import XCTest
 @testable import MyAccount
@@ -94,6 +95,18 @@ final class AccountViewModelTests: XCTestCase {
         XCTAssertEqual(mockSessionService.state, .signedOut)
         XCTAssertEqual(sut.sessionSection, .signIn)
         XCTAssertNil(sut.greeting)
+    }
+
+    @MainActor
+    func test_a_failed_sign_out_keeps_the_shopper_signed_in_and_says_so() {
+        mockSessionService.send(state: .signedIn(displayName: "Casey"))
+        mockSessionService.onSignOutCalled = { throw BFFRequestError(type: .generic) }
+
+        sut.didTapSignOut()
+
+        XCTAssertTrue(sut.hasSignOutFailed)
+        XCTAssertEqual(sut.sessionSection, .signOut)
+        XCTAssertEqual(sut.greeting, "Hi, Casey")
     }
 
     /// Sign Out is its own group in the design, so it must not be repeated in the list above it.

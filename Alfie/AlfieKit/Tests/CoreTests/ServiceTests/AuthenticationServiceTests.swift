@@ -29,11 +29,23 @@ final class AuthenticationServiceTests: XCTestCase {
     }
 
     @MainActor
-    func test_shopper_is_no_longer_signed_in_after_the_session_signs_out() {
+    func test_shopper_is_no_longer_signed_in_after_the_session_signs_out() throws {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 
-        mockSessionService.signOut()
+        try mockSessionService.signOut()
 
         XCTAssertFalse(sut.isUserSignedIn)
+    }
+
+    func test_publishes_each_change_of_the_signed_in_state_once() {
+        var published: [Bool] = []
+        let subscription = sut.isUserSignedInPublisher.sink { published.append($0) }
+
+        mockSessionService.send(state: .signedIn(displayName: "Casey"))
+        mockSessionService.send(state: .signedIn(displayName: "Casey B"))
+        mockSessionService.send(state: .signedOut)
+
+        XCTAssertEqual(published, [false, true, false])
+        subscription.cancel()
     }
 }

@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Model
+import UIKit
 
 public final class SessionService: SessionServiceProtocol {
     public var state: CustomerSessionState { stateSubject.value }
@@ -9,6 +10,7 @@ public final class SessionService: SessionServiceProtocol {
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
     private let analytics: AlfieAnalyticsTracker
+    private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
     private var subscriptions: Set<AnyCancellable> = []
 
@@ -16,20 +18,36 @@ public final class SessionService: SessionServiceProtocol {
         bffClient: BFFClientServiceProtocol,
         store: CustomerSessionStoreProtocol,
         analytics: AlfieAnalyticsTracker,
-        now: () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        notificationCenter: NotificationCenter = .default
     ) {
         self.bffClient = bffClient
         self.store = store
         self.analytics = analytics
-        if let stored = store.session, stored.expiresAt <= now() {
-            store.delete()
-        }
-        self.stateSubject = .init(store.session.map { .signedIn(displayName: $0.displayName) } ?? .signedOut)
+        self.now = now
+        self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
 
-        setupBindings()
+        setupBindings(notificationCenter: notificationCenter)
     }
 
-    private func setupBindings() {
+    private static func storedState(in store: CustomerSessionStoreProtocol, now: () -> Date) -> CustomerSessionState? {
+        guard let stored = store.session else {
+            return nil
+        }
+        guard stored.expiresAt > now() else {
+            try? store.delete()
+            return nil
+        }
+        return .signedIn(displayName: stored.displayName)
+    }
+
+    private func setupBindings(notificationCenter: NotificationCenter) {
+        notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in
+                self?.adoptLateStoredSession()
+            }
+            .store(in: &subscriptions)
+
         isSignedInPublisher
             .removeDuplicates()
             .dropFirst()
@@ -54,9 +72,18 @@ public final class SessionService: SessionServiceProtocol {
     }
 
     @MainActor
-    public func signOut() {
-        store.delete()
+    public func signOut() throws {
+        try store.delete()
         publish(.signedOut)
+    }
+
+    /// A stored session the Keychain could not hand over at launch is picked up here, so the
+    /// published state never trails the token the BFF client already sends.
+    private func adoptLateStoredSession() {
+        guard !state.isSignedIn, let stored = Self.storedState(in: store, now: now) else {
+            return
+        }
+        stateSubject.send(stored)
     }
 
     @MainActor

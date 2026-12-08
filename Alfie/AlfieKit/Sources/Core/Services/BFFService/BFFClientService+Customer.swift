@@ -28,7 +28,8 @@ public extension BFFClientService {
 
         do {
             let response = try await executor.perform(
-                BFFGraphAPI.CustomerLoginWithPasswordMutation(email: email, password: password)
+                BFFGraphAPI.CustomerLoginWithPasswordMutation(email: email, password: password),
+                mapError: { $0.mappingInvalidCredentials() }
             )
             let fragment = response.customerLoginWithPassword.fragments.customerSessionTokenFragment
             guard let token = fragment.convertToCustomerSessionToken() else {

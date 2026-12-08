@@ -15,6 +15,7 @@ public final class AccountViewModel: AccountViewModelProtocol {
     @Published public private(set) var sessionSection: AccountSection = .signIn
     @Published public private(set) var greeting: String?
     @Published public var fullScreenCover: AnyView?
+    @Published public var hasSignOutFailed = false
 
     public init(
         dependencies: MyAccountDependencyContainer,
@@ -70,7 +71,11 @@ public final class AccountViewModel: AccountViewModelProtocol {
 
     @MainActor
     public func didTapSignOut() {
-        sessionService.signOut()
+        do {
+            try sessionService.signOut()
+        } catch {
+            hasSignOutFailed = true
+        }
     }
 
     public func didTapSettings() {

@@ -60,6 +60,10 @@ public enum L10n {
     public static let wallet = L10n.tr("L10n", "account.wallet")
     /// Wishlist
     public static let wishlist = L10n.tr("L10n", "account.wishlist")
+    public enum SignOutFailed {
+      /// We couldn't sign you out. Please try again.
+      public static let message = L10n.tr("L10n", "account.sign_out_failed.message")
+    }
     public enum SignedIn {
       /// Hi, %@
       public static func greeting(_ p1: Any) -> String {
@@ -924,6 +928,7 @@ public extension L10n {
       case accountSignOut = "account.sign_out"
       case accountWallet = "account.wallet"
       case accountWishlist = "account.wishlist"
+      case accountSignOutFailedMessage = "account.sign_out_failed.message"
       case accountSignedInGreeting = "account.signed_in.greeting"
       case bagTitle = "bag.title"
       case bagAmountUnavailable = "bag.amount.unavailable"

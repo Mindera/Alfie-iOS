@@ -88,6 +88,23 @@ public struct BFFRequestError: Error {
             graphqlErrorStatus: graphqlErrorStatus
         )
     }
+
+    public func mappingInvalidCredentials() -> BFFRequestError {
+        guard graphqlErrorCode == GraphQLErrorCode.invalidCredentials else { return self }
+
+        return BFFRequestError(
+            type: .customer(.invalidCredentials),
+            error: error,
+            message: errorMessage,
+            retryCount: retryCount,
+            graphqlErrorCode: graphqlErrorCode,
+            graphqlErrorStatus: graphqlErrorStatus
+        )
+    }
+}
+
+private enum GraphQLErrorCode {
+    static let invalidCredentials = "ERR_INVALID_CREDENTIALS"
 }
 
 /// Values the BFF sends in a GraphQL error's `extensions.status`. Named because the number alone

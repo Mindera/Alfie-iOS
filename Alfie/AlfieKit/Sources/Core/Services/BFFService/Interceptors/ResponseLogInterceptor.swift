@@ -8,7 +8,7 @@ final class ResponseLogInterceptor: ApolloInterceptor {
         case notYetReceived
     }
 
-    private static let customerDataOperations: Set<String> = [
+    static let customerDataOperations: Set<String> = [
         BFFGraphAPI.CustomerLoginWithPasswordMutation.operationName,
         BFFGraphAPI.MeQuery.operationName,
     ]
