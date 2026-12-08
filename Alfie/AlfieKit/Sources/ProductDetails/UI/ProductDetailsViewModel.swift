@@ -166,6 +166,10 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
         }
     }
 
+    public func viewDidDisappear() {
+        bag.flush()
+    }
+
     public func didTapRetry() {
         guard !state.isLoading else { return }
 
