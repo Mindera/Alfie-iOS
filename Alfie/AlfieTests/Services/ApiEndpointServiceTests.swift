@@ -123,14 +123,15 @@ final class ApiEndpointServiceTests: XCTestCase {
     }
 
     func test_saving_an_endpoint_clears_the_stored_cart_id_and_wishlist_items() {
-        userDefaults.set("cart-1", forKey: StorageKey.cartId.rawValue)
-        userDefaults.set(Data([1]), forKey: StorageKey.wishlistItems.rawValue)
-        createSut()
+        let mockUserDefaults = MockUserDefaults.storing()
+        mockUserDefaults.forcedValueForKey[StorageKey.cartId.rawValue] = "cart-1"
+        mockUserDefaults.forcedValueForKey[StorageKey.wishlistItems.rawValue] = Data([1])
+        createSut(userDefaults: mockUserDefaults)
 
         sut.saveApiEndpointAndCloseApp(.dev)
 
-        XCTAssertNil(userDefaults.object(forKey: StorageKey.cartId.rawValue))
-        XCTAssertNil(userDefaults.object(forKey: StorageKey.wishlistItems.rawValue))
+        XCTAssertNil(mockUserDefaults.forcedValueForKey[StorageKey.cartId.rawValue])
+        XCTAssertNil(mockUserDefaults.forcedValueForKey[StorageKey.wishlistItems.rawValue])
     }
 
     func test_asks_for_the_app_to_close_once_when_saving_an_endpoint() {
