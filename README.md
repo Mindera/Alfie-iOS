@@ -10,6 +10,7 @@ https://github.com/user-attachments/assets/864d30fa-7172-4900-94d0-ee928192b793
 
 1. This project contains sensitive files encrypted using `git-secret`. Before starting, you must decrypt them locally to build the project. To do this, request the **public and private GPG keys** from the team. See [this section](#sensitive-files) for details.
 2. This project fetches data from the **Alfie-BFF** GraphQL API, run locally on `localhost:3000`. See [`docs/GraphQL.md`](docs/GraphQL.md) for the local loop.
+3. The app's minimum is **iOS 17.4**: run it on a simulator or device on iOS 17.4 or newer.
 
 ## Architecture
 
@@ -96,7 +97,7 @@ By default, `git-secret` adds the sensitive file to `.gitignore`, but **double-c
 
 ## Localisation
 
-This project uses [Apple String Catalog](https://developer.apple.com/documentation/xcode/localizing-and-varying-text-with-a-string-catalog). It requires iOS 16 which brings a new way to localise strings with `LocalizedStringResource`. 
+This project uses [Apple String Catalog](https://developer.apple.com/documentation/xcode/localizing-and-varying-text-with-a-string-catalog). It localises strings with `LocalizedStringResource`.
 
 It is possible to initialise a localised string or a localised attributed string from a `LocalizedStringResource` beforehand or keep it to localise later when needed. The later approach enables having dynamic localisation on SwiftUI Previews by injecting different environment locales, while initialising a localised string/attributed string beforehand disables the ability to automatic lookup for a localisable resource in a different language.
 

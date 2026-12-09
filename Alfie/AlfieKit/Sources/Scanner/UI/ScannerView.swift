@@ -78,7 +78,7 @@ public struct ScannerView<ViewModel: ScannerViewModelProtocol>: View {
             announceGuidance()
         }
         .onDisappear { viewModel.viewDidDisappear() }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             viewModel.didChangeScenePhase(isActive: phase == .active)
         }
         // A notice arrives while the shopper is looking through the camera, not at the text, so
@@ -87,11 +87,11 @@ public struct ScannerView<ViewModel: ScannerViewModelProtocol>: View {
         // Keyed on the whole notice rather than its words: a second bad code in a row says the same
         // thing, and it is exactly then that the shopper most needs telling. ``ScannerNotice``
         // carries an identity so that repeat still reads as a change.
-        .onChange(of: viewModel.notice) { notice in
+        .onChange(of: viewModel.notice) { _, notice in
             guard let notice else { return }
             UIAccessibility.post(notification: .announcement, argument: notice.message)
         }
-        .onChange(of: viewModel.isLookingUp) { isLookingUp in
+        .onChange(of: viewModel.isLookingUp) { _, isLookingUp in
             guard isLookingUp else { return }
             UIAccessibility.post(notification: .announcement, argument: L10n.Scanner.Lookup.message)
         }

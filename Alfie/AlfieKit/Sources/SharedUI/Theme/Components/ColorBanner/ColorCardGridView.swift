@@ -84,7 +84,6 @@ private enum Constants {
     static let nameLineLimit = 2
 }
 
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     ColorCardGridView(
         configuration: .init(
