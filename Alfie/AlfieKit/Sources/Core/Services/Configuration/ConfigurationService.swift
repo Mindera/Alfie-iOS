@@ -17,9 +17,8 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     private let providers: [ConfigurationProviderProtocol]
     private let appVersion: Version
     private let isStoreApp: Bool
-    // Updatable dependencies
-    private var authenticationService: AuthenticationServiceProtocol?
-    private var currentCountry: String
+    private let authenticationService: AuthenticationServiceProtocol?
+    private let currentCountry: String
 
     private let featureAvailabilitySubject: CurrentValueSubject<[ConfigurationKey: Bool], Never> = .init([:])
     public private(set) var featureAvailabilityPublisher: AnyPublisher<[ConfigurationKey: Bool], Never>
@@ -52,15 +51,9 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
             .store(in: &subscriptions)
     }
 
-    func updateDependencies(authenticationService: AuthenticationServiceProtocol?, country: String) {
-        self.authenticationService = authenticationService
-        self.currentCountry = country
-    }
-
     // MARK: - ConfigurationServiceProtocol
 
     public func isFeatureEnabled(_ key: ConfigurationKey) -> Bool {
-        // Custom keys are read in real time, others keep the value resolved at launch (ADR 0007)
         if case .custom = key {
             return checkFeatureAvailability(key: key)
         }

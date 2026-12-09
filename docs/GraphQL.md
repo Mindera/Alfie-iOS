@@ -34,7 +34,7 @@ To point the app at a different BFF (a remote host, a different port), use the i
   `com.alfie.config.api.endpoint`.
 
 Saving clears the cart id and the saved Wishlist, then closes the app. Reopen it to use the new
-endpoint (ADR 0007).
+endpoint.
 
 ### 3. Regenerate types when the schema changes
 

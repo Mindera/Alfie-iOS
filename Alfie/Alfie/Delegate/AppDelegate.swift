@@ -24,13 +24,11 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         static let closeMessageDuration: TimeInterval = 3
     }
 
-    private(set) static var instance: AppDelegate! = nil
     var serviceProvider: ServiceProviderProtocol!
     // swiftlint:enable implicitly_unwrapped_optional
     static var braze: Braze?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        AppDelegate.instance = self
         if ProcessInfo.isUITest {
             SavedState.clear(
                 preservingDefaults: [
