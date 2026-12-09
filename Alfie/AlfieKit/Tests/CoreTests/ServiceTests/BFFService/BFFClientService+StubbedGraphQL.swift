@@ -9,7 +9,8 @@ extension BFFClientService {
     static func overStubbedGraphQL(
         errorReporter: BFFErrorReporterProtocol? = nil,
         apiKey: String? = nil,
-        customerSessionStore: CustomerSessionStoreProtocol = InMemoryCustomerSessionStore()
+        customerSessionStore: CustomerSessionStoreProtocol = InMemoryCustomerSessionStore(),
+        now: @escaping () -> Date = { .distantPast }
     ) throws -> BFFClientService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubGraphQLProtocol.self]
@@ -22,7 +23,8 @@ extension BFFClientService {
                 restNetworkClient: NetworkClient(log: Log.DummyLogger()),
                 apiKeyService: MockBFFApiKeyService(currentApiKey: apiKey),
                 customerSessionStore: customerSessionStore,
-                errorReporter: errorReporter
+                errorReporter: errorReporter,
+                now: now
             ),
             log: Log.DummyLogger()
         )

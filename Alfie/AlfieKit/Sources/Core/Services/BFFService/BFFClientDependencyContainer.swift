@@ -1,3 +1,4 @@
+import Foundation
 import Model
 import Utils
 
@@ -7,22 +8,26 @@ public final class BFFClientDependencyContainer {
     public var apiKeyService: BFFApiKeyServiceProtocol
     public let customerSessionStore: CustomerSessionStoreProtocol
     public let errorReporter: BFFErrorReporterProtocol?
+    private let now: () -> Date
 
     public init(
         reachabilityService: ReachabilityServiceProtocol,
         restNetworkClient: NetworkClientProtocol,
         apiKeyService: BFFApiKeyServiceProtocol,
         customerSessionStore: CustomerSessionStoreProtocol,
-        errorReporter: BFFErrorReporterProtocol? = nil
+        errorReporter: BFFErrorReporterProtocol? = nil,
+        now: @escaping () -> Date = Date.init
     ) {
         self.reachabilityService = reachabilityService
         self.restNetworkClient = restNetworkClient
         self.apiKeyService = apiKeyService
         self.customerSessionStore = customerSessionStore
         self.errorReporter = errorReporter
+        self.now = now
     }
 
     var authorizationCredential: String? {
-        customerSessionStore.session?.token ?? apiKeyService.currentApiKey
+        let session = customerSessionStore.session.flatMap { $0.expiresAt > now() ? $0 : nil }
+        return session?.token ?? apiKeyService.currentApiKey
     }
 }

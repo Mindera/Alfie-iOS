@@ -195,6 +195,20 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertNil(lateStore.session)
     }
 
+    func test_an_expired_stored_sign_in_that_cannot_be_deleted_starts_signed_out_and_is_never_sent() async throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT(store: stuckStore, now: { Self.expiresAt })
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
     func test_a_new_session_with_nothing_stored_starts_signed_out() {
         XCTAssertEqual(sut.state, .signedOut)
     }
@@ -341,7 +355,7 @@ final class SessionServiceTests: XCTestCase {
         notificationCenter: NotificationCenter = .init()
     ) throws {
         let store = store ?? self.store!
-        bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: store)
+        bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: store, now: now)
         sut = SessionService(
             bffClient: bffClient,
             store: store,
