@@ -453,6 +453,28 @@
         }
       }
     },
+    "debug_menu.endpoint.save_and_close.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and Close"
+          }
+        }
+      }
+    },
+    "debug_menu.endpoint.saved.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved. The app will now close. Reopen it to use the new endpoint."
+          }
+        }
+      }
+    },
     "debug_menu.endpoint.url_error.matches_preset" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -482,6 +504,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Debug Configuration Enabled"
+          }
+        }
+      }
+    },
+    "feature_toggle.next_launch.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes apply the next time the app is opened."
           }
         }
       }

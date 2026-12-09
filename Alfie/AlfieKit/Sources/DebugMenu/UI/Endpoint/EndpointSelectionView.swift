@@ -40,7 +40,7 @@ struct EndpointSelectionView: View {
             HStack {
                 Spacer()
                 ThemedButton(
-                    text: "Save and Restart",
+                    text: L10n.DebugMenu.Endpoint.SaveAndClose.title,
                     isDisabled: .constant(viewModel.isSaveDisabled)
                 ) { viewModel.didTapSave() }
                 Spacer()
@@ -67,7 +67,7 @@ struct EndpointSelectionView: View {
             if shouldShowSuccess {
                 snackbarConfig = .init(
                     type: .success,
-                    text: "Done. The app will now restart automatically.",
+                    text: L10n.DebugMenu.Endpoint.Saved.message,
                     showCloseButton: false,
                     showFromTop: true,
                     autoDismissTime: 4,

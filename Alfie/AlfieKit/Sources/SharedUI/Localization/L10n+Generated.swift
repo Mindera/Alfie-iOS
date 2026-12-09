@@ -119,6 +119,14 @@ public enum L10n {
         /// BFF API key (optional)
         public static let placeholder = L10n.tr("L10n", "debug_menu.endpoint.api_key.placeholder")
       }
+      public enum SaveAndClose {
+        /// Save and Close
+        public static let title = L10n.tr("L10n", "debug_menu.endpoint.save_and_close.title")
+      }
+      public enum Saved {
+        /// Saved. The app will now close. Reopen it to use the new endpoint.
+        public static let message = L10n.tr("L10n", "debug_menu.endpoint.saved.message")
+      }
       public enum UrlError {
         /// This URL belongs to a preset endpoint. For a local BFF, use 127.0.0.1 instead of localhost.
         public static let matchesPreset = L10n.tr("L10n", "debug_menu.endpoint.url_error.matches_preset")
@@ -139,6 +147,10 @@ public enum L10n {
         /// Debug Configuration Enabled
         public static let title = L10n.tr("L10n", "feature_toggle.debug_configuration.option.title")
       }
+    }
+    public enum NextLaunch {
+      /// Changes apply the next time the app is opened.
+      public static let message = L10n.tr("L10n", "feature_toggle.next_launch.message")
     }
     public enum StoreServices {
       public enum Option {
@@ -893,10 +905,13 @@ public extension L10n {
       case bagTotalCaption = "bag.total.caption"
       case bagTotalTitle = "bag.total.title"
       case debugMenuEndpointApiKeyPlaceholder = "debug_menu.endpoint.api_key.placeholder"
+      case debugMenuEndpointSaveAndCloseTitle = "debug_menu.endpoint.save_and_close.title"
+      case debugMenuEndpointSavedMessage = "debug_menu.endpoint.saved.message"
       case debugMenuEndpointUrlErrorMatchesPreset = "debug_menu.endpoint.url_error.matches_preset"
       case featureToggleTitle = "feature_toggle.title"
       case featureToggleAppUpdateOptionTitle = "feature_toggle.app_update.option.title"
       case featureToggleDebugConfigurationOptionTitle = "feature_toggle.debug_configuration.option.title"
+      case featureToggleNextLaunchMessage = "feature_toggle.next_launch.message"
       case featureToggleStoreServicesOptionTitle = "feature_toggle.store_services.option.title"
       case featureToggleWishlistOptionTitle = "feature_toggle.wishlist.option.title"
       case generalDoneCta = "general.done.cta"
