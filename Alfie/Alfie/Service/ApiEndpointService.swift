@@ -5,6 +5,7 @@ import Model
 final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
     private let apiUrlUserDefaultsKey: String
     private let customApiUrlUserDefaultsKey: String
+    private let platformDataUserDefaultsKeys: [String]
     private let userDefaults: UserDefaultsProtocol
     private let closeApp: () -> Void
 
@@ -17,12 +18,14 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         userDefaults: UserDefaultsProtocol,
         userDefaultsKey: String = ApiEndpointService.defaultUserDefaultsKey,
         customUrlUserDefaultsKey: String = ApiEndpointService.defaultCustomUrlUserDefaultsKey,
+        platformDataUserDefaultsKeys: [String] = [StorageKey.cartId.rawValue, StorageKey.wishlistItems.rawValue],
         usesStoredEndpoint: Bool = true,
         closeApp: @escaping () -> Void
     ) {
         self.userDefaults = userDefaults
         self.apiUrlUserDefaultsKey = userDefaultsKey
         self.customApiUrlUserDefaultsKey = customUrlUserDefaultsKey
+        self.platformDataUserDefaultsKeys = platformDataUserDefaultsKeys
         self.closeApp = closeApp
         let storedApiUrl: String? = usesStoredEndpoint ? userDefaults.value(for: userDefaultsKey) : nil
         self.currentApiEndpoint = ApiEndpointOption.option(with: storedApiUrl)
@@ -39,6 +42,7 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         if let customUrlToRemember = option.customUrl ?? currentApiEndpoint.customUrl {
             userDefaults.set(customUrlToRemember.absoluteString, for: customApiUrlUserDefaultsKey)
         }
+        platformDataUserDefaultsKeys.forEach { userDefaults.remove(for: $0) }
         closeApp()
     }
 
