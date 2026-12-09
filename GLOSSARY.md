@@ -151,7 +151,7 @@ What the shopper sees of their pending purchase, and the name of the tab that sh
 _Avoid_: basket, cart (in anything shopper-facing)
 
 **Cart**:
-The server-side object a Bag renders. It outlives the app session and is owned by the commerce platform.
+The server-side object a Bag renders. It outlives the app process and is owned by the commerce platform.
 _Avoid_: bag (for the server object), basket
 
 **Line**:
@@ -215,6 +215,12 @@ _Avoid_: web login, OAuth login, SSO
 **BFF API key**:
 The opaque token the app presents to the BFF to be let in. It identifies the calling app, not a shopper, and is the same whichever commerce platform the BFF fronts.
 _Avoid_: Bearer credential, auth token, platform token
+
+### App lifetime
+
+**App composition**:
+The services and view models built together when the app launches. There is one per app process and it lives until the process ends.
+_Avoid_: app session, reboot, soft restart
 
 ### Design tokens
 
