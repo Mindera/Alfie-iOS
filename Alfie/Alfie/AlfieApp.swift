@@ -7,17 +7,10 @@ import SwiftUI
 import UIKit
 import Utils
 
-final class AppState: ObservableObject {
-    static let shared = AppState()
-
-    @Published var sessionID = UUID()
-}
-
 @main
 struct AlfieApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
-    @StateObject private var appState = AppState.shared
     @State private var appFeatureViewModel: AppFeatureViewModel?
 
     init() {
@@ -41,7 +34,6 @@ struct AlfieApp: App {
                             open(url: $0)
                         }
                     }
-                    .id(appState.sessionID) // So that the view can be recreated / rebooted
             } else {
                 Color.clear
                     .onAppear {

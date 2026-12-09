@@ -167,7 +167,7 @@ final class EndpointSelectionViewModelTests: XCTestCase {
     func test_saves_selected_option_on_service() throws {
         mockEndpointService.currentApiEndpoint = .custom(url: try XCTUnwrap(URL(string: "https://www.endpoint.com")))
         let expectation = expectation(description: "Wait for service call")
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { option in
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { option in
             XCTAssertEqual(option, .dev)
             expectation.fulfill()
         }
@@ -182,7 +182,7 @@ final class EndpointSelectionViewModelTests: XCTestCase {
         let urlString = "https://www.endpoint.com"
         let url = URL(string: urlString)!
         let expectation = expectation(description: "Wait for service call")
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { option in
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { option in
             XCTAssertEqual(option, .custom(url: url))
             expectation.fulfill()
         }
@@ -213,27 +213,27 @@ final class EndpointSelectionViewModelTests: XCTestCase {
         XCTAssertEqual(mockApiKeyService.storedApiKey, "abc-123")
     }
 
-    func test_saving_only_the_api_key_reboots() throws {
+    func test_saving_only_the_api_key_closes_the_app() throws {
         let url = try XCTUnwrap(URL(string: "https://www.endpoint.com"))
         mockEndpointService.currentApiEndpoint = .custom(url: url)
-        let reboot = expectation(description: "The app is rebooted")
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { option in
+        let close = expectation(description: "The app is asked to close")
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { option in
             XCTAssertEqual(option.customUrl, url)
-            reboot.fulfill()
+            close.fulfill()
         }
         sut = makeSut()
         sut.bffApiKey = "abc-123"
 
         sut.didTapSave()
 
-        wait(for: [reboot], timeout: .default)
+        wait(for: [close], timeout: .default)
         XCTAssertTrue(sut.shouldShowSuccess)
     }
 
     func test_saves_a_custom_url_with_a_blank_api_key() throws {
         let urlString = "https://www.endpoint.com"
         let saved = expectation(description: "The endpoint is saved")
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { option in
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { option in
             XCTAssertEqual(option.customUrl?.absoluteString, urlString)
             saved.fulfill()
         }
@@ -298,7 +298,7 @@ final class EndpointSelectionViewModelTests: XCTestCase {
         mockEndpointService.currentApiEndpoint = .dev
         mockEndpointService.lastCustomApiEndpoint = url
         var savedOption: ApiEndpointOption?
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { savedOption = $0 }
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { savedOption = $0 }
         sut = makeSut()
         sut.selectedEndpointOption = .custom(url: nil)
 
@@ -334,7 +334,7 @@ final class EndpointSelectionViewModelTests: XCTestCase {
         mockEndpointService.currentApiEndpoint = .dev
         mockEndpointService.onApiEndpointForOptionCalled = { _ in devUrl }
         var savedOption: ApiEndpointOption?
-        mockEndpointService.onUpdateApiEndpointAndRebootCalled = { savedOption = $0 }
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { savedOption = $0 }
         sut = makeSut()
         sut.selectedEndpointOption = .custom(url: nil)
         sut.bffApiKey = "abc-123"

@@ -10,12 +10,12 @@ final class ApiEndpointServiceTests: XCTestCase {
     private static let customUrlUserDefaultsKey = "com.alfie.test.api.endpoint.custom"
     private var sut: ApiEndpointService!
     private var userDefaults: UserDefaults!
-    private var mockAppDelegate: MockAppDelegate!
+    private var closeAppCallCount = 0
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         userDefaults = UserDefaults.init(suiteName: Self.userDefaultsSuiteName)
-        mockAppDelegate = MockAppDelegate()
+        closeAppCallCount = 0
         // Init the sut in every test individually
     }
 
@@ -24,7 +24,6 @@ final class ApiEndpointServiceTests: XCTestCase {
         userDefaults.removePersistentDomain(forName: Self.userDefaultsSuiteName)
         userDefaults.removeSuite(named: Self.userDefaultsSuiteName)
         userDefaults = nil
-        mockAppDelegate = nil
         try super.tearDownWithError()
     }
 
@@ -62,14 +61,14 @@ final class ApiEndpointServiceTests: XCTestCase {
     func test_saves_selected_endpoint_url_to_userdefaults() {
         createSut()
         let selectedOption = ApiEndpointOption.dev
-        sut.updateApiEndpointAndReboot(selectedOption)
+        sut.saveApiEndpointAndCloseApp(selectedOption)
         let expectedUrl = ApiEndpointUrl.url(for: selectedOption)
         XCTAssertEqual(userDefaults.value(forKey: Self.userDefaultsKey) as? String, expectedUrl)
     }
 
     func test_can_save_an_empty_custom_url_to_userdefaults_using_default_placeholder() {
         createSut()
-        sut.updateApiEndpointAndReboot(.custom(url: nil))
+        sut.saveApiEndpointAndCloseApp(.custom(url: nil))
         let expectedUrl = ApiEndpointUrl.url(for: .custom(url: nil))
         XCTAssertEqual(userDefaults.value(forKey: Self.userDefaultsKey) as? String, expectedUrl)
     }
@@ -77,7 +76,7 @@ final class ApiEndpointServiceTests: XCTestCase {
     func test_can_save_a_custom_url_to_userdefaults() {
         createSut()
         let urlString = "https://www.endpoint.com"
-        sut.updateApiEndpointAndReboot(.custom(url: URL(string: urlString)!))
+        sut.saveApiEndpointAndCloseApp(.custom(url: URL(string: urlString)!))
         XCTAssertEqual(userDefaults.value(forKey: Self.userDefaultsKey) as? String, urlString)
     }
 
@@ -85,8 +84,8 @@ final class ApiEndpointServiceTests: XCTestCase {
         let url = try XCTUnwrap(URL(string: "https://www.endpoint.com"))
         let mockUserDefaults = MockUserDefaults.storing()
         createSut(userDefaults: mockUserDefaults)
-        sut.updateApiEndpointAndReboot(.custom(url: url))
-        sut.updateApiEndpointAndReboot(.dev)
+        sut.saveApiEndpointAndCloseApp(.custom(url: url))
+        sut.saveApiEndpointAndCloseApp(.dev)
 
         createSut(userDefaults: mockUserDefaults)
 
@@ -99,7 +98,7 @@ final class ApiEndpointServiceTests: XCTestCase {
         let mockUserDefaults = MockUserDefaults.storing()
         mockUserDefaults.forcedValueForKey[Self.userDefaultsKey] = urlString
         createSut(userDefaults: mockUserDefaults)
-        sut.updateApiEndpointAndReboot(.dev)
+        sut.saveApiEndpointAndCloseApp(.dev)
 
         createSut(userDefaults: mockUserDefaults)
 
@@ -112,26 +111,34 @@ final class ApiEndpointServiceTests: XCTestCase {
         XCTAssertNil(sut.lastCustomApiEndpoint)
     }
 
-    func test_calls_reboot_when_saving_selected_endpoint() {
-        let expectation = expectation(description: "Wait for reboot call")
-        mockAppDelegate.onRebootAppCalled = {
-            expectation.fulfill()
-        }
+    func test_a_new_instance_reads_the_saved_custom_endpoint() throws {
+        let url = try XCTUnwrap(URL(string: "https://www.endpoint.com"))
+        let mockUserDefaults = MockUserDefaults.storing()
+        createSut(userDefaults: mockUserDefaults)
+        sut.saveApiEndpointAndCloseApp(.custom(url: url))
 
+        createSut(userDefaults: mockUserDefaults)
+
+        XCTAssertEqual(sut.currentApiEndpoint, .custom(url: url))
+    }
+
+    func test_asks_for_the_app_to_close_once_when_saving_an_endpoint() {
         createSut()
-        sut.updateApiEndpointAndReboot(.dev)
-        wait(for: [expectation], timeout: .default)
+
+        sut.saveApiEndpointAndCloseApp(.dev)
+
+        XCTAssertEqual(closeAppCallCount, 1)
     }
 
     // MARK: - Private
 
     private func createSut(userDefaults: UserDefaultsProtocol? = nil) {
         sut = .init(
-            appDelegate: mockAppDelegate,
             userDefaults: userDefaults ?? self.userDefaults,
             userDefaultsKey: Self.userDefaultsKey,
-            customUrlUserDefaultsKey: Self.customUrlUserDefaultsKey,
-            rebootDelay: .inverted
-        )
+            customUrlUserDefaultsKey: Self.customUrlUserDefaultsKey
+        ) { [weak self] in
+            self?.closeAppCallCount += 1
+        }
     }
 }

@@ -32,12 +32,12 @@ final class ServiceProvider: ServiceProviderProtocol {
 
     private(set) var authenticationService: AuthenticationServiceProtocol
 
-    init(isUITest: Bool) {
+    init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
         self.apiEndpointService = ApiEndpointService(
-            appDelegate: AppDelegate.instance,
             userDefaults: userDefaults,
-            usesStoredEndpoint: !isUITest
+            usesStoredEndpoint: !isUITest,
+            closeApp: closeApp
         )
         self.bffApiKeyService = BFFApiKeyService(userDefaults: userDefaults, apiEndpointService: apiEndpointService)
         self.webUrlProvider = WebURLProvider(host: ThemedURL.preferredHost, log: log)
@@ -120,10 +120,5 @@ final class ServiceProvider: ServiceProviderProtocol {
             )
         )
         sessionService = SessionService(analytics: analytics)
-    }
-
-    public func resetServices() {
-        // Break cyclic dependency: DeepLinkService -> DeepLinkHandler -> ThemedTabCoordinator -> ThemedViewFactory -> ServiceProvider -> DeepLinkService
-        deepLinkService.update(handlers: [])
     }
 }

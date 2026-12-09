@@ -86,7 +86,7 @@ public final class EndpointSelectionViewModel: ObservableObject {
         }
 
         isSaving = true
-        apiEndpointService.updateApiEndpointAndReboot(customUrl.map { .custom(url: $0) } ?? selectedEndpointOption)
+        apiEndpointService.saveApiEndpointAndCloseApp(customUrl.map { .custom(url: $0) } ?? selectedEndpointOption)
         shouldShowSuccess = true
     }
 

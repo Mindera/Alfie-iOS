@@ -5,9 +5,9 @@ public class MockApiEndpointService: ApiEndpointServiceProtocol {
     public var currentApiEndpoint: ApiEndpointOption = .dev
     public var lastCustomApiEndpoint: URL?
 
-    public var onUpdateApiEndpointAndRebootCalled: ((ApiEndpointOption) -> Void)?
-    public func updateApiEndpointAndReboot(_ option: ApiEndpointOption) {
-        onUpdateApiEndpointAndRebootCalled?(option)
+    public var onSaveApiEndpointAndCloseAppCalled: ((ApiEndpointOption) -> Void)?
+    public func saveApiEndpointAndCloseApp(_ option: ApiEndpointOption) {
+        onSaveApiEndpointAndCloseAppCalled?(option)
     }
     
     public var onApiEndpointForOptionCalled: ((ApiEndpointOption) -> URL)?
@@ -16,10 +16,10 @@ public class MockApiEndpointService: ApiEndpointServiceProtocol {
     }
     
     public init(currentApiEndpoint: ApiEndpointOption = .dev, 
-                onUpdateApiEndpointAndRebootCalled: ((ApiEndpointOption) -> Void)? = nil,
+                onSaveApiEndpointAndCloseAppCalled: ((ApiEndpointOption) -> Void)? = nil,
                 onApiEndpointForOptionCalled: ((ApiEndpointOption) -> URL)? = nil) {
         self.currentApiEndpoint = currentApiEndpoint
-        self.onUpdateApiEndpointAndRebootCalled = onUpdateApiEndpointAndRebootCalled
+        self.onSaveApiEndpointAndCloseAppCalled = onSaveApiEndpointAndCloseAppCalled
         self.onApiEndpointForOptionCalled = onApiEndpointForOptionCalled
     }
 }
