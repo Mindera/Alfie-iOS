@@ -54,7 +54,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
                         .onAppear {
                             scrollableContentWidth = proxy.size.width
                         }
-                        .onChange(of: orientation) { _ in
+                        .onChange(of: orientation) {
                             scrollableContentWidth = proxy.size.width
                         }
                     })
@@ -77,7 +77,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
                     .onAppear {
                         viewportWidth = proxy.size.width + scrollViewConfiguration.horizontalPadding
                     }
-                    .onChange(of: proxy.size.width) { newValue in
+                    .onChange(of: proxy.size.width) { _, newValue in
                         viewportWidth = newValue + scrollViewConfiguration.horizontalPadding
                     }
             }

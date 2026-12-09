@@ -62,7 +62,7 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
             }
         }
         .snackbarView(configuration: $transientErrorSnackbarConfig)
-        .onChange(of: viewModel.transientError) { transientError in
+        .onChange(of: viewModel.transientError) { _, transientError in
             guard let transientError else {
                 transientErrorSnackbarConfig = nil
                 return
@@ -126,7 +126,7 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
             }
         }
         .padding(.bottom, theme.sizing.spacingSpacingXs)
-        .onChange(of: viewModel.style, perform: viewModel.setListStyle)
+        .onChange(of: viewModel.style) { _, style in viewModel.setListStyle(style) }
         .sheet(isPresented: $viewModel.showRefine) {
             ProductListingFilter(
                 isVisible: $viewModel.showRefine,

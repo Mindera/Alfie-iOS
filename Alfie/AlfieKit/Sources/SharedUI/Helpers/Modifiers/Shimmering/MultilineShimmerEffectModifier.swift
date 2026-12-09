@@ -62,7 +62,7 @@ struct MultilineShimmerEffectModifier: ViewModifier {
                     }
                 }
                 .frame(height: CGFloat(lines.count) * font.lineHeight)
-                .onChange(of: isLoading) { newValue in
+                .onChange(of: isLoading) { _, newValue in
                     withAnimation(animateOnStateTransition ? .easeIn(duration: 1) : .none) {
                         shouldShowShimmer = newValue
                     }

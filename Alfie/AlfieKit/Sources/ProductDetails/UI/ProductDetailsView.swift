@@ -45,16 +45,16 @@ public struct ProductDetailsView<ViewModel: ProductDetailsViewModelProtocol>: Vi
         .onAppear {
             viewModel.viewDidAppear()
         }
-        .onChange(of: viewModel.productImageUrls) { _ in
+        .onChange(of: viewModel.productImageUrls) {
             currentMediaIndex = 0
         }
-        .onChange(of: viewModel.state.didFail) { newValue in
+        .onChange(of: viewModel.state.didFail) { _, newValue in
             showFailureState = newValue
         }
         .snackbarView(configuration: $addToBagSnackbarConfig)
         // The add-to-bag outcome is transient and never leaves the product page. Dismissing the
         // Snackbar clears the outcome so an identical later one re-presents cleanly.
-        .onChange(of: viewModel.addToBagFeedback) { feedback in
+        .onChange(of: viewModel.addToBagFeedback) { _, feedback in
             guard let feedback else {
                 addToBagSnackbarConfig = nil
                 return
