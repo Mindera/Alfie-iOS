@@ -58,7 +58,7 @@ struct ShimmerEffectModifier: ViewModifier {
                         endPoint = .init(x: 3, y: 0.5)
                     }
                 }
-                .onChange(of: isLoading) { newValue in
+                .onChange(of: isLoading) { _, newValue in
                     withAnimation(animateOnStateTransition ? .easeIn(duration: 1) : .none) {
                         shouldShowShimmer = newValue
                     }

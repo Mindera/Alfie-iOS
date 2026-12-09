@@ -106,7 +106,6 @@ private enum Constants {
     static let disabledOpacity: CGFloat = 0.75
 }
 
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     VStack {
         ColorSwatchView(

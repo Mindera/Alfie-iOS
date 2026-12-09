@@ -60,7 +60,7 @@ struct ProductListingFilter: View {
         .presentationDetents([.large])
         .accessibilityIdentifier(AccessibilityID.ProductListing.refineSheet)
         // Bounds can land after the sheet is already open; adopt them when they do.
-        .onChange(of: priceBounds) { viewModel.priceBounds = $0 }
+        .onChange(of: priceBounds) { _, newValue in viewModel.priceBounds = newValue }
     }
 
     // MARK: - Root

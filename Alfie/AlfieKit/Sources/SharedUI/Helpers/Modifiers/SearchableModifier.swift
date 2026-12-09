@@ -271,7 +271,7 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
                 showSearchBar = true
             }
         }
-        .onChange(of: scrollOffset) { newValue in
+        .onChange(of: scrollOffset) { _, newValue in
             guard
                 pullToSearchConfig.isEnabled,
                 let threshold = pullToSearchConfig.searchFocusThreshold
@@ -283,7 +283,7 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
             updateOpacity(for: newValue.y, threshold: threshold)
             updateSearchBarYOffset(for: newValue.y)
         }
-        .onChange(of: searchBarFocused) { newValue in
+        .onChange(of: searchBarFocused) { _, newValue in
             updateOpacity(for: scrollOffset.y, threshold: pullToSearchConfig.searchFocusThreshold)
 
             guard containsResultsView else { return }
@@ -297,20 +297,10 @@ public struct SearchableModifier<ResultsView: View>: ViewModifier {
     private func onCancelButtonTapped() {
         if let transition, transition.isGrowFromTrailingIcon {
             animateOpacity(to: 0)
-            if #available(iOS 17.0, *) {
-                withAnimation(.standardDecelerate) {
-                    animatingTransition = true
-                } completion: {
-                    onCancel?()
-                }
-            } else {
-                withAnimation(.standardDecelerate) {
-                    animatingTransition = true
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    onCancel?()
-                }
+            withAnimation(.standardDecelerate) {
+                animatingTransition = true
+            } completion: {
+                onCancel?()
             }
         } else {
             onCancel?()

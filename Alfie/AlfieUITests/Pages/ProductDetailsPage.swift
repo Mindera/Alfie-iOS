@@ -76,10 +76,6 @@ final class ProductDetailsPage {
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> Self {
-        guard #available(iOS 16.4, *) else {
-            XCTFail("Opening a deep link needs iOS 16.4 or newer", file: file, line: line)
-            return self
-        }
         var components = URLComponents()
         components.scheme = "alfie"
         components.host = "alfie.target"
