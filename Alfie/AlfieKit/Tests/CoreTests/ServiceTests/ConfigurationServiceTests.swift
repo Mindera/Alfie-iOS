@@ -45,66 +45,17 @@ final class ConfigurationServiceTests: XCTestCase {
         wait(for: [expectation], timeout: .default)
     }
 
-    func test_publishes_updated_feature_availability_after_dependency_updates() {
-        let alternativeCountry = "PT"
-        mockAuthenticationService.isUserSignedIn = true
-        let provider = MockConfigurationProvider()
-        provider.onDataCalled = { _ in
-            return self.versionsFixtureData([
-                self.versionFixture(registeredAvailable: true, registeredCountries: [alternativeCountry]),
-            ])
-        }
-
-        // First sut is created with default country, features are inactive for it
-        createService(providers: [provider])
-
-        let result = sut.isFeatureEnabled(customKey)
-        XCTAssertFalse(result)
-
-        let expectation = expectation(description: "wait for publisher")
-        sut.updateDependencies(authenticationService: mockAuthenticationService, country: alternativeCountry)
-
-        sut.featureAvailabilityPublisher
-            .sink(receiveValue: { featureAvailability in
-                XCTAssertEqual(featureAvailability[ConfigurationKey.wishlist], true)
-                expectation.fulfill()
-            })
-            .store(in: &subscriptions)
-
-        wait(for: [expectation], timeout: .default)
-    }
-
-    func test_publishes_updated_feature_availability_when_providers_become_ready() {
+    func test_keeps_feature_availability_for_the_run_when_a_provider_becomes_ready_later() {
         let provider = MockConfigurationProvider()
         provider.isReadySubject.value = false
         provider.onBoolCalled = { _ in
             false
         }
-
-        // First sut is created with provider not ready, wishlist feature will be active (the default)
         createService(providers: [provider])
-        let result = sut.isFeatureEnabled(.wishlist)
-        XCTAssertTrue(result)
-
-        let expectation = expectation(description: "wait for publisher")
-        expectation.expectedFulfillmentCount = 2
-
-        sut.providerBecameAvailablePublisher
-            .sink(receiveValue: { _ in
-                expectation.fulfill()
-            })
-            .store(in: &subscriptions)
 
         provider.isReadySubject.value = true
 
-        sut.featureAvailabilityPublisher
-            .sink(receiveValue: { featureAvailability in
-                XCTAssertEqual(featureAvailability[ConfigurationKey.wishlist], false)
-                expectation.fulfill()
-            })
-            .store(in: &subscriptions)
-
-        wait(for: [expectation], timeout: .default)
+        XCTAssertTrue(sut.isFeatureEnabled(.wishlist))
     }
 
     // MARK: - Test provider interaction

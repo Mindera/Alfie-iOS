@@ -42,23 +42,12 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
         self.featureAvailabilityPublisher = featureAvailabilitySubject.eraseToAnyPublisher()
         self.providerBecameAvailablePublisher = providerBecameAvailableSubject.eraseToAnyPublisher()
 
-        updateFeatureAvailability()
+        resolveFeatureAvailability()
 
         Publishers.MergeMany(self.providers.map { $0.isReadyPublisher })
-            .sink { [weak self] isReady in
-                guard let self else { return }
-
-                updateFeatureAvailability()
-
-                if isReady {
-                    providerBecameAvailableSubject.send()
-                }
-            }
-            .store(in: &subscriptions)
-
-        Publishers.MergeMany(self.providers.map { $0.configurationUpdatedPublisher })
-            .sink { [weak self] in
-                self?.updateFeatureAvailability()
+            .filter { $0 }
+            .sink { [weak self] _ in
+                self?.providerBecameAvailableSubject.send()
             }
             .store(in: &subscriptions)
     }
@@ -66,19 +55,16 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     func updateDependencies(authenticationService: AuthenticationServiceProtocol?, country: String) {
         self.authenticationService = authenticationService
         self.currentCountry = country
-
-        updateFeatureAvailability()
     }
 
     // MARK: - ConfigurationServiceProtocol
 
     public func isFeatureEnabled(_ key: ConfigurationKey) -> Bool {
-        // Custom keys must always be read in real time, others are fetched from the publisher
+        // Custom keys are read in real time, others keep the value resolved at launch (ADR 0007)
         if case .custom = key {
             return checkFeatureAvailability(key: key)
         }
 
-        // If for some reason we don't have the feature in the current value subject, read it in real time
         guard let value = featureAvailabilitySubject.value[key] else {
             return checkFeatureAvailability(key: key)
         }
@@ -114,7 +100,7 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
 // MARK: - Private Helper Methods
 
 extension ConfigurationService {
-    private func updateFeatureAvailability() {
+    private func resolveFeatureAvailability() {
         var values = [ConfigurationKey: Bool]()
 
         ConfigurationKey.allCases.forEach { key in

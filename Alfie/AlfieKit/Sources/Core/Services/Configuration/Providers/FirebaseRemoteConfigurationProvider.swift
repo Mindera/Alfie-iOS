@@ -13,7 +13,7 @@ public final class FirebaseRemoteConfigurationProvider: ConfigurationProviderPro
 
     private let remoteConfig: RemoteConfig
     private let remoteConfigSettings: RemoteConfigSettings
-    private let isReadySubject: CurrentValueSubject<Bool, Never> = .init(false)
+    private let isReadySubject: CurrentValueSubject<Bool, Never> = .init(true)
     private let configurationUpdatedSubject: PassthroughSubject<Void, Never> = .init()
 
     public init(
@@ -27,11 +27,12 @@ public final class FirebaseRemoteConfigurationProvider: ConfigurationProviderPro
         self.remoteConfigSettings.minimumFetchInterval = minimumFetchInterval
 
         remoteConfig.configSettings = remoteConfigSettings
-        remoteConfig.fetchAndActivate { [weak self] _, error in
+        // Activation is queued ahead of every read, so this run sees what the previous run fetched.
+        // The fetch below is never activated in this run (ADR 0007).
+        remoteConfig.activate(completion: nil)
+        remoteConfig.fetch { _, error in
             if let error {
-                log.error("Firebase remote configuration fetch and activate failed with error: \(error.localizedDescription)")
-            } else {
-                self?.isReadySubject.value = true
+                log.error("Firebase remote configuration fetch failed with error: \(error.localizedDescription)")
             }
         }
     }
