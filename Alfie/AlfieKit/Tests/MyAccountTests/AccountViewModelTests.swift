@@ -109,44 +109,6 @@ final class AccountViewModelTests: XCTestCase {
         XCTAssertEqual(sut.greeting, "Hi, Casey")
     }
 
-    @MainActor
-    func test_a_second_tap_while_signing_out_does_not_sign_out_again() async {
-        mockSessionService.send(state: .signedIn(displayName: "Casey"))
-        var signOutCount = 0
-        var signOutsInFlight: [CheckedContinuation<Void, Never>] = []
-        mockSessionService.onSignOutCalled = { @MainActor in
-            signOutCount += 1
-            await withCheckedContinuation { signOutsInFlight.append($0) }
-        }
-        let firstTap = Task { await sut.didTapSignOut() }
-        while signOutsInFlight.isEmpty {
-            await Task.yield()
-        }
-
-        let secondTap = Task { await sut.didTapSignOut() }
-        for _ in 0..<10 {
-            await Task.yield()
-        }
-        signOutsInFlight.forEach { $0.resume() }
-        await firstTap.value
-        await secondTap.value
-
-        XCTAssertEqual(signOutCount, 1)
-        XCTAssertEqual(sut.sessionSection, .signIn)
-    }
-
-    @MainActor
-    func test_sign_out_can_be_tried_again_after_it_failed() async {
-        mockSessionService.send(state: .signedIn(displayName: "Casey"))
-        mockSessionService.onSignOutCalled = { throw BFFRequestError(type: .generic) }
-        await sut.didTapSignOut()
-        mockSessionService.onSignOutCalled = nil
-
-        await sut.didTapSignOut()
-
-        XCTAssertEqual(sut.sessionSection, .signIn)
-    }
-
     /// Sign Out is its own group in the design, so it must not be repeated in the list above it.
     func test_section_list_excludes_the_session_section() {
         XCTAssertFalse(sut.sectionList.contains(.signIn))

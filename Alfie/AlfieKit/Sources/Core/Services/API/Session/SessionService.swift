@@ -73,9 +73,13 @@ public final class SessionService: SessionServiceProtocol {
 
     @MainActor
     public func signOut() async throws {
-        try? await bffClient.customerLogout()
+        let token = store.session?.token
         try store.delete()
         publish(.signedOut)
+
+        if let token {
+            try? await bffClient.customerLogout(token: token)
+        }
     }
 
     /// A stored session the Keychain could not hand over at launch is picked up here, so the

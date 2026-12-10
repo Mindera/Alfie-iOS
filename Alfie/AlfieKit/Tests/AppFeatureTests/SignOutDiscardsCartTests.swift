@@ -44,6 +44,8 @@ final class SignOutDiscardsCartTests: XCTestCase {
         XCTAssertEqual(discardCount, 1)
     }
 
+    /// The Wishlist is kept on the device and needs no sign-in, so it is not the Customer's data
+    /// and Sign out must not lose it (Mindera/Alfie-iOS#308).
     @MainActor
     func test_signing_out_leaves_the_wishlist_alone() async throws {
         let wishlistService = MockWishlistService(products: [SelectedProduct(product: .fixture(id: "saved"))])

@@ -1,32 +1,10 @@
-import Core
-import Mocks
 import Model
 import TestSeed
 import XCTest
 
 /// Journeys 1 to 3 of the customer sign-in spec (Mindera/Alfie-Home#6, Testing Decisions), in that
-/// order: the real `SessionService` on the real `BFFClientService` against the Mock BFF's
-/// auth middleware and session store, with only the token store in memory.
-final class SignInIntegrationTests: IntegrationTestCase {
-    private var session: SessionService!
-
-    override func setUp() async throws {
-        try await super.setUp()
-        try skipUnlessBFFPlatform(isOneOf: ["mock"], "The seeded Customers exist on the Mock BFF only")
-        try XCTSkipIf(Self.apiKey == nil, "Sign-in needs a BFF booted with BFF_API_KEYS and ALFIE_BFF_API_KEY set")
-
-        session = SessionService(
-            bffClient: sut,
-            store: customerSessionStore,
-            analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker()
-        )
-    }
-
-    override func tearDown() async throws {
-        session = nil
-        try await super.tearDown()
-    }
-
+/// order.
+final class SignInIntegrationTests: CustomerSessionIntegrationTestCase {
     func test_sign_in_method_on_the_mock_bff_is_password_sign_in() async throws {
         let method = try await session.signInMethod()
 

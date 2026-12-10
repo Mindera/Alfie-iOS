@@ -152,17 +152,39 @@ final class SessionServiceTests: XCTestCase {
             StubGraphQLProtocol.reset()
             try await signInAsCasey()
             stubLogout(response)
-            StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
 
             try await sut.signOut()
-            _ = try await bffClient.productByBarcode("123")
 
-            let sent = StubGraphQLProtocol.sentRequests
-            XCTAssertTrue(sent.map(\.operationName).contains(Self.logoutOperation), name)
+            XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.operationName, Self.logoutOperation, name)
             XCTAssertEqual(sut.state, .signedOut, name)
             XCTAssertNil(store.session, name)
-            XCTAssertEqual(sent.last?.authorization, "Bearer api-key", name)
         }
+    }
+
+    func test_sign_out_signs_the_device_out_before_customer_logout_is_sent() async throws {
+        try await signInAsCasey()
+        stubLogout(.failure(URLError(.timedOut)))
+        var requestsSentBeforeSignedOut: [String?]?
+        let subscription = sut.statePublisher
+            .filter { $0 == .signedOut }
+            .sink { _ in requestsSentBeforeSignedOut = StubGraphQLProtocol.sentRequests.map(\.operationName) }
+
+        try await sut.signOut()
+
+        XCTAssertEqual(requestsSentBeforeSignedOut, [Self.loginOperation, Self.meOperation])
+        subscription.cancel()
+    }
+
+    func test_a_sign_out_that_cannot_clear_the_store_keeps_the_session_at_the_bff() async throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        try makeSUT(store: stuckStore)
+
+        try? await sut.signOut()
+
+        XCTAssertEqual(StubGraphQLProtocol.requestCount, 0)
     }
 
     func test_sign_out_publishes_the_signed_out_state() async throws {
