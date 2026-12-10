@@ -30,6 +30,7 @@ public protocol BFFClientServiceProtocol {
     func customerLoginMethod() async throws -> SignInMethod
     func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken
     func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer
+    func customerLogout() async throws
 }
 
 public extension BFFClientServiceProtocol {

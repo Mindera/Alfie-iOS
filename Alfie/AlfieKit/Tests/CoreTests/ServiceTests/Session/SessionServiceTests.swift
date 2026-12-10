@@ -13,6 +13,7 @@ final class SessionServiceTests: XCTestCase {
     private static let loginOperation = "CustomerLoginWithPasswordMutation"
     private static let meOperation = "MeQuery"
     private static let loginMethodOperation = "CustomerLoginMethodQuery"
+    private static let logoutOperation = "CustomerLogoutMutation"
 
     private var store: InMemoryCustomerSessionStore!
     private var bffClient: BFFClientService!
@@ -111,6 +112,69 @@ final class SessionServiceTests: XCTestCase {
 
         XCTAssertEqual(sut.state, .signedOut)
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    func test_sign_out_ends_the_session_at_the_bff_with_the_customer_token() async throws {
+        try await signInAsCasey()
+        stubLogout(.graphQL(#"{"data":{"customerLogout":true}}"#))
+
+        try await sut.signOut()
+
+        let logout = StubGraphQLProtocol.sentRequests.last
+        XCTAssertEqual(logout?.operationName, Self.logoutOperation)
+        XCTAssertEqual(logout?.authorization, "Bearer customer-token")
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(store.session)
+    }
+
+    func test_sign_out_signs_the_device_out_whatever_customer_logout_answers() async throws {
+        let failures: [(name: String, response: StubGraphQLProtocol.Response)] = [
+            ("no connection", .failure(URLError(.notConnectedToInternet))),
+            ("timeout", .failure(URLError(.timedOut))),
+            (
+                "server error",
+                .graphQL(
+                    #"{"data":null,"errors":[{"message":"oops","extensions":{"code":"ERR_INTERNAL_SERVER"}}]}"#,
+                    status: 500
+                )
+            ),
+            (
+                "session already ended",
+                .graphQL(
+                    #"{"data":null,"errors":[{"message":"gone","extensions":{"code":"ERR_SESSION_EXPIRED"}}]}"#,
+                    status: 401
+                )
+            ),
+            ("logout refused", .graphQL(#"{"data":{"customerLogout":false}}"#)),
+        ]
+
+        for (name, response) in failures {
+            StubGraphQLProtocol.reset()
+            try await signInAsCasey()
+            stubLogout(response)
+            StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+            try await sut.signOut()
+            _ = try await bffClient.productByBarcode("123")
+
+            let sent = StubGraphQLProtocol.sentRequests
+            XCTAssertTrue(sent.map(\.operationName).contains(Self.logoutOperation), name)
+            XCTAssertEqual(sut.state, .signedOut, name)
+            XCTAssertNil(store.session, name)
+            XCTAssertEqual(sent.last?.authorization, "Bearer api-key", name)
+        }
+    }
+
+    func test_sign_out_publishes_the_signed_out_state() async throws {
+        try await signInAsCasey()
+        stubLogout(.failure(URLError(.notConnectedToInternet)))
+        var states: [CustomerSessionState] = []
+        let subscription = sut.statePublisher.sink { states.append($0) }
+
+        try await sut.signOut()
+
+        XCTAssertEqual(states, [.signedIn(displayName: "Casey"), .signedOut])
+        subscription.cancel()
     }
 
     func test_a_sign_out_that_cannot_clear_the_store_throws_and_stays_signed_in_on_the_customer_token() async throws {
@@ -372,6 +436,16 @@ final class SessionServiceTests: XCTestCase {
                 #"{"data":{"customerLoginWithPassword":{"__typename":"CustomerSessionToken","token":"\#(Self.customerToken)","expiresAt":"2027-01-03T10:00:00.000Z"}}}"#
             )
         )
+    }
+
+    private func stubLogout(_ response: StubGraphQLProtocol.Response) {
+        StubGraphQLProtocol.respond(to: Self.logoutOperation, with: response)
+    }
+
+    private func signInAsCasey() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        try await sut.signIn(email: "casey@example.com", password: "secret")
     }
 
     private func stubMe(_ customer: String) {

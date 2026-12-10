@@ -1,5 +1,6 @@
 import AlicerceLogging
 import Mocks
+import Model
 import TestUtils
 import XCTest
 @testable import AppFeature
@@ -37,10 +38,23 @@ final class SignOutDiscardsCartTests: XCTestCase {
         makeSUT()
         sessionService.send(state: .signedIn(displayName: "Casey"))
 
-        try sessionService.signOut()
+        try await sessionService.signOut()
         await spawnedWork.run()
 
         XCTAssertEqual(discardCount, 1)
+    }
+
+    @MainActor
+    func test_signing_out_leaves_the_wishlist_alone() async throws {
+        let wishlistService = MockWishlistService(products: [SelectedProduct(product: .fixture(id: "saved"))])
+        makeSUT(wishlistService: wishlistService)
+        sessionService.send(state: .signedIn(displayName: "Casey"))
+
+        try await sessionService.signOut()
+        await spawnedWork.run()
+
+        let wishlist = await wishlistService.getWishlistContent()
+        XCTAssertEqual(wishlist.map(\.product.id), ["saved"])
     }
 
     /// The publisher replays its current value on subscribe, and that value is "signed out" on every
@@ -65,10 +79,11 @@ final class SignOutDiscardsCartTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeSUT() {
+    private func makeSUT(wishlistService: MockWishlistService = .init()) {
         sut = AppFeatureViewModel(
             serviceProvider: MockServiceProvider(
                 cartService: cartService,
+                wishlistService: wishlistService,
                 sessionService: sessionService
             ),
             log: Log.DummyLogger(),

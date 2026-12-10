@@ -29,10 +29,10 @@ final class AuthenticationServiceTests: XCTestCase {
     }
 
     @MainActor
-    func test_shopper_is_no_longer_signed_in_after_the_session_signs_out() throws {
+    func test_shopper_is_no_longer_signed_in_after_the_session_signs_out() async throws {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 
-        try mockSessionService.signOut()
+        try await mockSessionService.signOut()
 
         XCTAssertFalse(sut.isUserSignedIn)
     }

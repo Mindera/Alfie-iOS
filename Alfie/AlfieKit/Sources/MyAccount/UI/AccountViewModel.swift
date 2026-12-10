@@ -11,6 +11,7 @@ public final class AccountViewModel: AccountViewModelProtocol {
     private let makeSignInView: (@escaping PresentCover) -> AnyView
     private let navigate: (MyAccountRoute) -> Void
     private var subscriptions: Set<AnyCancellable> = []
+    private var isSigningOut = false
     @Published public private(set) var sectionList: [AccountSection] = []
     @Published public private(set) var sessionSection: AccountSection = .signIn
     @Published public private(set) var greeting: String?
@@ -70,9 +71,13 @@ public final class AccountViewModel: AccountViewModelProtocol {
     }
 
     @MainActor
-    public func didTapSignOut() {
+    public func didTapSignOut() async {
+        guard !isSigningOut else { return }
+
+        isSigningOut = true
+        defer { isSigningOut = false }
         do {
-            try sessionService.signOut()
+            try await sessionService.signOut()
         } catch {
             hasSignOutFailed = true
         }

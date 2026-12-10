@@ -72,7 +72,8 @@ public final class SessionService: SessionServiceProtocol {
     }
 
     @MainActor
-    public func signOut() throws {
+    public func signOut() async throws {
+        try? await bffClient.customerLogout()
         try store.delete()
         publish(.signedOut)
     }
