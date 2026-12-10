@@ -1,0 +1,414 @@
+import Combine
+@testable import Core
+import Foundation
+import Mocks
+import Model
+import UIKit
+import XCTest
+
+final class SessionServiceTests: XCTestCase {
+    private static let apiKey = "api-key"
+    private static let customerToken = "customer-token"
+    private static let expiresAt = Date(timeIntervalSince1970: 1_800_000_000)
+    private static let loginOperation = "CustomerLoginWithPasswordMutation"
+    private static let meOperation = "MeQuery"
+    private static let loginMethodOperation = "CustomerLoginMethodQuery"
+
+    private var store: InMemoryCustomerSessionStore!
+    private var bffClient: BFFClientService!
+    private var sut: SessionService!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        store = InMemoryCustomerSessionStore()
+        try makeSUT()
+    }
+
+    override func tearDownWithError() throws {
+        StubGraphQLProtocol.reset()
+        sut = nil
+        bffClient = nil
+        store = nil
+        try super.tearDownWithError()
+    }
+
+    // MARK: - Password sign-in
+
+    func test_sign_in_with_a_first_name_signs_in_as_that_first_name() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+    }
+
+    func test_sign_in_without_a_first_name_signs_in_as_the_email() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":null}"#)
+
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "casey@example.com"))
+    }
+
+    func test_sign_in_publishes_the_signed_in_state() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        var states: [CustomerSessionState] = []
+        let subscription = sut.statePublisher.sink { states.append($0) }
+
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        XCTAssertEqual(states, [.signedOut, .signedIn(displayName: "Casey")])
+        subscription.cancel()
+    }
+
+    func test_sign_in_sends_the_login_without_a_cart_id_then_me_in_its_own_operation() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        let requests = StubGraphQLProtocol.sentRequests
+        XCTAssertEqual(requests.map(\.operationName), [Self.loginOperation, Self.meOperation])
+        XCTAssertEqual(requests.first?.body.contains("casey@example.com"), true)
+        XCTAssertEqual(requests.first?.body.contains("cartId"), false)
+    }
+
+    // MARK: - Authorization
+
+    func test_signed_out_calls_send_the_api_key() async throws {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_signed_in_calls_send_the_customer_token_instead_of_the_api_key() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(
+            StubGraphQLProtocol.sentRequests.map(\.authorization),
+            ["Bearer api-key", "Bearer customer-token", "Bearer customer-token"]
+        )
+    }
+
+    func test_calls_after_sign_out_send_the_api_key_again() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+        try await sut.signOut()
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    func test_a_sign_out_that_cannot_clear_the_store_throws_and_stays_signed_in_on_the_customer_token() async throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        try makeSUT(store: stuckStore)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        do {
+            try await sut.signOut()
+            XCTFail("Expected the store's error")
+        } catch {
+            XCTAssertTrue(error is FaultyCustomerSessionStore.Failed)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer customer-token")
+    }
+
+    // MARK: - Relaunch
+
+    func test_a_new_session_over_a_stored_sign_in_starts_signed_in_and_sends_the_customer_token() async throws {
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        try await sut.signIn(email: "casey@example.com", password: "secret")
+
+        try makeSUT()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer customer-token")
+    }
+
+    func test_a_new_session_over_a_stored_sign_in_before_its_expiry_starts_signed_in() throws {
+        try store.save(.init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey"))
+
+        try makeSUT(now: { Self.expiresAt.addingTimeInterval(-1) })
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+    }
+
+    func test_a_new_session_over_a_stored_sign_in_at_its_expiry_starts_signed_out_and_never_sends_the_token() async throws {
+        try store.save(.init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey"))
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT(now: { Self.expiresAt })
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(store.session)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_stored_sign_in_the_store_hands_over_late_is_adopted_when_the_app_becomes_active() throws {
+        let lateStore = FaultyCustomerSessionStore(session: nil)
+        let notificationCenter = NotificationCenter()
+        try makeSUT(store: lateStore, notificationCenter: notificationCenter)
+        var states: [CustomerSessionState] = []
+        let subscription = sut.statePublisher.sink { states.append($0) }
+
+        lateStore.stored = .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(states, [.signedOut, .signedIn(displayName: "Casey")])
+        subscription.cancel()
+    }
+
+    func test_an_expired_sign_in_the_store_hands_over_late_is_deleted_not_adopted() throws {
+        let lateStore = FaultyCustomerSessionStore(session: nil)
+        let notificationCenter = NotificationCenter()
+        try makeSUT(store: lateStore, now: { Self.expiresAt }, notificationCenter: notificationCenter)
+
+        lateStore.stored = .init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey")
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(lateStore.session)
+    }
+
+    func test_an_expired_stored_sign_in_that_cannot_be_deleted_starts_signed_out_and_is_never_sent() async throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT(store: stuckStore, now: { Self.expiresAt })
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_new_session_with_nothing_stored_starts_signed_out() {
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    // MARK: - Sign-in failures
+
+    func test_invalid_credentials_throw_invalid_credentials_and_stay_signed_out() async {
+        StubGraphQLProtocol.respond(
+            to: Self.loginOperation,
+            with: .graphQL(#"{"data":null,"errors":[{"message":"wrong","extensions":{"code":"ERR_INVALID_CREDENTIALS"}}]}"#)
+        )
+
+        let error = await signInError()
+
+        XCTAssertEqual(error?.type, .customer(.invalidCredentials))
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_rate_limited_sign_in_throws_rate_limited_and_stays_signed_out() async {
+        StubGraphQLProtocol.respond(
+            to: Self.loginOperation,
+            with: .graphQL(
+                #"{"data":null,"errors":[{"message":"slow","extensions":{"code":"ERR_RATE_LIMITED"}}]}"#,
+                status: 429
+            )
+        )
+
+        let error = await signInError()
+
+        XCTAssertEqual(error?.type, .rateLimited(retryAfter: nil))
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_any_other_sign_in_error_code_throws_generic_and_stays_signed_out() async {
+        StubGraphQLProtocol.respond(
+            to: Self.loginOperation,
+            with: .graphQL(#"{"data":null,"errors":[{"message":"oops","extensions":{"code":"ERR_INTERNAL_SERVER"}}]}"#)
+        )
+
+        let error = await signInError()
+
+        XCTAssertEqual(error?.type, .generic)
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_a_failed_sign_in_keeps_sending_the_api_key() async throws {
+        StubGraphQLProtocol.respond(
+            to: Self.loginOperation,
+            with: .graphQL(#"{"data":null,"errors":[{"message":"wrong","extensions":{"code":"ERR_INVALID_CREDENTIALS"}}]}"#)
+        )
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        _ = await signInError()
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    /// Without a display name there is no signed-in state to show, so a sign-in whose `me` fails
+    /// counts as failed: the Shopper stays signed out and the token is not kept.
+    func test_a_failing_me_after_login_throws_and_stays_signed_out_on_the_api_key() async throws {
+        stubSuccessfulLogin()
+        StubGraphQLProtocol.respond(to: Self.meOperation, with: .failure(URLError(.timedOut)))
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        let error = await signInError()
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(error?.type, .timeout)
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    // MARK: - Sign-in method
+
+    func test_sign_in_method_maps_password_and_hosted() async throws {
+        let cases: [(raw: String, expected: SignInMethod)] = [("PASSWORD", .password), ("HOSTED", .hosted)]
+
+        for (raw, expected) in cases {
+            StubGraphQLProtocol.respond(
+                to: Self.loginMethodOperation,
+                with: .graphQL(#"{"data":{"customerLoginMethod":"\#(raw)"}}"#)
+            )
+
+            let method = try await sut.signInMethod()
+
+            XCTAssertEqual(method, expected, "customerLoginMethod \(raw)")
+        }
+    }
+
+    func test_sign_in_method_asks_the_bff_every_time() async throws {
+        StubGraphQLProtocol.respond(
+            to: Self.loginMethodOperation,
+            with: .graphQL(#"{"data":{"customerLoginMethod":"PASSWORD"}}"#)
+        )
+        _ = try await sut.signInMethod()
+
+        _ = try await sut.signInMethod()
+
+        XCTAssertEqual(
+            StubGraphQLProtocol.sentRequests.map(\.operationName),
+            [Self.loginMethodOperation, Self.loginMethodOperation]
+        )
+    }
+
+    func test_a_failing_sign_in_method_throws() async {
+        StubGraphQLProtocol.respond(to: Self.loginMethodOperation, with: .failure(URLError(.timedOut)))
+
+        do {
+            _ = try await sut.signInMethod()
+            XCTFail("Expected a BFFRequestError")
+        } catch let error as BFFRequestError {
+            XCTAssertEqual(error.type, .timeout)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func test_a_sign_in_that_cannot_be_stored_throws_and_stays_signed_out_on_the_api_key() async throws {
+        let failingStore = FaultyCustomerSessionStore(session: nil)
+        failingStore.failsSave = true
+        try makeSUT(store: failingStore)
+        stubSuccessfulLogin()
+        stubMe(#"{"__typename":"OmniCustomer","email":"casey@example.com","firstName":"Casey"}"#)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        do {
+            try await sut.signIn(email: "casey@example.com", password: "secret")
+            XCTFail("Expected the store's error")
+        } catch {
+            XCTAssertTrue(error is FaultyCustomerSessionStore.Failed)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(
+        store: CustomerSessionStoreProtocol? = nil,
+        now: @escaping () -> Date = { .distantPast },
+        notificationCenter: NotificationCenter = .init()
+    ) throws {
+        let store = store ?? self.store!
+        bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: store, now: now)
+        sut = SessionService(
+            bffClient: bffClient,
+            store: store,
+            analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
+            now: now,
+            notificationCenter: notificationCenter
+        )
+    }
+
+    private func stubSuccessfulLogin() {
+        StubGraphQLProtocol.respond(
+            to: Self.loginOperation,
+            with: .graphQL(
+                #"{"data":{"customerLoginWithPassword":{"__typename":"CustomerSessionToken","token":"\#(Self.customerToken)","expiresAt":"2027-01-03T10:00:00.000Z"}}}"#
+            )
+        )
+    }
+
+    private func stubMe(_ customer: String) {
+        StubGraphQLProtocol.respond(to: Self.meOperation, with: .graphQL(#"{"data":{"me":\#(customer)}}"#))
+    }
+
+    private func signInError() async -> BFFRequestError? {
+        do {
+            try await sut.signIn(email: "casey@example.com", password: "secret")
+            XCTFail("Expected a BFFRequestError")
+            return nil
+        } catch {
+            return error as? BFFRequestError
+        }
+    }
+}
+
+private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
+    struct Failed: Error {}
+
+    var stored: StoredCustomerSession?
+    var failsSave = false
+    var failsDelete = false
+
+    init(session: StoredCustomerSession?) {
+        self.stored = session
+    }
+
+    var session: StoredCustomerSession? { stored }
+
+    func save(_ session: StoredCustomerSession) throws {
+        if failsSave { throw Failed() }
+        stored = session
+    }
+
+    func delete() throws {
+        if failsDelete { throw Failed() }
+        stored = nil
+    }
+}

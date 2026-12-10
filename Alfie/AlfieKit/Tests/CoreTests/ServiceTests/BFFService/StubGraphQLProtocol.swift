@@ -2,13 +2,20 @@ import Foundation
 
 final class StubGraphQLProtocol: URLProtocol {
     enum Response {
-        case graphQL(String)
+        case graphQL(String, status: Int = 200)
         case failure(Error)
+    }
+
+    struct SentRequest {
+        let operationName: String?
+        let authorization: String?
+        let body: String
     }
 
     private static let lock = NSLock()
     private static var storedResponse: Response?
-    private static var storedRequestCount = 0
+    private static var storedResponsesByOperation: [String: Response] = [:]
+    private static var storedSentRequests: [SentRequest] = []
 
     static var response: Response? {
         get { lock.withLock { storedResponse } }
@@ -16,13 +23,22 @@ final class StubGraphQLProtocol: URLProtocol {
     }
 
     static var requestCount: Int {
-        lock.withLock { storedRequestCount }
+        lock.withLock { storedSentRequests.count }
+    }
+
+    static var sentRequests: [SentRequest] {
+        lock.withLock { storedSentRequests }
+    }
+
+    static func respond(to operationName: String, with response: Response) {
+        lock.withLock { storedResponsesByOperation[operationName] = response }
     }
 
     static func reset() {
         lock.withLock {
             storedResponse = nil
-            storedRequestCount = 0
+            storedResponsesByOperation = [:]
+            storedSentRequests = []
         }
     }
 
@@ -31,15 +47,21 @@ final class StubGraphQLProtocol: URLProtocol {
 
     override func startLoading() {
         guard let client else { return }
+        let operationName = request.value(forHTTPHeaderField: "X-APOLLO-OPERATION-NAME")
+        let sentRequest = SentRequest(
+            operationName: operationName,
+            authorization: request.value(forHTTPHeaderField: "Authorization"),
+            body: Self.body(of: request)
+        )
         let response = Self.lock.withLock {
-            Self.storedRequestCount += 1
-            return Self.storedResponse
+            Self.storedSentRequests.append(sentRequest)
+            return operationName.flatMap { Self.storedResponsesByOperation[$0] } ?? Self.storedResponse
         }
         switch response {
-        case .graphQL(let body):
+        case .graphQL(let body, let status):
             let httpResponse = HTTPURLResponse(
                 url: request.url ?? URL(fileURLWithPath: "/"),
-                statusCode: 200,
+                statusCode: status,
                 httpVersion: nil,
                 headerFields: ["Content-Type": "application/json"]
             )
@@ -58,4 +80,21 @@ final class StubGraphQLProtocol: URLProtocol {
     }
 
     override func stopLoading() { }
+
+    private static func body(of request: URLRequest) -> String {
+        if let data = request.httpBody {
+            return String(decoding: data, as: UTF8.self)
+        }
+        guard let stream = request.httpBodyStream else { return "" }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: buffer.count)
+            guard read > 0 else { break }
+            data.append(buffer, count: read)
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
 }

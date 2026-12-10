@@ -269,9 +269,7 @@ final class CartIntegrationTests: IntegrationTestCase {
     /// Posts a query straight at the endpoint and returns the decoded JSON body. Used for seed
     /// discovery and for the raw error-shape assertion, both of which sit below the typed client.
     private func rawGraphQL(query: String, variables: [String: String]) async throws -> [String: Any] {
-        var request = URLRequest(url: graphQLEndpoint, timeoutInterval: 15)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var request = graphQLRequest(timeout: 15)
         request.httpBody = try JSONSerialization.data(
             withJSONObject: ["query": query, "variables": variables]
         )

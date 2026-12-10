@@ -151,7 +151,8 @@ Treat them as correct, in review and when writing.
   the assertion holds for any item. `SeedAnchors` is generated: when the BFF adds an anchor a test
   needs, pull `Alfie-BFF` and run `./Alfie/scripts/generate-seed-anchors.sh`, then commit the diff.
   `verify.sh` fails before the Mock BFF boots when the committed file no longer matches the BFF
-  checkout's anchors. What each anchor promises is in the BFF's `docs/mock-platform.md` §Seed
+  checkout's anchors. The run's API key reaches the tests as `ALFIE_BFF_API_KEY`
+  (`IntegrationTestCase.apiKey`); a test that signs a Customer in skips without it. What each anchor promises is in the BFF's `docs/mock-platform.md` §Seed
   anchors.
 
 ## CI

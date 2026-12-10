@@ -113,4 +113,28 @@ public class MockBFFClientService: BFFClientServiceProtocol {
         }
         return cart
     }
+
+    public var onCustomerLoginMethodCalled: (() async throws -> SignInMethod)?
+    public func customerLoginMethod() async throws -> SignInMethod {
+        guard let method = try await onCustomerLoginMethodCalled?() else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return method
+    }
+
+    public var onCustomerLoginWithPasswordCalled: ((String, String) async throws -> CustomerSessionToken)?
+    public func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken {
+        guard let token = try await onCustomerLoginWithPasswordCalled?(email, password) else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return token
+    }
+
+    public var onMeCalled: (() async throws -> Customer)?
+    public func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer {
+        guard let customer = try await onMeCalled?() else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return customer
+    }
 }

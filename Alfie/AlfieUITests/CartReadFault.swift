@@ -37,6 +37,9 @@ enum CartReadFault {
         let url = try XCTUnwrap(URL(string: bffBaseURL)).appendingPathComponent("mock/faults/cart-read")
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.httpMethod = method
+        if let apiKey = AlfieUITestCase.bffApiKey {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
 
         let answered = DispatchSemaphore(value: 0)
         var status: Int?

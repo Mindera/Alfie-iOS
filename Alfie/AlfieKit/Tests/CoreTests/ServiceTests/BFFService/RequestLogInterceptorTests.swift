@@ -52,6 +52,19 @@ final class RequestLogInterceptorTests: XCTestCase {
         XCTAssertEqual(chain.proceedCount, 1)
     }
 
+    func test_the_sign_in_email_and_password_are_not_written_to_the_log() {
+        let request = InterceptorTestHelpers.makeRequest(
+            for: BFFGraphAPI.CustomerLoginWithPasswordMutation(email: "casey@example.com", password: "secret-password")
+        )
+
+        makeSut().interceptAsync(chain: chain, request: request, response: nil) { _ in }
+
+        XCTAssertEqual(loggedMessages.count, 1)
+        XCTAssertTrue(loggedMessages.contains { $0.contains("CustomerLoginWithPasswordMutation") })
+        XCTAssertFalse(loggedMessages.contains { $0.contains("casey@example.com") })
+        XCTAssertFalse(loggedMessages.contains { $0.contains("secret-password") })
+    }
+
     private func makeSut() -> RequestLogInterceptor {
         RequestLogInterceptor(log: mockLogger)
     }

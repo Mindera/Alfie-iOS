@@ -1,0 +1,4 @@
+fragment CustomerFragment on OmniCustomer {
+    email
+    firstName
+}

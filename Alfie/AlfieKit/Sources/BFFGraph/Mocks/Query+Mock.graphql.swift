@@ -12,6 +12,8 @@ class Query: MockObject {
   struct MockFields {
     @Field<Cart>("cart") public var cart
     @Field<CategoryPriceRange>("categoryPriceRange") public var categoryPriceRange
+    @Field<GraphQLEnum<BFFGraphAPI.CustomerLoginMethod>>("customerLoginMethod") public var customerLoginMethod
+    @Field<OmniCustomer>("me") public var me
     @Field<Menu>("menu") public var menu
     @Field<BarcodeMatch>("productByBarcode") public var productByBarcode
     @Field<OmniProduct>("productDetails") public var productDetails
@@ -26,6 +28,8 @@ extension Mock where O == Query {
   convenience init(
     cart: Mock<Cart>? = nil,
     categoryPriceRange: Mock<CategoryPriceRange>? = nil,
+    customerLoginMethod: GraphQLEnum<BFFGraphAPI.CustomerLoginMethod>? = nil,
+    me: Mock<OmniCustomer>? = nil,
     menu: Mock<Menu>? = nil,
     productByBarcode: Mock<BarcodeMatch>? = nil,
     productDetails: Mock<OmniProduct>? = nil,
@@ -37,6 +41,8 @@ extension Mock where O == Query {
     self.init()
     _setEntity(cart, for: \.cart)
     _setEntity(categoryPriceRange, for: \.categoryPriceRange)
+    _setScalar(customerLoginMethod, for: \.customerLoginMethod)
+    _setEntity(me, for: \.me)
     _setEntity(menu, for: \.menu)
     _setEntity(productByBarcode, for: \.productByBarcode)
     _setEntity(productDetails, for: \.productDetails)

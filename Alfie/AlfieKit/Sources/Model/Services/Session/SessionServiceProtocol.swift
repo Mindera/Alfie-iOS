@@ -2,8 +2,17 @@ import Combine
 import Foundation
 
 public protocol SessionServiceProtocol {
-    var isUserSignedInPublisher: AnyPublisher<Bool, Never> { get }
+    var state: CustomerSessionState { get }
+    var statePublisher: AnyPublisher<CustomerSessionState, Never> { get }
 
-    func signInUser()
-    func signOutUser()
+    func signInMethod() async throws -> SignInMethod
+    func signIn(email: String, password: String) async throws
+    @MainActor
+    func signOut() throws
+}
+
+public extension SessionServiceProtocol {
+    var isSignedInPublisher: AnyPublisher<Bool, Never> {
+        statePublisher.map(\.isSignedIn).eraseToAnyPublisher()
+    }
 }

@@ -129,13 +129,13 @@ final class HomeFlowViewModelTests: XCTestCase {
             homeDependencyContainer: HomeDependencyContainer(
                 configurationService: serviceProvider.configurationService,
                 apiEndpointService: serviceProvider.apiEndpointService,
-                bffApiKeyService: serviceProvider.bffApiKeyService,
-                sessionService: serviceProvider.sessionService
+                bffApiKeyService: serviceProvider.bffApiKeyService
             ),
             myAccountDependencyContainer: MyAccountDependencyContainer(
                 configurationService: serviceProvider.configurationService,
                 sessionService: serviceProvider.sessionService,
-                makeSettingsView: { _ in AnyView(EmptyView()) }
+                makeSettingsView: { _ in AnyView(EmptyView()) },
+                makeSignInView: { _ in AnyView(EmptyView()) }
             ),
             productListingDependencyContainer: ProductListingDependencyContainer(
                 productListingService: MockProductListingService(),

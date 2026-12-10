@@ -17,7 +17,7 @@ public enum FailureKind: Equatable {
         case .noInternet:
             self = .noConnection
 
-        case .generic, .emptyResponse, .product, .cart, .timeout, nil:
+        case .generic, .emptyResponse, .product, .cart, .customer, .timeout, nil:
             self = .generic
         }
     }

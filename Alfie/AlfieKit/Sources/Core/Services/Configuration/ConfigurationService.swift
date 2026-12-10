@@ -26,6 +26,7 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     private let providerBecameAvailableSubject: PassthroughSubject<Void, Never> = .init()
     public private(set) var providerBecameAvailablePublisher: AnyPublisher<Void, Never>
     private var subscriptions = Set<AnyCancellable>()
+    private var signedInSubscription: AnyCancellable?
 
     public init(
         providers: [ConfigurationProviderProtocol],
@@ -61,6 +62,8 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
                 self?.updateFeatureAvailability()
             }
             .store(in: &subscriptions)
+
+        observeSignedInState()
     }
 
     func updateDependencies(authenticationService: AuthenticationServiceProtocol?, country: String) {
@@ -68,6 +71,15 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
         self.currentCountry = country
 
         updateFeatureAvailability()
+        observeSignedInState()
+    }
+
+    private func observeSignedInState() {
+        signedInSubscription = authenticationService?.isUserSignedInPublisher
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.updateFeatureAvailability()
+            }
     }
 
     // MARK: - ConfigurationServiceProtocol

@@ -41,6 +41,16 @@ final class BFFClientServiceErrorTests: XCTestCase {
         XCTAssertEqual(reporter.reports.map(\.type), [.generic])
     }
 
+    func test_invalid_credentials_code_outside_sign_in_stays_generic() async {
+        StubGraphQLProtocol.response = .graphQL(
+            #"{"data":null,"errors":[{"message":"wrong","extensions":{"code":"ERR_INVALID_CREDENTIALS"}}]}"#
+        )
+
+        let error = await capturedError { try await self.sut.productByBarcode("123") }
+
+        XCTAssertEqual(error?.type, .generic)
+    }
+
     func test_rate_limited_code_throws_and_reports_rate_limited() async {
         StubGraphQLProtocol.response = .graphQL(#"{"data":null,"errors":[{"message":"slow","extensions":{"code":"RATE_LIMITED"}}]}"#)
 
