@@ -42,7 +42,7 @@ extension View {
                     .onAppear {
                         size.wrappedValue = geometry.size
                     }
-                    .onChange(of: geometry.size) { newSize in
+                    .onChange(of: geometry.size) { _, newSize in
                         guard keepValueUpdated else {
                             return
                         }

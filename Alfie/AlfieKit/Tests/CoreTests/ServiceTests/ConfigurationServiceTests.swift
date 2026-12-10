@@ -45,6 +45,25 @@ final class ConfigurationServiceTests: XCTestCase {
         wait(for: [expectation], timeout: .default)
     }
 
+    func test_publishes_updated_feature_availability_when_the_shopper_signs_in_and_out() {
+        let provider = MockConfigurationProvider()
+        provider.onDataCalled = { _ in
+            return self.versionsFixtureData([
+                self.versionFixture(registeredAvailable: true, guestAvailable: false),
+            ])
+        }
+        createService(providers: [provider])
+        var published: [Bool?] = []
+        sut.featureAvailabilityPublisher
+            .sink { published.append($0[.wishlist]) }
+            .store(in: &subscriptions)
+
+        mockAuthenticationService.isUserSignedIn = true
+        mockAuthenticationService.isUserSignedIn = false
+
+        XCTAssertEqual(published, [false, true, false])
+    }
+
     func test_publishes_updated_feature_availability_after_dependency_updates() {
         let alternativeCountry = "PT"
         mockAuthenticationService.isUserSignedIn = true

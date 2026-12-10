@@ -71,7 +71,6 @@ public struct SizingSwatchView: View {
     }
 }
 
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     VStack {
         SizingSwatchView(item: .init(id: "1", name: "Default", state: .available), isSelected: false)

@@ -4,7 +4,7 @@ import Foundation
 import Model
 
 final class BFFOperationExecutor {
-    private static let graphqlRateLimitedCodes: Set<String> = ["RATE_LIMITED", "THROTTLED"]
+    private static let graphqlRateLimitedCodes: Set<String> = ["RATE_LIMITED", "THROTTLED", "ERR_RATE_LIMITED"]
 
     private let apolloClient: ApolloClient
     private let errorReporter: BFFErrorReporterProtocol?
@@ -19,12 +19,14 @@ final class BFFOperationExecutor {
     /// nothing to add passes failures through untouched.
     func fetch<Query: GraphQLQuery>(
         _ query: Query,
+        context: RequestContext? = nil,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Query.Data {
         try await execute(operationName: Query.operationName, mapError: mapError) { [apolloClient] resultHandler in
             apolloClient.fetch(
                 query: query,
                 cachePolicy: .fetchIgnoringCacheCompletely,
+                context: context,
                 resultHandler: resultHandler
             )
         }
@@ -112,6 +114,7 @@ final class BFFOperationExecutor {
 
         case .failure(let error):
             if let bffError = error as? BFFRequestError { return .failure(bffError) }
+            if let bffError = requestError(fromRejectedResponse: error) { return .failure(bffError) }
             if isTimeout(error) {
                 return .failure(BFFRequestError(type: .timeout, error: error))
             }
@@ -127,13 +130,40 @@ final class BFFOperationExecutor {
     }
 
     private static func requestError(from errors: [GraphQLError]) -> BFFRequestError {
-        let code = errors.first?.extensions?["code"] as? String
-        // Carried on every failure but interpreted by nobody here: what a status means depends
-        // on the operation, so the cart operations map their own 404 (see `mappingCartNotFound`).
-        let status = errors.first?.extensions?["status"] as? Int
-        let message = errors.first?.message
+        // The status is carried on every failure but interpreted by nobody here: what it means
+        // depends on the operation, so the cart operations map their own 404 (see
+        // `mappingCartNotFound`).
+        requestError(
+            code: errors.first?.extensions?["code"] as? String,
+            status: errors.first?.extensions?["status"] as? Int,
+            message: errors.first?.message
+        )
+    }
+
+    /// The BFF answers some GraphQL errors with a non-2xx HTTP status (401, 429), which Apollo
+    /// rejects before parsing the body, so the error code has to be read from the raw response.
+    private static func requestError(fromRejectedResponse error: Error) -> BFFRequestError? {
+        guard
+            case .invalidResponseCode(let response, let rawData) = error as? ResponseCodeInterceptor.ResponseCodeError,
+            let rawData,
+            let body = try? JSONSerialization.jsonObject(with: rawData) as? [String: Any],
+            let first = (body["errors"] as? [[String: Any]])?.first
+        else {
+            return nil
+        }
+
+        let extensions = first["extensions"] as? [String: Any]
+        return requestError(
+            code: extensions?["code"] as? String,
+            status: extensions?["status"] as? Int ?? response?.statusCode,
+            message: first["message"] as? String
+        )
+    }
+
+    private static func requestError(code: String?, status: Int?, message: String?) -> BFFRequestError {
         let type: BFFRequestError.BFFRequestErrorType = {
-            if let code, graphqlRateLimitedCodes.contains(code) {
+            guard let code else { return .generic }
+            if graphqlRateLimitedCodes.contains(code) {
                 return .rateLimited(retryAfter: nil)
             }
             return .generic

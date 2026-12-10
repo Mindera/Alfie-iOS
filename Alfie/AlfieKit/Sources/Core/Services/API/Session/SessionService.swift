@@ -1,0 +1,93 @@
+import Combine
+import Foundation
+import Model
+import UIKit
+
+public final class SessionService: SessionServiceProtocol {
+    public var state: CustomerSessionState { stateSubject.value }
+    public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
+
+    private let bffClient: BFFClientServiceProtocol
+    private let store: CustomerSessionStoreProtocol
+    private let analytics: AlfieAnalyticsTracker
+    private let now: () -> Date
+    private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
+    private var subscriptions: Set<AnyCancellable> = []
+
+    public init(
+        bffClient: BFFClientServiceProtocol,
+        store: CustomerSessionStoreProtocol,
+        analytics: AlfieAnalyticsTracker,
+        now: @escaping () -> Date = Date.init,
+        notificationCenter: NotificationCenter = .default
+    ) {
+        self.bffClient = bffClient
+        self.store = store
+        self.analytics = analytics
+        self.now = now
+        self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
+
+        setupBindings(notificationCenter: notificationCenter)
+    }
+
+    private static func storedState(in store: CustomerSessionStoreProtocol, now: () -> Date) -> CustomerSessionState? {
+        guard let stored = store.session else {
+            return nil
+        }
+        guard stored.expiresAt > now() else {
+            try? store.delete()
+            return nil
+        }
+        return .signedIn(displayName: stored.displayName)
+    }
+
+    private func setupBindings(notificationCenter: NotificationCenter) {
+        notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in
+                self?.adoptLateStoredSession()
+            }
+            .store(in: &subscriptions)
+
+        isSignedInPublisher
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [analytics] isSignedIn in
+                analytics.trackUser(isSignedIn: isSignedIn)
+            }
+            .store(in: &subscriptions)
+    }
+
+    public func signInMethod() async throws -> SignInMethod {
+        try await bffClient.customerLoginMethod()
+    }
+
+    public func signIn(email: String, password: String) async throws {
+        let token = try await bffClient.customerLoginWithPassword(email: email, password: password)
+        let displayName = try await bffClient.me(authorizedBy: token).displayName
+
+        try store.save(
+            StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName)
+        )
+        await publish(.signedIn(displayName: displayName))
+    }
+
+    @MainActor
+    public func signOut() throws {
+        try store.delete()
+        publish(.signedOut)
+    }
+
+    /// A stored session the Keychain could not hand over at launch is picked up here, so the
+    /// published state never trails the token the BFF client already sends.
+    private func adoptLateStoredSession() {
+        guard !state.isSignedIn, let stored = Self.storedState(in: store, now: now) else {
+            return
+        }
+        stateSubject.send(stored)
+    }
+
+    @MainActor
+    private func publish(_ state: CustomerSessionState) {
+        stateSubject.send(state)
+    }
+}

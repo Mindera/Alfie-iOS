@@ -61,7 +61,7 @@ final class InterceptorChainTests: XCTestCase {
         NetworkInterceptorProvider(
             client: URLSessionClient(),
             reachabilityService: MockReachabilityService(),
-            apiKeyService: MockBFFApiKeyService(),
+            credential: { nil },
             logRequests: false,
             log: Log.DummyLogger()
         )

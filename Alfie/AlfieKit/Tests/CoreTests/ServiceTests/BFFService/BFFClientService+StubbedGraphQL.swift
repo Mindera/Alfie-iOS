@@ -6,7 +6,12 @@ import Model
 import XCTest
 
 extension BFFClientService {
-    static func overStubbedGraphQL(errorReporter: BFFErrorReporterProtocol? = nil) throws -> BFFClientService {
+    static func overStubbedGraphQL(
+        errorReporter: BFFErrorReporterProtocol? = nil,
+        apiKey: String? = nil,
+        customerSessionStore: CustomerSessionStoreProtocol = InMemoryCustomerSessionStore(),
+        now: @escaping () -> Date = { .distantPast }
+    ) throws -> BFFClientService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubGraphQLProtocol.self]
         return BFFClientService(
@@ -16,8 +21,10 @@ extension BFFClientService {
             dependencies: BFFClientDependencyContainer(
                 reachabilityService: MockReachabilityService(),
                 restNetworkClient: NetworkClient(log: Log.DummyLogger()),
-                apiKeyService: MockBFFApiKeyService(),
-                errorReporter: errorReporter
+                apiKeyService: MockBFFApiKeyService(currentApiKey: apiKey),
+                customerSessionStore: customerSessionStore,
+                errorReporter: errorReporter,
+                now: now
             ),
             log: Log.DummyLogger()
         )

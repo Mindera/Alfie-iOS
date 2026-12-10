@@ -1,0 +1,15 @@
+query CustomerLoginMethodQuery {
+    customerLoginMethod
+}
+
+mutation CustomerLoginWithPasswordMutation($email: String!, $password: String!) {
+    customerLoginWithPassword(email: $email, password: $password) {
+        ...CustomerSessionTokenFragment
+    }
+}
+
+query MeQuery {
+    me {
+        ...CustomerFragment
+    }
+}

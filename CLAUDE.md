@@ -1,6 +1,6 @@
 # Alfie iOS
 
-Native iOS e-commerce app: SwiftUI (iOS 16+), MVVM with Flow-based navigation, SwiftPM modules in
+Native iOS e-commerce app: SwiftUI (iOS 17.4+), MVVM with Flow-based navigation, SwiftPM modules in
 `AlfieKit/`, a GraphQL BFF through Apollo iOS.
 
 ---
@@ -16,7 +16,7 @@ Native iOS e-commerce app: SwiftUI (iOS 16+), MVVM with Flow-based navigation, S
 - Route all navigation through `FlowViewModel` closures passed into the `ViewModel`
 - Use `AccessibilityID` from the `AccessibilityIdentifiers` module for every UI test identifier
 - Reach for existing `SharedUI` components before writing a new view
-- Invoke `/swiftui-specialist` (`.claude/skills/`) when writing or reviewing SwiftUI; gate its API suggestions on this project's deployment target (`@Observable` and `@Entry` don't qualify today) and let the MVVM rules here win on conflict
+- Invoke `/swiftui-specialist` (`.claude/skills/`) when writing or reviewing SwiftUI; gate its API suggestions on this project's deployment target (iOS 17.4) and let the MVVM rules here win on conflict
 - Finish every code change on §Verification's "Done"
 
 ### ❌ NEVER
@@ -40,7 +40,8 @@ Native iOS e-commerce app: SwiftUI (iOS 16+), MVVM with Flow-based navigation, S
 
 `verify.sh` builds once, then runs unit tests (mocked BFF), then the `AlfieIntegration` and
 `AlfieUI` test plans against the **Mock BFF**, which it installs, builds (yarn) and boots itself on
-port 3000 with `PLATFORM=mock`, overriding the BFF's `.env`. It needs Node, yarn and the `Alfie-BFF`
+port 3000 with `PLATFORM=mock` and a throwaway API key (a seeded Customer can then sign in),
+overriding the BFF's `.env`. It needs Node, yarn and the `Alfie-BFF`
 repo beside this one; from a worktree, point `ALFIE_BFF_PATH` at it. `--only-unit` drops the
 integration and UI stage. Integration tests pin only to `SeedAnchors` (`TestSeed` module).
 

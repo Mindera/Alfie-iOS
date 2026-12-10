@@ -102,7 +102,7 @@ public struct TabControl: View {
             ScrollViewReader { reader in
                 ScrollView(.horizontal, showsIndicators: false) {
                     tabControlItemsView
-                        .onChange(of: currentIndex) { newValue in
+                        .onChange(of: currentIndex) { _, newValue in
                             withAnimation(.standardDecelerate) {
                                 reader.scrollTo(newValue, anchor: .center)
                             }

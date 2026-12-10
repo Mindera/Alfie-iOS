@@ -66,6 +66,6 @@ final class AuthorizationInterceptorTests: XCTestCase {
     }
 
     private func makeSut() -> AuthorizationInterceptor {
-        AuthorizationInterceptor(apiKeyService: mockApiKeyService)
+        AuthorizationInterceptor(credential: { [mockApiKeyService] in mockApiKeyService?.currentApiKey })
     }
 }

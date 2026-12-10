@@ -12,6 +12,7 @@ class Mutation: MockObject {
   struct MockFields {
     @Field<Cart>("addToCart") public var addToCart
     @Field<Cart>("createCart") public var createCart
+    @Field<CustomerSessionToken>("customerLoginWithPassword") public var customerLoginWithPassword
     @Field<Cart>("removeFromCart") public var removeFromCart
     @Field<Cart>("updateCart") public var updateCart
   }
@@ -21,12 +22,14 @@ extension Mock where O == Mutation {
   convenience init(
     addToCart: Mock<Cart>? = nil,
     createCart: Mock<Cart>? = nil,
+    customerLoginWithPassword: Mock<CustomerSessionToken>? = nil,
     removeFromCart: Mock<Cart>? = nil,
     updateCart: Mock<Cart>? = nil
   ) {
     self.init()
     _setEntity(addToCart, for: \.addToCart)
     _setEntity(createCart, for: \.createCart)
+    _setEntity(customerLoginWithPassword, for: \.customerLoginWithPassword)
     _setEntity(removeFromCart, for: \.removeFromCart)
     _setEntity(updateCart, for: \.updateCart)
   }
