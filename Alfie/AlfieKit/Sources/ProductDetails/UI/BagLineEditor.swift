@@ -90,8 +90,6 @@ final class BagLineEditor: ObservableObject {
     }
 
     func flush() {
-        guard !isUpdating else { return }
-
         debounce.cancel()
         commitPendingQuantity()
     }
@@ -118,8 +116,8 @@ final class BagLineEditor: ObservableObject {
     }
 
     private func commitPendingQuantity() {
+        guard !isUpdating else { return }
         guard
-            !isUpdating,
             let pending = pendingQuantity,
             let line = cart?.lines.first(where: { $0.id == pending.lineId }),
             pending.quantity != line.quantity
