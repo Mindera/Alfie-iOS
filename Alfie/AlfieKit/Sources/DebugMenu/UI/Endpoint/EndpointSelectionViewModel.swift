@@ -16,7 +16,6 @@ public final class EndpointSelectionViewModel: ObservableObject {
     @Published public private(set) var urlError: EndpointUrlError?
     @Published public private(set) var shouldShowSuccess = false
     private var isSaving = false
-    let closeEndpointSelection: () -> Void
 
     public var shouldShowUrlError: Bool {
         urlError != nil
@@ -46,12 +45,10 @@ public final class EndpointSelectionViewModel: ObservableObject {
 
     public init(
         apiEndpointService: ApiEndpointServiceProtocol,
-        apiKeyService: BFFApiKeyServiceProtocol,
-        closeEndpointSelection: @escaping () -> Void
+        apiKeyService: BFFApiKeyServiceProtocol
     ) {
         self.apiEndpointService = apiEndpointService
         self.apiKeyService = apiKeyService
-        self.closeEndpointSelection = closeEndpointSelection
         selectedEndpointOption = apiEndpointService.currentApiEndpoint
         bffApiKey = apiKeyService.storedApiKey ?? ""
         if case .custom(let url) = apiEndpointService.currentApiEndpoint {
@@ -86,8 +83,8 @@ public final class EndpointSelectionViewModel: ObservableObject {
         }
 
         isSaving = true
-        apiEndpointService.saveApiEndpointAndCloseApp(customUrl.map { .custom(url: $0) } ?? selectedEndpointOption)
         shouldShowSuccess = true
+        apiEndpointService.saveApiEndpointAndCloseApp(customUrl.map { .custom(url: $0) } ?? selectedEndpointOption)
     }
 
     public func didDismissError() {

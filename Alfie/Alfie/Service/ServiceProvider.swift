@@ -34,6 +34,7 @@ final class ServiceProvider: ServiceProviderProtocol {
 
     init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
+        PlatformDataReset(userDefaults: userDefaults).runIfScheduled()
         self.apiEndpointService = ApiEndpointService(
             userDefaults: userDefaults,
             usesStoredEndpoint: !isUITest,

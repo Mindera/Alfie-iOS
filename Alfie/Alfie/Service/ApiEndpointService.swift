@@ -39,8 +39,7 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         if let customUrlToRemember = option.customUrl ?? currentApiEndpoint.customUrl {
             userDefaults.set(customUrlToRemember.absoluteString, for: customApiUrlUserDefaultsKey)
         }
-        userDefaults.remove(for: StorageKey.cartId.rawValue)
-        userDefaults.remove(for: StorageKey.wishlistItems.rawValue)
+        PlatformDataReset(userDefaults: userDefaults).schedule()
         closeApp()
     }
 

@@ -25,6 +25,8 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     private let providerBecameAvailableSubject: PassthroughSubject<Void, Never> = .init()
     public private(set) var providerBecameAvailablePublisher: AnyPublisher<Void, Never>
     private var subscriptions = Set<AnyCancellable>()
+    private var customKeyAvailability = [ConfigurationKey: Bool]()
+    private let customKeyAvailabilityLock = NSLock()
 
     public init(
         providers: [ConfigurationProviderProtocol],
@@ -54,15 +56,19 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     // MARK: - ConfigurationServiceProtocol
 
     public func isFeatureEnabled(_ key: ConfigurationKey) -> Bool {
-        if case .custom = key {
-            return checkFeatureAvailability(key: key)
+        if let value = featureAvailabilitySubject.value[key] {
+            return value
         }
 
-        guard let value = featureAvailabilitySubject.value[key] else {
-            return checkFeatureAvailability(key: key)
-        }
+        return customKeyAvailabilityLock.withLock {
+            if let value = customKeyAvailability[key] {
+                return value
+            }
 
-        return value
+            let value = checkFeatureAvailability(key: key)
+            customKeyAvailability[key] = value
+            return value
+        }
     }
 
     // MARK: - App Update

@@ -230,6 +230,19 @@ final class EndpointSelectionViewModelTests: XCTestCase {
         XCTAssertTrue(sut.shouldShowSuccess)
     }
 
+    func test_the_saved_message_is_shown_before_the_app_is_asked_to_close() {
+        var messageWasShownWhenAskedToClose: Bool?
+        sut = makeSut()
+        mockEndpointService.onSaveApiEndpointAndCloseAppCalled = { [unowned self] _ in
+            messageWasShownWhenAskedToClose = sut.shouldShowSuccess
+        }
+        sut.selectedEndpointOption = .dev
+
+        sut.didTapSave()
+
+        XCTAssertEqual(messageWasShownWhenAskedToClose, true)
+    }
+
     func test_saves_a_custom_url_with_a_blank_api_key() throws {
         let urlString = "https://www.endpoint.com"
         let saved = expectation(description: "The endpoint is saved")
@@ -360,8 +373,7 @@ final class EndpointSelectionViewModelTests: XCTestCase {
     private func makeSut() -> DebugMenu.EndpointSelectionViewModel {
         .init(
             apiEndpointService: mockEndpointService,
-            apiKeyService: mockApiKeyService,
-            closeEndpointSelection: {}
+            apiKeyService: mockApiKeyService
         )
     }
 }

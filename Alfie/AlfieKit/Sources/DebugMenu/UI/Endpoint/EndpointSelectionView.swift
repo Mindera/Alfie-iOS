@@ -70,8 +70,7 @@ struct EndpointSelectionView: View {
                     text: L10n.DebugMenu.Endpoint.Saved.message,
                     showCloseButton: false,
                     showFromTop: true,
-                    autoDismissTime: 4,
-                    onDismiss: { viewModel.closeEndpointSelection() }
+                    autoDismissTime: nil
                 )
             } else {
                 snackbarConfig = nil
@@ -98,7 +97,7 @@ private extension EndpointUrlError {
         viewModel: EndpointSelectionViewModel(
             apiEndpointService: MockApiEndpointService(),
             apiKeyService: MockBFFApiKeyService()
-        ) { }
+        )
     )
 }
 #endif
