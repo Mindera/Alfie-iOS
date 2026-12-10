@@ -50,7 +50,7 @@ struct EndpointSelectionView: View {
         }
         .padding(.horizontal, theme.sizing.spacingSpacingMd)
         .snackbarView(configuration: $snackbarConfig)
-        .onChange(of: viewModel.urlError) { urlError in
+        .onChange(of: viewModel.urlError) { _, urlError in
             if let urlError {
                 snackbarConfig = .init(
                     type: .error,
@@ -63,7 +63,7 @@ struct EndpointSelectionView: View {
                 snackbarConfig = nil
             }
         }
-        .onChange(of: viewModel.shouldShowSuccess) { shouldShowSuccess in
+        .onChange(of: viewModel.shouldShowSuccess) { _, shouldShowSuccess in
             if shouldShowSuccess {
                 snackbarConfig = .init(
                     type: .success,

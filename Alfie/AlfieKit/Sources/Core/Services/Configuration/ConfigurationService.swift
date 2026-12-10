@@ -25,8 +25,9 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     private let providerBecameAvailableSubject: PassthroughSubject<Void, Never> = .init()
     public private(set) var providerBecameAvailablePublisher: AnyPublisher<Void, Never>
     private var subscriptions = Set<AnyCancellable>()
-    private var customKeyAvailability = [ConfigurationKey: Bool]()
-    private let customKeyAvailabilityLock = NSLock()
+    private var signedInSubscription: AnyCancellable?
+    private var configuredValues = [ConfigurationKey: ConfigurationValue?]()
+    private let configuredValuesLock = NSLock()
 
     public init(
         providers: [ConfigurationProviderProtocol],
@@ -51,24 +52,18 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
                 self?.providerBecameAvailableSubject.send()
             }
             .store(in: &subscriptions)
+
+        signedInSubscription = authenticationService?.isUserSignedInPublisher
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.resolveFeatureAvailability()
+            }
     }
 
     // MARK: - ConfigurationServiceProtocol
 
     public func isFeatureEnabled(_ key: ConfigurationKey) -> Bool {
-        if let value = featureAvailabilitySubject.value[key] {
-            return value
-        }
-
-        return customKeyAvailabilityLock.withLock {
-            if let value = customKeyAvailability[key] {
-                return value
-            }
-
-            let value = checkFeatureAvailability(key: key)
-            customKeyAvailability[key] = value
-            return value
-        }
+        featureAvailabilitySubject.value[key] ?? checkFeatureAvailability(key: key)
     }
 
     // MARK: - App Update
@@ -110,7 +105,7 @@ extension ConfigurationService {
     }
 
     private func checkFeatureAvailability(key: ConfigurationKey) -> Bool {
-        guard let rawValue = providerValue(for: key), let configValue = ConfigurationValue(rawValue: rawValue) else {
+        guard let configValue = configuredValue(for: key) else {
             return key.defaultAvailabilityValue
         }
 
@@ -123,6 +118,18 @@ extension ConfigurationService {
         } else {
             assertionFailure("Unexpected empty config value")
             return key.defaultAvailabilityValue
+        }
+    }
+
+    private func configuredValue(for key: ConfigurationKey) -> ConfigurationValue? {
+        configuredValuesLock.withLock {
+            if let configuredValue = configuredValues[key] {
+                return configuredValue
+            }
+
+            let configuredValue = providerValue(for: key).flatMap { ConfigurationValue(rawValue: $0) }
+            configuredValues.updateValue(configuredValue, forKey: key)
+            return configuredValue
         }
     }
 

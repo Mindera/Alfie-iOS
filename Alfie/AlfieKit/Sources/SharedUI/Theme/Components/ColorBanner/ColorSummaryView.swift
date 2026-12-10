@@ -29,7 +29,6 @@ private enum Constants {
     static let minRowHeight: CGFloat = 44
 }
 
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     ColorSummaryView(
         selectedItem: .init(id: "1", name: "Black", type: .color(.black)),

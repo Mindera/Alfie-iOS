@@ -15,10 +15,10 @@ extension Snapshotting where Value == UIView, Format == UIImage {
         .image(
             precision: precision,
             perceptualPrecision: perceptualPrecision,
-            traits: UITraitCollection(traitsFrom: [
-                UITraitCollection(displayScale: 3),
-                UITraitCollection(displayGamut: .SRGB),
-            ])
+            traits: UITraitCollection { traits in
+                traits.displayScale = 3
+                traits.displayGamut = .SRGB
+            }
         )
     }
 }

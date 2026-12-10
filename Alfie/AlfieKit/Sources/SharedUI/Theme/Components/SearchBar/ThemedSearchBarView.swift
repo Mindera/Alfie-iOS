@@ -232,15 +232,15 @@ public struct ThemedSearchBarView: View {
                 .onDisappear {
                     isFocused = false
                 }
-                .onChange(of: isFocused) { newValue in
+                .onChange(of: isFocused) { _, newValue in
                     isCancelButtonVisible = newValue && dismissConfiguration.isCancelType
                     onFocusChange?(newValue)
                 }
-                .onChange(of: text) { newValue in
+                .onChange(of: text) { _, newValue in
                     isClearButtonVisible = !newValue.isEmpty
                     searchText = newValue
                 }
-                .onChange(of: searchText) { newValue in
+                .onChange(of: searchText) { _, newValue in
                     guard newValue != text else { return }
                     text = newValue
                 }
@@ -362,7 +362,6 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
     }
 }
 
-@available(iOS 17, *)
 #Preview {
     VStack {
         Text("Soft")

@@ -93,7 +93,8 @@ final class CategorySelectorFlowViewModelTests: XCTestCase {
             myAccountDependencyContainer: MyAccountDependencyContainer(
                 configurationService: serviceProvider.configurationService,
                 sessionService: serviceProvider.sessionService,
-                makeSettingsView: { _ in AnyView(EmptyView()) }
+                makeSettingsView: { _ in AnyView(EmptyView()) },
+                makeSignInView: { _ in AnyView(EmptyView()) }
             ),
             productDetailsDependencyContainer: ProductDetailsDependencyContainer(
                 productService: serviceProvider.productService,

@@ -29,8 +29,7 @@ final class ServiceProvider: ServiceProviderProtocol {
     let cartService: CartServiceProtocol
     let wishlistService: WishlistServiceProtocol
     let sessionService: SessionServiceProtocol
-
-    private(set) var authenticationService: AuthenticationServiceProtocol
+    let authenticationService: AuthenticationServiceProtocol
 
     init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
@@ -40,16 +39,41 @@ final class ServiceProvider: ServiceProviderProtocol {
             usesStoredEndpoint: !isUITest,
             closeApp: closeApp
         )
-        self.bffApiKeyService = BFFApiKeyService(userDefaults: userDefaults, apiEndpointService: apiEndpointService)
+        self.bffApiKeyService = isUITest
+            ? FixedBFFApiKeyService(apiKey: ProcessInfo.uiTestBFFApiKey)
+            : BFFApiKeyService(userDefaults: userDefaults, apiEndpointService: apiEndpointService)
         self.webUrlProvider = WebURLProvider(host: ThemedURL.preferredHost, log: log)
 
         // Assuming Australia for now, to be revised later
         let defaultInitializationCountry = "AU"
 
-        authenticationService = AuthenticationService()
         analytics = isUITest
             ? NoOpAnalyticsTracker().eraseToAnyAnalyticsTracker()
             : FirebaseAnalyticsTracker().eraseToAnyAnalyticsTracker()
+        reachabilityService = ReachabilityService(monitor: NWPathMonitor())
+
+        let restClient = NetworkClient(logRequests: true, logResponses: true, log: log)
+        let bffErrorReporter = BFFErrorReporter(analytics: analytics, log: log)
+        let customerSessionStore: CustomerSessionStoreProtocol = isUITest
+            ? InMemoryCustomerSessionStore()
+            : KeychainCustomerSessionStore(log: log)
+        let bffDependencies = BFFClientDependencyContainer(
+            reachabilityService: reachabilityService,
+            restNetworkClient: restClient,
+            apiKeyService: bffApiKeyService,
+            customerSessionStore: customerSessionStore,
+            errorReporter: bffErrorReporter
+        )
+        let apiUrl = apiEndpointService.apiEndpoint(for: apiEndpointService.currentApiEndpoint)
+        log.debug("Initializing BFF API with endpoint \(apiUrl.absoluteString)")
+        let bffClient = BFFClientService(
+            url: apiUrl,
+            logRequests: true,
+            dependencies: bffDependencies,
+            log: log
+        )
+        sessionService = SessionService(bffClient: bffClient, store: customerSessionStore, analytics: analytics)
+        authenticationService = AuthenticationService(sessionService: sessionService)
 
         var providers: [ConfigurationProviderProtocol] = [LocalConfigurationProvider()]
 
@@ -72,7 +96,6 @@ final class ServiceProvider: ServiceProviderProtocol {
         )
         deepLinkService = DeepLinkService(configuration: LinkConfiguration(), log: log)
         hapticsService = HapticsService.instance
-        reachabilityService = ReachabilityService(monitor: NWPathMonitor())
         storageService = StorageService()
         recentsService = RecentsService(
             autoSaveEnabled: false,
@@ -80,24 +103,6 @@ final class ServiceProvider: ServiceProviderProtocol {
             storageKey: ThemedStorageKey.recentSearches.rawValue
         )
 
-        // BFF API (GraphQL + REST)
-        // Pass false if you wish to remove console clutter
-        let restClient = NetworkClient(logRequests: true, logResponses: true, log: log)
-        let bffErrorReporter = BFFErrorReporter(analytics: analytics, log: log)
-        let bffDependencies = BFFClientDependencyContainer(
-            reachabilityService: reachabilityService,
-            restNetworkClient: restClient,
-            apiKeyService: bffApiKeyService,
-            errorReporter: bffErrorReporter
-        )
-        let apiUrl = apiEndpointService.apiEndpoint(for: apiEndpointService.currentApiEndpoint)
-        log.debug("Initializing BFF API with endpoint \(apiUrl.absoluteString)")
-        let bffClient = BFFClientService(
-            url: apiUrl,
-            logRequests: true, // Pass false if you wish to remove console clutter
-            dependencies: bffDependencies,
-            log: log
-        )
         #if DEBUG
         let probeApiKey = bffApiKeyService.currentApiKey
         Task { await BFFConnectivityProbe(baseUrl: apiUrl, apiKey: probeApiKey, log: log).run() }
@@ -120,6 +125,5 @@ final class ServiceProvider: ServiceProviderProtocol {
                 storageKey: StorageKey.wishlistItems.rawValue
             )
         )
-        sessionService = SessionService(analytics: analytics)
     }
 }

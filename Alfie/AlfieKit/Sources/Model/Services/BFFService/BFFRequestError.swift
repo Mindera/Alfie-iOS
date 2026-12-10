@@ -7,6 +7,7 @@ public struct BFFRequestError: Error {
         case noInternet
         case product(BFFProductRequestErrorType)
         case cart(BFFCartRequestErrorType)
+        case customer(BFFCustomerRequestErrorType)
         case rateLimited(retryAfter: TimeInterval?)
         case timeout
         case serverError(status: Int)
@@ -23,6 +24,10 @@ public struct BFFRequestError: Error {
         /// same line, and a remove surfaces the error, because that removal genuinely did not
         /// happen.
         case cartNotFound
+    }
+
+    public enum BFFCustomerRequestErrorType: Equatable {
+        case invalidCredentials
     }
 
     public let type: BFFRequestErrorType
@@ -83,6 +88,23 @@ public struct BFFRequestError: Error {
             graphqlErrorStatus: graphqlErrorStatus
         )
     }
+
+    public func mappingInvalidCredentials() -> BFFRequestError {
+        guard graphqlErrorCode == GraphQLErrorCode.invalidCredentials else { return self }
+
+        return BFFRequestError(
+            type: .customer(.invalidCredentials),
+            error: error,
+            message: errorMessage,
+            retryCount: retryCount,
+            graphqlErrorCode: graphqlErrorCode,
+            graphqlErrorStatus: graphqlErrorStatus
+        )
+    }
+}
+
+private enum GraphQLErrorCode {
+    static let invalidCredentials = "ERR_INVALID_CREDENTIALS"
 }
 
 /// Values the BFF sends in a GraphQL error's `extensions.status`. Named because the number alone

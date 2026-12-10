@@ -22,7 +22,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
             }
             // A Transient error never replaces the Lines. Dismissing the Snackbar clears the outcome
             // so an identical later one re-presents cleanly.
-            .onChange(of: viewModel.transientFailure) { failure in
+            .onChange(of: viewModel.transientFailure) { _, failure in
                 guard let failure else {
                     snackbarConfiguration = nil
                     return
@@ -96,7 +96,7 @@ struct BagView<ViewModel: BagViewModelProtocol>: View {
         // A read recovers from `.cart(.cartNotFound)` before it reaches here, so this is the
         // removal path: the shopper swiped a row on a cart the server has since forgotten. The
         // generic message fits — the next read shows them the empty bag.
-        case .generic, .emptyResponse, .product, .cart, .rateLimited, .timeout, .serverError:
+        case .generic, .emptyResponse, .product, .cart, .customer, .rateLimited, .timeout, .serverError:
             return L10n.Bag.ErrorView.Generic.message
         }
     }

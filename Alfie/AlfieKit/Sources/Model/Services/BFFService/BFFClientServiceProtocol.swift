@@ -27,4 +27,13 @@ public protocol BFFClientServiceProtocol {
     func removeFromCart(cartId: String, lineId: String) async throws -> Cart
     func updateCart(cartId: String, lines: [CartLineUpdate]) async throws -> Cart
     func getCart(cartId: String) async throws -> Cart
+    func customerLoginMethod() async throws -> SignInMethod
+    func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken
+    func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer
+}
+
+public extension BFFClientServiceProtocol {
+    func me() async throws -> Customer {
+        try await me(authorizedBy: nil)
+    }
 }

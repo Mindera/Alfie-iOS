@@ -45,6 +45,51 @@ final class ConfigurationServiceTests: XCTestCase {
         wait(for: [expectation], timeout: .default)
     }
 
+    func test_publishes_updated_feature_availability_when_the_shopper_signs_in_and_out() {
+        let provider = MockConfigurationProvider()
+        provider.onDataCalled = { _ in
+            return self.versionsFixtureData([
+                self.versionFixture(registeredAvailable: true, guestAvailable: false),
+            ])
+        }
+        createService(providers: [provider])
+        var published: [Bool?] = []
+        sut.featureAvailabilityPublisher
+            .sink { published.append($0[.wishlist]) }
+            .store(in: &subscriptions)
+
+        mockAuthenticationService.isUserSignedIn = true
+        mockAuthenticationService.isUserSignedIn = false
+
+        XCTAssertEqual(published, [false, true, false])
+    }
+
+    func test_custom_key_availability_follows_the_shopper_signing_in() {
+        let provider = MockConfigurationProvider()
+        provider.onDataCalled = { _ in
+            return self.versionsFixtureData([
+                self.versionFixture(registeredAvailable: true, guestAvailable: false),
+            ])
+        }
+        createService(providers: [provider])
+        _ = sut.isFeatureEnabled(customKey)
+
+        mockAuthenticationService.isUserSignedIn = true
+
+        XCTAssertTrue(sut.isFeatureEnabled(customKey))
+    }
+
+    func test_keeps_the_configured_value_when_the_shopper_signs_in_after_the_provider_value_changed() {
+        let provider = MockConfigurationProvider()
+        provider.onBoolCalled = { _ in false }
+        createService(providers: [provider])
+        provider.onBoolCalled = { _ in true }
+
+        mockAuthenticationService.isUserSignedIn = true
+
+        XCTAssertFalse(sut.isFeatureEnabled(.wishlist))
+    }
+
     func test_keeps_feature_availability_for_the_run_when_a_provider_becomes_ready_later() {
         let provider = MockConfigurationProvider()
         provider.isReadySubject.value = false
