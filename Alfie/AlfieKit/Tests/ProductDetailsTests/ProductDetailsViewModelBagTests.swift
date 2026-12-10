@@ -90,7 +90,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         XCTAssertEqual(sut.bagQuantity, 2)
     }
 
-    func test_a_step_on_the_new_line_is_refused_while_the_pending_step_is_sent() {
+    func test_a_step_on_the_new_line_is_refused_while_the_pending_step_is_sent() async {
         makeSUT()
         let asked = expectation(description: "The Cart is asked for the stepped quantity")
         let gate = ResponseGate()
@@ -98,13 +98,13 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         holdInBag()
         sut.didTapIncreaseBagQuantity()
         sut.didSelectColour(sut.variantSelection.colours[1])
-        wait(for: [asked], timeout: .default)
+        await fulfillment(of: [asked], timeout: .default)
 
         sut.didTapIncreaseBagQuantity()
 
         XCTAssertTrue(sut.isUpdatingBagQuantity)
         XCTAssertEqual(sut.bagQuantity, 1)
-        Task { await gate.open() }
+        await gate.open()
         waitForTheQuantityUpdate()
         elapseDebounce()
         XCTAssertFalse(sut.isUpdatingBagQuantity)
@@ -168,7 +168,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         assertNothingIsWritten(update)
     }
 
-    func test_a_step_sent_on_leaving_the_pdp_outlives_the_view_model() {
+    func test_a_step_sent_on_leaving_the_pdp_outlives_the_view_model() async {
         makeSUT()
         let asked = expectation(description: "The Cart is asked for the stepped quantity")
         let gate = ResponseGate()
@@ -176,7 +176,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         holdInBag()
         sut.didTapIncreaseBagQuantity()
         sut.viewDidDisappear()
-        wait(for: [asked], timeout: .default)
+        await fulfillment(of: [asked], timeout: .default)
         weak var viewModel = sut
 
         sut = nil
@@ -189,7 +189,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         XCTAssertNil(viewModel)
     }
 
-    func test_a_failed_step_sent_on_leaving_the_pdp_outlives_the_view_model() {
+    func test_a_failed_step_sent_on_leaving_the_pdp_outlives_the_view_model() async {
         makeSUT()
         let asked = expectation(description: "The Cart is asked for the stepped quantity")
         let logged = expectation(description: "The failed quantity update is logged")
@@ -201,13 +201,13 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         holdInBag()
         sut.didTapIncreaseBagQuantity()
         sut.viewDidDisappear()
-        wait(for: [asked], timeout: .default)
+        await fulfillment(of: [asked], timeout: .default)
         weak var viewModel = sut
 
         sut = nil
 
-        Task { await gate.open() }
-        wait(for: [logged], timeout: .default)
+        await gate.open()
+        await fulfillment(of: [logged], timeout: .default)
         XCTAssertNil(viewModel)
         XCTAssertEqual(quantityUpdates, [.init(lineId: "line-a", quantity: 2)])
     }
