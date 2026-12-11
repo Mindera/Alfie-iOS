@@ -176,11 +176,7 @@ final class SessionServiceTests: XCTestCase {
     }
 
     func test_a_sign_out_that_cannot_clear_the_store_keeps_the_session_at_the_bff() async throws {
-        let stuckStore = FaultyCustomerSessionStore(
-            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
-        )
-        stuckStore.failsDelete = true
-        try makeSUT(store: stuckStore)
+        try makeSUTOverAStuckStore()
 
         try? await sut.signOut()
 
@@ -200,11 +196,7 @@ final class SessionServiceTests: XCTestCase {
     }
 
     func test_a_sign_out_that_cannot_clear_the_store_throws_and_stays_signed_in_on_the_customer_token() async throws {
-        let stuckStore = FaultyCustomerSessionStore(
-            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
-        )
-        stuckStore.failsDelete = true
-        try makeSUT(store: stuckStore)
+        try makeSUTOverAStuckStore()
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
 
         do {
@@ -282,13 +274,9 @@ final class SessionServiceTests: XCTestCase {
     }
 
     func test_an_expired_stored_sign_in_that_cannot_be_deleted_starts_signed_out_and_is_never_sent() async throws {
-        let stuckStore = FaultyCustomerSessionStore(
-            session: .init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey")
-        )
-        stuckStore.failsDelete = true
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
 
-        try makeSUT(store: stuckStore, now: { Self.expiresAt })
+        try makeSUTOverAStuckStore(expiresAt: Self.expiresAt, now: { Self.expiresAt })
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedOut)
@@ -458,6 +446,17 @@ final class SessionServiceTests: XCTestCase {
                 #"{"data":{"customerLoginWithPassword":{"__typename":"CustomerSessionToken","token":"\#(Self.customerToken)","expiresAt":"2027-01-03T10:00:00.000Z"}}}"#
             )
         )
+    }
+
+    private func makeSUTOverAStuckStore(
+        expiresAt: Date = .distantFuture,
+        now: @escaping () -> Date = { .distantPast }
+    ) throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: expiresAt, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        try makeSUT(store: stuckStore, now: now)
     }
 
     private func stubLogout(_ response: StubGraphQLProtocol.Response) {

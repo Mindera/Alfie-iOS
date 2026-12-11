@@ -2,8 +2,7 @@ import Model
 import TestSeed
 import XCTest
 
-/// Journeys 1 to 3 of the customer sign-in spec (Mindera/Alfie-Home#6, Testing Decisions), in that
-/// order.
+/// Journeys 1 to 3 of the customer sign-in spec (Mindera/Alfie-Home#6, Testing Decisions), in that order.
 final class SignInIntegrationTests: CustomerSessionIntegrationTestCase {
     func test_sign_in_method_on_the_mock_bff_is_password_sign_in() async throws {
         let method = try await session.signInMethod()
