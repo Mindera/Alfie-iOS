@@ -7,16 +7,12 @@ public final class DebugConfigurationProvider: DebugConfigurationProviderProtoco
 
     public var isReady: Bool { isReadySubject.value }
     public var isReadyPublisher: AnyPublisher<Bool, Never> { isReadySubject.eraseToAnyPublisher() }
-    public var configurationUpdatedPublisher: AnyPublisher<Void, Never> {
-        configurationUpdatedSubject.eraseToAnyPublisher()
-    }
 
     private static let userDefaultsKey = "featureToggles"
     private static let debugConfigurationKey = "debugConfigurationOverride"
 
     private var localConfig: [String: Data] = [:]
     private let isReadySubject: CurrentValueSubject<Bool, Never> = .init(false)
-    private let configurationUpdatedSubject: PassthroughSubject<Void, Never> = .init()
 
     private lazy var decoder = JSONDecoder()
     private lazy var encoder = JSONEncoder()
@@ -90,7 +86,6 @@ public final class DebugConfigurationProvider: DebugConfigurationProviderProtoco
 
     public func updateFeature(_ key: ConfigurationKey, isEnabled: Bool) {
         setValue(isEnabled, for: key)
-        configurationUpdatedSubject.send()
     }
 
     // MARK: - Private

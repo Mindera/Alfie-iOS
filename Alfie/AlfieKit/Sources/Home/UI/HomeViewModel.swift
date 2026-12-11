@@ -46,8 +46,7 @@ public class HomeViewModel: HomeViewModelProtocol, ObservableObject {
                         if let configuration = self?.configurationService.forceAppUpdateInfo {
                             self?.fullScreenCover = AnyView(ForceAppUpdateView(configuration: configuration))
                         }
-                    },
-                    closeEndpointSelection: { [weak self] in self?.fullScreenCover = nil }
+                    }
                 )
             )
         )

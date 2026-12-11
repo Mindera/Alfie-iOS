@@ -1,7 +1,6 @@
 import AlicerceLogging
 import AppFeature
 import BrazeKit
-import Combine
 import Core
 import Foundation
 import Model
@@ -18,23 +17,18 @@ private(set) var log: AlicerceLogging.Logger!
 
 // MARK: - AppDelegate
 
-class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, AppDelegateProtocol {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private enum Constants {
         static let defaultBundleID = "com.mindera.alfie"
         static let consoleLoggerCategory = "console"
+        static let closeMessageDuration: TimeInterval = 3
     }
 
-    private(set) static var instance: AppDelegate! = nil
     var serviceProvider: ServiceProviderProtocol!
     // swiftlint:enable implicitly_unwrapped_optional
     static var braze: Braze?
 
-    private var featureAvailabilitySubscription: AnyCancellable?
-    private var isWishlistEnabled = false
-    private var isStoreServicesEnabled = false
-
     func application(_ application: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        AppDelegate.instance = self
         if ProcessInfo.isUITest {
             SavedState.clear(
                 preservingDefaults: [
@@ -48,22 +42,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         return true
     }
 
-    // MARK: - AppDelegateProtocol
-
-    public func rebootApp() {
-        // Reset services and any other managers that need to be gracefuly terminated before the app reboots
-        serviceProvider.resetServices()
-
-        // Recreate services
-        bootstrap(application: nil)
-
-        // Recreate UI
-        AppState.shared.sessionID = UUID()
-    }
-
     // MARK: - Private
 
-    private func bootstrap(application: UIApplication?) {
+    private func bootstrap(application: UIApplication) {
         if ProcessInfo.isSwiftUIPreview || ProcessInfo.isRunningTests {
             #if DEBUG
             serviceProvider = MockServiceProvider()
@@ -72,34 +53,21 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         } else if ProcessInfo.isUITest {
             Alfie.log = Log.DummyLogger()
             SharedUILogger.set(logger: log)
-            serviceProvider = ServiceProvider(isUITest: true)
+            serviceProvider = ServiceProvider(isUITest: true, closeApp: AppDelegate.closeApp)
         } else {
             Alfie.log = createLogger()
             CoreBootstrap.bootstrapFirebaseApp(log: log)
             SharedUILogger.set(logger: log)
-            serviceProvider = ServiceProvider(isUITest: false)
-            if let application {
-                application.registerForRemoteNotifications()
-                serviceProvider.notificationsService.start()
-            }
+            serviceProvider = ServiceProvider(isUITest: false, closeApp: AppDelegate.closeApp)
+            application.registerForRemoteNotifications()
+            serviceProvider.notificationsService.start()
         }
+    }
 
-        isWishlistEnabled = serviceProvider.configurationService.isFeatureEnabled(.wishlist)
-        isStoreServicesEnabled = serviceProvider.configurationService.isFeatureEnabled(.storeServices)
-
-        featureAvailabilitySubscription = serviceProvider.configurationService.featureAvailabilityPublisher
-            .sink { [weak self] featureAvailability in
-                guard let self else { return }
-
-                guard
-                    isWishlistEnabled != (featureAvailability[.wishlist] ?? false) ||
-                    isStoreServicesEnabled != (featureAvailability[.storeServices] ?? false)
-                else {
-                    return
-                }
-
-                rebootApp()
-            }
+    private static func closeApp() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Constants.closeMessageDuration) {
+            exit(0)
+        }
     }
 
     // MARK: - Notifications
