@@ -16,7 +16,7 @@ Native iOS e-commerce app: SwiftUI (iOS 17.4+), MVVM with Flow-based navigation,
 - Route all navigation through `FlowViewModel` closures passed into the `ViewModel`
 - Use `AccessibilityID` from the `AccessibilityIdentifiers` module for every UI test identifier
 - Reach for existing `SharedUI` components before writing a new view
-- Invoke `/swiftui-specialist` (`.claude/skills/`) when writing or reviewing SwiftUI; gate its API suggestions on this project's deployment target (iOS 17.4) and let the MVVM rules here win on conflict
+- Use the `swiftui-specialist` skill (`.agents/skills/`) when writing or reviewing SwiftUI; gate its API suggestions on this project's deployment target (iOS 17.4) and let the MVVM rules here win on conflict
 - Finish every code change on §Verification's "Done"
 
 ### ❌ NEVER
@@ -78,8 +78,10 @@ Run one verification at a time: the scripts write to fixed `/tmp/alfie_*` paths,
 
 ## Agent skills
 
-The `mattpocock-skills` plugin is pinned in `.claude/settings.json`; install it once per checkout
-(`docs/QuickReference.md` §Common Commands). Project skills live in `.claude/skills/`.
+Project skills live in `.agents/skills/`, which every coding agent reads; `.claude/skills` links
+there for Claude Code. Claude Code users starting a session in this repo (not in Alfie-Home) can
+also install the `mattpocock-skills` plugin pinned in `.claude/settings.json`
+(`docs/QuickReference.md` §Common Commands).
 
 ### Issue tracker
 
@@ -99,8 +101,8 @@ Reviewing a diff: check it against `CODING_STANDARDS.md` at the root, the index 
 
 ### Prototypes
 
-Before `/prototype` builds anything, read `docs/agents/prototype.md`: it replaces the skill's web artifacts with a Debug Menu screen or a Swift script.
+Before the `prototype` skill builds anything, read `docs/agents/prototype.md`: it replaces the skill's web artifacts with a Debug Menu screen or a Swift script.
 
 ### Research
 
-A `/research` note is `research/<name>.md` on a pushed `research/<name>` branch, with a pointer on the issue that asked for it, never on `main` (ADR-0005).
+A `research` skill note is `research/<name>.md` on a pushed `research/<name>` branch, with a pointer on the issue that asked for it, never on `main` (ADR-0005).
