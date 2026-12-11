@@ -68,9 +68,4 @@ public final class MockServiceProvider: ServiceProviderProtocol {
         self.wishlistService = wishlistService
         self.sessionService = sessionService
     }
-
-    public var onResetServicesCalled: (() -> Void)?
-    public func resetServices() {
-        onResetServicesCalled?()
-    }
 }

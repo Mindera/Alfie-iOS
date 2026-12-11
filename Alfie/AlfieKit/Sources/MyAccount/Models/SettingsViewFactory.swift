@@ -25,8 +25,7 @@ public enum SettingsViewFactory {
                         if let configuration = configurationService.forceAppUpdateInfo {
                             present(AnyView(ForceAppUpdateView(configuration: configuration)))
                         }
-                    },
-                    closeEndpointSelection: { present(nil) }
+                    }
                 )
             )
         )

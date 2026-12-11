@@ -44,6 +44,6 @@ public protocol ApiEndpointServiceProtocol {
     var currentApiEndpoint: ApiEndpointOption { get }
     var lastCustomApiEndpoint: URL? { get }
 
-    func updateApiEndpointAndReboot(_ option: ApiEndpointOption)
+    func saveApiEndpointAndCloseApp(_ option: ApiEndpointOption)
     func apiEndpoint(for option: ApiEndpointOption) -> URL
 }

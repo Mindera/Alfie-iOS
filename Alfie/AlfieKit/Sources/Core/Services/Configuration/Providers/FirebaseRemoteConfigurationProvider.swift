@@ -5,16 +5,11 @@ import Foundation
 import Model
 
 public final class FirebaseRemoteConfigurationProvider: ConfigurationProviderProtocol {
-    public var isReady: Bool { isReadySubject.value }
-    public var isReadyPublisher: AnyPublisher<Bool, Never> { isReadySubject.eraseToAnyPublisher() }
-    public var configurationUpdatedPublisher: AnyPublisher<Void, Never> {
-        configurationUpdatedSubject.eraseToAnyPublisher()
-    }
+    public let isReady = true
+    public var isReadyPublisher: AnyPublisher<Bool, Never> { Just(isReady).eraseToAnyPublisher() }
 
     private let remoteConfig: RemoteConfig
     private let remoteConfigSettings: RemoteConfigSettings
-    private let isReadySubject: CurrentValueSubject<Bool, Never> = .init(false)
-    private let configurationUpdatedSubject: PassthroughSubject<Void, Never> = .init()
 
     public init(
         remoteConfig: RemoteConfig = RemoteConfig.remoteConfig(),
@@ -27,11 +22,12 @@ public final class FirebaseRemoteConfigurationProvider: ConfigurationProviderPro
         self.remoteConfigSettings.minimumFetchInterval = minimumFetchInterval
 
         remoteConfig.configSettings = remoteConfigSettings
-        remoteConfig.fetchAndActivate { [weak self] _, error in
+        // Activation is queued ahead of every read, so this run sees what the previous run fetched.
+        // The fetch below is never activated in this run.
+        remoteConfig.activate(completion: nil)
+        remoteConfig.fetch { _, error in
             if let error {
-                log.error("Firebase remote configuration fetch and activate failed with error: \(error.localizedDescription)")
-            } else {
-                self?.isReadySubject.value = true
+                log.error("Firebase remote configuration fetch failed with error: \(error.localizedDescription)")
             }
         }
     }

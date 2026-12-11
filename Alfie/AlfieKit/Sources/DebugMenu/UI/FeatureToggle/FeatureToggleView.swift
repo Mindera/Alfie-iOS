@@ -11,6 +11,9 @@ struct FeatureToggleView<ViewModel: FeatureToggleViewModelProtocol>: View {
 
     var body: some View {
         LazyVStack {
+            Text(theme.font.body.small(L10n.FeatureToggle.NextLaunch.message))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             ThemedToggleView(isOn: $viewModel.isDebugConfigurationEnabled) {
                 Text(L10n.FeatureToggle.DebugConfiguration.Option.title)
                     .font(Font(theme.font.body.medium.uiFont.withSize(20)))
