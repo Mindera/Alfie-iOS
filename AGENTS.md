@@ -78,10 +78,8 @@ Run one verification at a time: the scripts write to fixed `/tmp/alfie_*` paths,
 
 ## Agent skills
 
-Project skills live in `.agents/skills/`, which every coding agent reads; `.claude/skills` links
-there for Claude Code. Claude Code users starting a session in this repo (not in Alfie-Home) can
-also install the `mattpocock-skills` plugin pinned in `.claude/settings.json`
-(`docs/QuickReference.md` §Common Commands).
+Project skills live in `.agents/skills/`; `.claude/skills` links there for Claude Code. Plugin
+setup: `docs/QuickReference.md` §Common Commands.
 
 ### Issue tracker
 
