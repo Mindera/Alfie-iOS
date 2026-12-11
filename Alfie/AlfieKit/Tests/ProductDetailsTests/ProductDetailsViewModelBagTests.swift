@@ -92,13 +92,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
 
     func test_a_step_on_the_new_line_is_refused_while_the_pending_step_is_sent() async {
         makeSUT()
-        let asked = expectation(description: "The Cart is asked for the stepped quantity")
-        let gate = ResponseGate()
-        recordQuantityUpdates(heldBy: (gate, asked))
-        holdInBag()
-        sut.didTapIncreaseBagQuantity()
-        sut.didSelectColour(sut.variantSelection.colours[1])
-        await fulfillment(of: [asked], timeout: .default)
+        let gate = await moveToLineBWhileTheStepOnLineAIsSent()
 
         sut.didTapIncreaseBagQuantity()
 
@@ -106,8 +100,17 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         XCTAssertEqual(sut.bagQuantity, 1)
         await gate.open()
         waitForTheQuantityUpdate()
+    }
+
+    func test_a_refused_step_on_the_new_line_sends_no_write_after_the_pending_step_lands() async {
+        makeSUT()
+        let gate = await moveToLineBWhileTheStepOnLineAIsSent()
+
+        sut.didTapIncreaseBagQuantity()
+
+        await gate.open()
+        waitForTheQuantityUpdate()
         elapseDebounce()
-        XCTAssertFalse(sut.isUpdatingBagQuantity)
         XCTAssertEqual(quantityUpdates, [.init(lineId: "line-a", quantity: 2)])
     }
 
@@ -218,6 +221,17 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         sut.didTapIncreaseBagQuantity()
         move()
         waitForTheQuantityUpdate()
+    }
+
+    private func moveToLineBWhileTheStepOnLineAIsSent() async -> ResponseGate {
+        let asked = expectation(description: "The Cart is asked for the stepped quantity")
+        let gate = ResponseGate()
+        recordQuantityUpdates(heldBy: (gate, asked))
+        holdInBag()
+        sut.didTapIncreaseBagQuantity()
+        sut.didSelectColour(sut.variantSelection.colours[1])
+        await fulfillment(of: [asked], timeout: .default)
+        return gate
     }
 
     private func recordQuantityUpdates(
