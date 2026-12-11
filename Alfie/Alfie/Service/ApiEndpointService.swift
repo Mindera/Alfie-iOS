@@ -6,8 +6,7 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
     private let apiUrlUserDefaultsKey: String
     private let customApiUrlUserDefaultsKey: String
     private let userDefaults: UserDefaultsProtocol
-    private let rebootDelay: TimeInterval
-    private weak var appDelegate: AppDelegateProtocol?
+    private let closeApp: () -> Void
 
     static let defaultUserDefaultsKey = "com.alfie.config.api.endpoint"
     static let defaultCustomUrlUserDefaultsKey = "com.alfie.config.api.endpoint.custom"
@@ -15,18 +14,16 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
     private(set) var currentApiEndpoint: ApiEndpointOption
 
     init(
-        appDelegate: AppDelegateProtocol,
         userDefaults: UserDefaultsProtocol,
         userDefaultsKey: String = ApiEndpointService.defaultUserDefaultsKey,
         customUrlUserDefaultsKey: String = ApiEndpointService.defaultCustomUrlUserDefaultsKey,
         usesStoredEndpoint: Bool = true,
-        rebootDelay: TimeInterval = 5
+        closeApp: @escaping () -> Void
     ) {
-        self.appDelegate = appDelegate
         self.userDefaults = userDefaults
         self.apiUrlUserDefaultsKey = userDefaultsKey
         self.customApiUrlUserDefaultsKey = customUrlUserDefaultsKey
-        self.rebootDelay = rebootDelay
+        self.closeApp = closeApp
         let storedApiUrl: String? = usesStoredEndpoint ? userDefaults.value(for: userDefaultsKey) : nil
         self.currentApiEndpoint = ApiEndpointOption.option(with: storedApiUrl)
     }
@@ -36,16 +33,14 @@ final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
         return storedCustomUrl.flatMap { URL(string: $0) }
     }
 
-    func updateApiEndpointAndReboot(_ option: ApiEndpointOption) {
-        log.debug("API endpoint changed to \(option.url.absoluteString), will reboot app")
+    func saveApiEndpointAndCloseApp(_ option: ApiEndpointOption) {
+        log.debug("API endpoint changed to \(option.url.absoluteString), will close the app")
         userDefaults.set(option.url.absoluteString, for: apiUrlUserDefaultsKey)
         if let customUrlToRemember = option.customUrl ?? currentApiEndpoint.customUrl {
             userDefaults.set(customUrlToRemember.absoluteString, for: customApiUrlUserDefaultsKey)
         }
-        // Make sure user defaults are synced before rebooting the app
-        DispatchQueue.main.asyncAfter(deadline: .now() + rebootDelay) { [weak self] in
-            self?.appDelegate?.rebootApp()
-        }
+        PlatformDataReset(userDefaults: userDefaults).schedule()
+        closeApp()
     }
 
     func apiEndpoint(for option: ApiEndpointOption) -> URL {

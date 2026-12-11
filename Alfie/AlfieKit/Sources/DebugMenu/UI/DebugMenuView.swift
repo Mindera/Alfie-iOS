@@ -81,8 +81,7 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
             EndpointSelectionView(
                 viewModel: EndpointSelectionViewModel(
                     apiEndpointService: viewModel.apiEndpointService,
-                    apiKeyService: viewModel.bffApiKeyService,
-                    closeEndpointSelection: viewModel.closeEndpointSelection
+                    apiKeyService: viewModel.bffApiKeyService
                 )
             )
             .modifier(
@@ -115,8 +114,7 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
             apiEndpointService: MockApiEndpointService(),
             bffApiKeyService: MockBFFApiKeyService(),
             closeMenuAction: {},
-            openForceAppUpdate: {},
-            closeEndpointSelection: {}
+            openForceAppUpdate: {}
         )
     )
 }

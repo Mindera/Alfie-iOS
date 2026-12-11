@@ -19,10 +19,12 @@ process and never replaced, and anything that would change it waits for the next
 
 ## Consequences
 
-- Settings → Environment saves the endpoint, clears the cart id and the saved Wishlist, and closes
-  the app. iOS cannot relaunch an app, so the tester reopens it. Both are cleared because they
-  belong to the platform behind the old endpoint.
+- Settings → Environment saves the endpoint and closes the app. iOS cannot relaunch an app, so the
+  tester reopens it. The cart id and the saved Wishlist are cleared at that next launch, before the
+  services that own them are built, because they belong to the platform behind the old endpoint.
+  Clearing at save could be undone by a service still running until the app closed.
 - A remote flag needs two launches to show: one fetches it, the next applies it. The first launch
   after install uses the bundled values.
 - The debug Feature Toggle is saved at once and applied at the next launch.
-- Every reader of a flag gets the same value for a whole run.
+- A flag's configured value is read once per run, so every reader sees the same one. A flag set per
+  Customer or guest still follows sign-in and sign-out during the run.

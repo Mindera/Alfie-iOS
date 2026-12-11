@@ -17,9 +17,8 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     private let providers: [ConfigurationProviderProtocol]
     private let appVersion: Version
     private let isStoreApp: Bool
-    // Updatable dependencies
-    private var authenticationService: AuthenticationServiceProtocol?
-    private var currentCountry: String
+    private let authenticationService: AuthenticationServiceProtocol?
+    private let currentCountry: String
 
     private let featureAvailabilitySubject: CurrentValueSubject<[ConfigurationKey: Bool], Never> = .init([:])
     public private(set) var featureAvailabilityPublisher: AnyPublisher<[ConfigurationKey: Bool], Never>
@@ -27,6 +26,8 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
     public private(set) var providerBecameAvailablePublisher: AnyPublisher<Void, Never>
     private var subscriptions = Set<AnyCancellable>()
     private var signedInSubscription: AnyCancellable?
+    private var configuredValues = [ConfigurationKey: ConfigurationValue?]()
+    private let configuredValuesLock = NSLock()
 
     public init(
         providers: [ConfigurationProviderProtocol],
@@ -43,59 +44,26 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
         self.featureAvailabilityPublisher = featureAvailabilitySubject.eraseToAnyPublisher()
         self.providerBecameAvailablePublisher = providerBecameAvailableSubject.eraseToAnyPublisher()
 
-        updateFeatureAvailability()
+        resolveFeatureAvailability()
 
         Publishers.MergeMany(self.providers.map { $0.isReadyPublisher })
-            .sink { [weak self] isReady in
-                guard let self else { return }
-
-                updateFeatureAvailability()
-
-                if isReady {
-                    providerBecameAvailableSubject.send()
-                }
+            .filter { $0 }
+            .sink { [weak self] _ in
+                self?.providerBecameAvailableSubject.send()
             }
             .store(in: &subscriptions)
 
-        Publishers.MergeMany(self.providers.map { $0.configurationUpdatedPublisher })
-            .sink { [weak self] in
-                self?.updateFeatureAvailability()
-            }
-            .store(in: &subscriptions)
-
-        observeSignedInState()
-    }
-
-    func updateDependencies(authenticationService: AuthenticationServiceProtocol?, country: String) {
-        self.authenticationService = authenticationService
-        self.currentCountry = country
-
-        updateFeatureAvailability()
-        observeSignedInState()
-    }
-
-    private func observeSignedInState() {
         signedInSubscription = authenticationService?.isUserSignedInPublisher
             .dropFirst()
             .sink { [weak self] _ in
-                self?.updateFeatureAvailability()
+                self?.resolveFeatureAvailability()
             }
     }
 
     // MARK: - ConfigurationServiceProtocol
 
     public func isFeatureEnabled(_ key: ConfigurationKey) -> Bool {
-        // Custom keys must always be read in real time, others are fetched from the publisher
-        if case .custom = key {
-            return checkFeatureAvailability(key: key)
-        }
-
-        // If for some reason we don't have the feature in the current value subject, read it in real time
-        guard let value = featureAvailabilitySubject.value[key] else {
-            return checkFeatureAvailability(key: key)
-        }
-
-        return value
+        featureAvailabilitySubject.value[key] ?? checkFeatureAvailability(key: key)
     }
 
     // MARK: - App Update
@@ -126,7 +94,7 @@ public final class ConfigurationService: ConfigurationServiceProtocol {
 // MARK: - Private Helper Methods
 
 extension ConfigurationService {
-    private func updateFeatureAvailability() {
+    private func resolveFeatureAvailability() {
         var values = [ConfigurationKey: Bool]()
 
         ConfigurationKey.allCases.forEach { key in
@@ -137,7 +105,7 @@ extension ConfigurationService {
     }
 
     private func checkFeatureAvailability(key: ConfigurationKey) -> Bool {
-        guard let rawValue = providerValue(for: key), let configValue = ConfigurationValue(rawValue: rawValue) else {
+        guard let configValue = configuredValue(for: key) else {
             return key.defaultAvailabilityValue
         }
 
@@ -150,6 +118,18 @@ extension ConfigurationService {
         } else {
             assertionFailure("Unexpected empty config value")
             return key.defaultAvailabilityValue
+        }
+    }
+
+    private func configuredValue(for key: ConfigurationKey) -> ConfigurationValue? {
+        configuredValuesLock.withLock {
+            if let configuredValue = configuredValues[key] {
+                return configuredValue
+            }
+
+            let configuredValue = providerValue(for: key).flatMap { ConfigurationValue(rawValue: $0) }
+            configuredValues.updateValue(configuredValue, forKey: key)
+            return configuredValue
         }
     }
 

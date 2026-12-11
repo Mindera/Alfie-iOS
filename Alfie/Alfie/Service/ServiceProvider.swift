@@ -31,12 +31,13 @@ final class ServiceProvider: ServiceProviderProtocol {
     let sessionService: SessionServiceProtocol
     let authenticationService: AuthenticationServiceProtocol
 
-    init(isUITest: Bool) {
+    init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
+        PlatformDataReset(userDefaults: userDefaults).runIfScheduled()
         self.apiEndpointService = ApiEndpointService(
-            appDelegate: AppDelegate.instance,
             userDefaults: userDefaults,
-            usesStoredEndpoint: !isUITest
+            usesStoredEndpoint: !isUITest,
+            closeApp: closeApp
         )
         self.bffApiKeyService = isUITest
             ? FixedBFFApiKeyService(apiKey: ProcessInfo.uiTestBFFApiKey)
@@ -124,10 +125,5 @@ final class ServiceProvider: ServiceProviderProtocol {
                 storageKey: StorageKey.wishlistItems.rawValue
             )
         )
-    }
-
-    public func resetServices() {
-        // Break cyclic dependency: DeepLinkService -> DeepLinkHandler -> ThemedTabCoordinator -> ThemedViewFactory -> ServiceProvider -> DeepLinkService
-        deepLinkService.update(handlers: [])
     }
 }
