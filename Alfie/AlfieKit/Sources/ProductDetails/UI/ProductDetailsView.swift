@@ -45,6 +45,9 @@ public struct ProductDetailsView<ViewModel: ProductDetailsViewModelProtocol>: Vi
         .onAppear {
             viewModel.viewDidAppear()
         }
+        .onDisappear {
+            viewModel.viewDidDisappear()
+        }
         .onChange(of: viewModel.productImageUrls) {
             currentMediaIndex = 0
         }

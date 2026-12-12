@@ -59,6 +59,11 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
         onViewDidAppearCalled?()
     }
 
+    public var onViewDidDisappearCalled: (() -> Void)?
+    public func viewDidDisappear() {
+        onViewDidDisappearCalled?()
+    }
+
     public var onDidTapRetryCalled: (() -> Void)?
     public func didTapRetry() {
         onDidTapRetryCalled?()
