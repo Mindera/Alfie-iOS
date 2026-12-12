@@ -63,4 +63,20 @@ public extension BFFClientService {
             throw error
         }
     }
+
+    func customerLogout(token: String) async throws {
+        log.info("customerLogout →")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.CustomerLogoutMutation(),
+                context: AuthorizationOverride(credential: token)
+            )
+
+            log.info("customerLogout ← \(response.customerLogout)")
+        } catch {
+            log.error("customerLogout failed: \((error as? BFFRequestError)?.type ?? .generic)")
+            throw error
+        }
+    }
 }

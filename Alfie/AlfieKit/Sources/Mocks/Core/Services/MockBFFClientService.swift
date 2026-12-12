@@ -137,4 +137,9 @@ public class MockBFFClientService: BFFClientServiceProtocol {
         }
         return customer
     }
+
+    public var onCustomerLogoutCalled: ((String) async throws -> Void)?
+    public func customerLogout(token: String) async throws {
+        try await onCustomerLogoutCalled?(token)
+    }
 }

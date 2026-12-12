@@ -11,6 +11,6 @@ public protocol AccountViewModelProtocol: ObservableObject {
     func didTapWishlist()
     func didTapSignIn()
     @MainActor
-    func didTapSignOut()
+    func didTapSignOut() async
     func didTapSettings()
 }
