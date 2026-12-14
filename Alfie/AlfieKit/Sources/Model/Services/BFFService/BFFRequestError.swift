@@ -75,7 +75,7 @@ public struct BFFRequestError: Error {
     public var isUnauthenticated: Bool {
         guard let graphqlErrorCode else { return false }
         return graphqlErrorStatus == GraphQLErrorStatus.unauthorized
-            && GraphQLErrorCode.unauthenticated.contains(graphqlErrorCode)
+            && GraphQLErrorCode.unauthenticatedCodes.contains(graphqlErrorCode)
     }
 
     /// Re-labels a cart the platform no longer knows — which the BFF reports as `extensions.status`
@@ -113,7 +113,7 @@ public struct BFFRequestError: Error {
 
 private enum GraphQLErrorCode {
     static let invalidCredentials = "ERR_INVALID_CREDENTIALS"
-    static let unauthenticated: Set<String> = ["UNAUTHENTICATED", "ERR_UNAUTHENTICATED", "ERR_SESSION_EXPIRED"]
+    static let unauthenticatedCodes: Set<String> = ["UNAUTHENTICATED", "ERR_UNAUTHENTICATED", "ERR_SESSION_EXPIRED"]
 }
 
 /// Values the BFF sends in a GraphQL error's `extensions.status`. Named because the number alone

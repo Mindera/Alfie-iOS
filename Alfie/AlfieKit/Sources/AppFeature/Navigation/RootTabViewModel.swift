@@ -33,7 +33,7 @@ WishlistFlowVM.Route == WishlistRoute {
     @Published public private(set) var bagBadgeValue: Int?
     @Published public private(set) var isTabBarHidden = false
     @Published public var isReadyForNavigation = false
-    @Published public var hasSignInExpired = false
+    @Published public var isSignInExpiryMessageShown = false
     @Published public var signInCover: AnyView?
     private let makeSignInView: (@escaping PresentCover) -> AnyView
     private var subscriptions = Set<AnyCancellable>()
@@ -116,7 +116,7 @@ WishlistFlowVM.Route == WishlistRoute {
     }
 
     public func didTapSignInAfterExpiry() {
-        hasSignInExpired = false
+        isSignInExpiryMessageShown = false
         signInCover = makeSignInView { [weak self] view in
             self?.signInCover = view
         }
@@ -154,12 +154,12 @@ WishlistFlowVM.Route == WishlistRoute {
             .store(in: &subscriptions)
 
         serviceProvider.sessionService.signInExpiryPublisher
-            .sink { [weak self] in self?.hasSignInExpired = true }
+            .sink { [weak self] in self?.isSignInExpiryMessageShown = true }
             .store(in: &subscriptions)
 
         serviceProvider.sessionService.isSignedInPublisher
             .filter { $0 }
-            .sink { [weak self] _ in self?.hasSignInExpired = false }
+            .sink { [weak self] _ in self?.isSignInExpiryMessageShown = false }
             .store(in: &subscriptions)
 
         $isReadyForNavigation

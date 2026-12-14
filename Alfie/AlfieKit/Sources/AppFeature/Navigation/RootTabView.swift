@@ -95,7 +95,7 @@ public struct RootTabView<ViewModel: RootTabViewModelProtocol>: View {
     private var signInExpirySnackbar: Binding<SnackbarViewConfiguration?> {
         Binding(
             get: {
-                viewModel.hasSignInExpired
+                viewModel.isSignInExpiryMessageShown
                     ? .init(
                         text: L10n.SignIn.Expired.message,
                         showCloseButton: true,
@@ -106,7 +106,7 @@ public struct RootTabView<ViewModel: RootTabViewModelProtocol>: View {
                     )
                     : nil
             },
-            set: { if $0 == nil { viewModel.hasSignInExpired = false } }
+            set: { if $0 == nil { viewModel.isSignInExpiryMessageShown = false } }
         )
     }
 }

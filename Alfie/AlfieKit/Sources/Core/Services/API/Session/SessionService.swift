@@ -49,6 +49,7 @@ public final class SessionService: SessionServiceProtocol {
     private func setupBindings(notificationCenter: NotificationCenter) {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
+                self?.expireSignInPastItsDate()
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -94,6 +95,13 @@ public final class SessionService: SessionServiceProtocol {
             return
         }
         stateSubject.send(stored)
+    }
+
+    private func expireSignInPastItsDate() {
+        guard state.isSignedIn, let stored = store.session, stored.expiresAt <= now() else {
+            return
+        }
+        MainActor.assumeIsolated { expireSignIn(of: stored.token) }
     }
 
     /// Only the stored token's expiry ends the sign-in: a token already signed out, or not yet

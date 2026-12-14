@@ -44,6 +44,16 @@ final class SignOutDiscardsCartTests: XCTestCase {
         XCTAssertEqual(discardCount, 1)
     }
 
+    func test_sign_in_expiry_discards_the_cart() async {
+        makeSUT()
+        sessionService.send(state: .signedIn(displayName: "Casey"))
+
+        sessionService.expireSignIn()
+        await spawnedWork.run()
+
+        XCTAssertEqual(discardCount, 1)
+    }
+
     /// The Wishlist is kept on the device and needs no sign-in, so it is not the Customer's data
     /// and Sign out must not lose it (Mindera/Alfie-iOS#308).
     @MainActor

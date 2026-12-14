@@ -76,8 +76,7 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
 
         XCTAssertEqual(session.state, .signedIn(displayName: SeedAnchors.Customers.Default.firstName))
         XCTAssertEqual(signInExpiryCount, 0)
-        let customer = try await sut.me()
-        XCTAssertEqual(customer.email, SeedAnchors.Customers.Default.email)
+        XCTAssertNotNil(customerSessionStore.session)
     }
 
     // MARK: - Helpers

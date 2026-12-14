@@ -18,7 +18,6 @@ class CustomerSessionIntegrationTestCase: IntegrationTestCase {
         launchSession()
     }
 
-    /// A launch over whatever the token store holds, as the app starts.
     func launchSession() {
         signInExpiryCount = 0
         session = SessionService(

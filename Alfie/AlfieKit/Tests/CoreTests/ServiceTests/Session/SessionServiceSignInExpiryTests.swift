@@ -3,6 +3,7 @@ import Combine
 import Foundation
 import Mocks
 import Model
+import UIKit
 import XCTest
 
 final class SessionServiceSignInExpiryTests: XCTestCase {
@@ -16,6 +17,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     private var now: Date!
     private var expiryCount: Int!
     private var subscription: AnyCancellable?
+    private let notificationCenter = NotificationCenter()
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -49,7 +51,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
 
             let error = await barcodeLookupError()
 
-            XCTAssertEqual(error?.graphqlErrorCode, code)
+            XCTAssertEqual(error?.graphqlErrorCode, code, code)
             XCTAssertEqual(sut.state, .signedOut, code)
             XCTAssertNil(store.session, code)
             XCTAssertEqual(expiryCount, 1, code)
@@ -146,6 +148,24 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
     }
 
+    @MainActor
+    func test_the_app_becoming_active_after_the_expiry_date_signs_out_and_announces_the_expiry() {
+        now = Self.expiresAt
+
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(store.session)
+        XCTAssertEqual(expiryCount, 1)
+    }
+
+    @MainActor
+    func test_the_app_becoming_active_before_the_expiry_date_keeps_the_shopper_signed_in() {
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        assertStillSignedIn()
+    }
+
     func test_a_sign_in_already_past_its_expiry_date_at_launch_announces_no_expiry() async throws {
         now = Self.expiresAt
         try makeSUT()
@@ -167,7 +187,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
             store: store,
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
-            notificationCenter: .init()
+            notificationCenter: notificationCenter
         )
         expiryCount = 0
         subscription = sut.signInExpiryPublisher.sink { [unowned self] in self.expiryCount += 1 }

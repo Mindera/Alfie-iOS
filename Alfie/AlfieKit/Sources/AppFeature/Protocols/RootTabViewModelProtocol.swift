@@ -20,7 +20,7 @@ public protocol RootTabViewModelProtocol: ObservableObject {
     var overlay: TabOverlay? { get }
     /// Total quantity in the cart, for the bag tab's badge. `nil` when there is no badge to show.
     var bagBadgeValue: Int? { get }
-    var hasSignInExpired: Bool { get set }
+    var isSignInExpiryMessageShown: Bool { get set }
     var signInCover: AnyView? { get set }
 
     var bagFlowViewModel: BagFlowViewModel { get }
