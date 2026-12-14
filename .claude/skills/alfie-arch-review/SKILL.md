@@ -18,7 +18,7 @@ This command is _informed_ by the project's domain model and built on a shared d
 ## Arguments
 
 - `--unattended` — no human is present. Confirm nothing: every step that would ask takes the first option it offers, and reports where it landed.
-  Every way the run ends — a stop in step 3, "file nothing" in step 4, the filing in step 5, any other exit — first writes `.arch-review/result.json`: `{"outcome":"filed"|"commented"|"nothing","issue":<number or URL, or null>,"reason":"<one sentence>"}`. `filed`: a new issue exists. `commented`: the run ended on a comment. `nothing`: neither. Attended runs write no result file.
+  Every way the run ends — a stop in step 3, "file nothing" in step 4, the filing in step 5, any other exit — first writes `.arch-review/result.json`: `{"outcome":"filed"|"commented"|"nothing","issue":<number or URL, or null>,"reason":"<one sentence>"}`. `filed`: a new issue exists. `commented`: the run ended on a comment. `nothing`: neither. A tracker write that fails or is denied is not an outcome: write no result file, so the run fails. Attended runs write no result file.
 - `--jira` — file to Jira instead of the tracker the repo nominates.
 
 ## Process

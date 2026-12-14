@@ -53,7 +53,7 @@ jobs:
               number title state stateReason body createdAt updatedAt closedAt
               author { login __typename }
               labels(first: 50) { nodes { name } }
-              comments(first: 100) { nodes { body createdAt author { login __typename } } }
+              comments(last: 100) { nodes { body createdAt author { login __typename } } }
             }
         run: |
           mkdir -p "$(dirname "$PRIOR_REVIEWS_FILE")"
@@ -67,16 +67,16 @@ jobs:
               | def login: if .author.__typename == "Bot" then .author.login + "[bot]" else .author.login end;
                 def trusted: login as $login | $trusted | index($login) != null;
               .data
+              | (.open.nodes, .closed.nodes) |= map(select((.title | startswith($prefix)) and trusted))
               | .open.nodes + (.closed.nodes | sort_by(.closedAt) | reverse | .[:50])
               | map(
-                  select((.title | startswith($prefix)) and trusted)
-                  | {
-                      number, title, state, stateReason, body,
-                      labels: [.labels.nodes[].name],
-                      createdAt, updatedAt, closedAt,
-                      author: login,
-                      comments: [.comments.nodes[] | select(trusted) | {author: login, body, createdAt}]
-                    }
+                  {
+                    number, title, state, stateReason, body,
+                    labels: [.labels.nodes[].name],
+                    createdAt, updatedAt, closedAt,
+                    author: login,
+                    comments: [.comments.nodes[] | select(trusted) | {author: login, body, createdAt}]
+                  }
                 )' > "$PRIOR_REVIEWS_FILE"
           echo "Kept $(jq length "$PRIOR_REVIEWS_FILE") prior reviews from trusted authors: $(jq -c 'map(.number)' "$PRIOR_REVIEWS_FILE")"
 
@@ -107,7 +107,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           PROMPT: /alfie-arch-review --unattended
-          ALLOWED_TOOLS: "Read,Grep,Glob,Agent,Skill,Write,TodoWrite,Bash(git log *),Bash(git diff *),Bash(git show *),Bash(git status *),Bash(date *),Bash(gh issue create *),Bash(gh issue comment *)"
+          ALLOWED_TOOLS: "Read,Grep,Glob,Agent,Skill,Write,TodoWrite,Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git status:*),Bash(date:*),Bash(gh issue create:*),Bash(gh issue comment:*)"
         run: claude -p --model opus --allowedTools "$ALLOWED_TOOLS" <<< "$PROMPT"
 
       - name: Check the review result
