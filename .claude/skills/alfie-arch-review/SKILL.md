@@ -57,27 +57,22 @@ The tracker is the only memory between runs. Check it before researching: a matc
 
 Follow `docs/agents/issue-tracker.md`, unless `--jira` overrides it.
 
-Read the earlier reviews, the open and recently closed `[Architecture Review]` issues. When `.arch-review/prior-reviews/index.json` is present it lists them with their fingerprints, and `.arch-review/prior-reviews/<number>.json` holds one review in full, with its comments: open that file only for a review the winner matches or supersedes. Otherwise read the tracker with `gh`. An issue closed as completed was **fixed**; one closed as not planned was **rejected**.
+Read the earlier reviews, the open and recently closed `[Architecture Review]` issues. When `.arch-review/prior-reviews/index.json` is present it lists them with their fingerprints, and `.arch-review/prior-reviews/<number>.json` holds one review in full, with its comments: open that file only for a review the winner matches. Otherwise read the tracker with `gh`. An issue closed as completed was **fixed**; one closed as not planned was **rejected**.
 
 Compute the winner's **fingerprint**: `<slug>@<path to the seam, from the repo root>`, e.g. `error-seam@Alfie/AlfieKit/Sources/Core/Services/API/Product`. Reuse the slug of an earlier review that names the same shape on that path. Week N counts from the first issue carrying that fingerprint, so a fresh filing is week 1.
 
 A **match** is the same seam path, or the same shape under another slug or a neighbouring path. In doubt, it is a match: a comment costs less than a duplicate issue.
 
-First gate, the fingerprint. Take the first branch that matches:
+Take the first branch that matches:
 
 - **An open issue** → comment `Still present at HEAD <sha> — week N`, name what decayed since with counts (new call sites on the bad shape), and stop. From week 3, say plainly that it is structural.
 - **A rejected issue** → the team decided. Stop, and report the issue and the reason it gave.
-- **A fixed issue** → a regression. Carry it to the second gate with the commit that closed it (`git log --grep '#<n>'`) and what reintroduced the shape.
-- **No match** → second gate.
-
-Second gate, the field. For each other open issue:
-
-- **The winner is a live defect or a regression** → it preempts. Comment on the open issue that it is superseded and still open, then continue.
-- **Otherwise** → comment and stop.
+- **A fixed issue** → a regression. Continue, carrying the commit that closed it (`git log --grep '#<n>'`) and what reintroduced the shape.
+- **No match** → continue.
 
 Before posting a comment, show the issue it lands on and the exact text, then offer: post, edit, or skip.
 
-**Done when**: the run has stopped, or no open issue stands in the winner's way.
+**Done when**: the run has stopped, or the winner is confirmed new or a regression.
 
 ### 4. Research the winner
 
