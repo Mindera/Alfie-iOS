@@ -70,9 +70,9 @@ public final class AccountViewModel: AccountViewModelProtocol {
     }
 
     @MainActor
-    public func didTapSignOut() {
+    public func didTapSignOut() async {
         do {
-            try sessionService.signOut()
+            try await sessionService.signOut()
         } catch {
             hasSignOutFailed = true
         }

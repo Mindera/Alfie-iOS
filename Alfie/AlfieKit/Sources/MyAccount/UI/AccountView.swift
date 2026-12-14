@@ -78,7 +78,7 @@ public struct AccountView<ViewModel: AccountViewModelProtocol>: View {
             viewModel.didTapSignIn()
 
         case .signOut:
-            viewModel.didTapSignOut()
+            Task { await viewModel.didTapSignOut() }
 
         case .settings:
             viewModel.didTapSettings()

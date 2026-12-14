@@ -13,3 +13,7 @@ query MeQuery {
         ...CustomerFragment
     }
 }
+
+mutation CustomerLogoutMutation {
+    customerLogout
+}

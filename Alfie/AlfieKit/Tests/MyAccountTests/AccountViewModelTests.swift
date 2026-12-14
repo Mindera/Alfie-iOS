@@ -87,10 +87,10 @@ final class AccountViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func test_did_tap_sign_out_signs_the_shopper_out() {
+    func test_did_tap_sign_out_signs_the_shopper_out() async {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
 
-        sut.didTapSignOut()
+        await sut.didTapSignOut()
 
         XCTAssertEqual(mockSessionService.state, .signedOut)
         XCTAssertEqual(sut.sessionSection, .signIn)
@@ -98,11 +98,11 @@ final class AccountViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func test_a_failed_sign_out_keeps_the_shopper_signed_in_and_says_so() {
+    func test_a_failed_sign_out_keeps_the_shopper_signed_in_and_says_so() async {
         mockSessionService.send(state: .signedIn(displayName: "Casey"))
         mockSessionService.onSignOutCalled = { throw BFFRequestError(type: .generic) }
 
-        sut.didTapSignOut()
+        await sut.didTapSignOut()
 
         XCTAssertTrue(sut.hasSignOutFailed)
         XCTAssertEqual(sut.sessionSection, .signOut)

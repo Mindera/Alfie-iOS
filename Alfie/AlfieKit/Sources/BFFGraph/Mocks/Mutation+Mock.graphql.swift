@@ -13,6 +13,7 @@ class Mutation: MockObject {
     @Field<Cart>("addToCart") public var addToCart
     @Field<Cart>("createCart") public var createCart
     @Field<CustomerSessionToken>("customerLoginWithPassword") public var customerLoginWithPassword
+    @Field<Bool>("customerLogout") public var customerLogout
     @Field<Cart>("removeFromCart") public var removeFromCart
     @Field<Cart>("updateCart") public var updateCart
   }
@@ -23,6 +24,7 @@ extension Mock where O == Mutation {
     addToCart: Mock<Cart>? = nil,
     createCart: Mock<Cart>? = nil,
     customerLoginWithPassword: Mock<CustomerSessionToken>? = nil,
+    customerLogout: Bool? = nil,
     removeFromCart: Mock<Cart>? = nil,
     updateCart: Mock<Cart>? = nil
   ) {
@@ -30,6 +32,7 @@ extension Mock where O == Mutation {
     _setEntity(addToCart, for: \.addToCart)
     _setEntity(createCart, for: \.createCart)
     _setEntity(customerLoginWithPassword, for: \.customerLoginWithPassword)
+    _setScalar(customerLogout, for: \.customerLogout)
     _setEntity(removeFromCart, for: \.removeFromCart)
     _setEntity(updateCart, for: \.updateCart)
   }

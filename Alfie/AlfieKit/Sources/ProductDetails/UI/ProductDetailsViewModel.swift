@@ -166,6 +166,10 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
         }
     }
 
+    public func viewDidDisappear() {
+        bag.flush()
+    }
+
     public func didTapRetry() {
         guard !state.isLoading else { return }
 
@@ -324,6 +328,7 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
         // variants — a refetch carrying fresh stock — still reaches the swatches.
         guard selection != self.selection else { return }
 
+        bag.flush()
         self.selection = selection
         variantSelection = VariantSelectionState(selection)
         displayVariant = selection.displayVariant
