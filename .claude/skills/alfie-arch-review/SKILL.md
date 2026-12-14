@@ -59,9 +59,11 @@ The tracker is the only memory between runs. Check it before researching: a matc
 
 Follow `docs/agents/issue-tracker.md`, unless `--jira` overrides it.
 
-Compute the winner's **fingerprint**: `<slug>@<path to the seam>`, e.g. `error-seam@Sources/Core/Services/API/Product`. Week N counts from the first issue carrying that fingerprint, so a fresh filing is week 1.
+Read the earlier reviews, the open and recently closed `[Architecture Review]` issues. When `.arch-review/prior-reviews/index.json` is present it lists them with their fingerprints, and `.arch-review/prior-reviews/<number>.json` holds one review in full, with its comments: open that file only for a review the winner matches or supersedes. Otherwise read the tracker with `gh`. An issue closed as completed was **fixed**; one closed as not planned was **rejected**.
 
-Read the open and recently closed `[Architecture Review]` issues: from `.arch-review/prior-reviews.json` when it is present, otherwise from the tracker with `gh`. An issue closed as completed was **fixed**; one closed as not planned was **rejected**.
+Compute the winner's **fingerprint**: `<slug>@<path to the seam, from the repo root>`, e.g. `error-seam@Alfie/AlfieKit/Sources/Core/Services/API/Product`. Reuse the slug of an earlier review that names the same shape on that path. Week N counts from the first issue carrying that fingerprint, so a fresh filing is week 1.
+
+A **match** is the same seam path, or the same shape under another slug or a neighbouring path. In doubt, it is a match: a comment costs less than a duplicate issue.
 
 First gate, the fingerprint. Take the first branch that matches:
 
@@ -114,7 +116,7 @@ Apply the triage labels per `docs/agents/triage-labels.md`: open design decision
 
 Under `--unattended`, the last act of every run, wherever it stops, is to write `.arch-review/result.json`:
 
-    {"outcome": "filed" | "commented" | "nothing", "issue": <number, URL or null>, "reason": "<one sentence>"}
+    {"outcome": "filed" | "commented" | "nothing", "issue": <number, URL or null>, "fingerprint": "<the winner's, or null>", "reason": "<one sentence>"}
 
 - `filed`: a new issue exists.
 - `commented`: the run ended on a comment.

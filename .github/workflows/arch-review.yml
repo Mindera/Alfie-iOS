@@ -22,7 +22,8 @@ env:
   TRUSTED_AUTHORS: "github-actions[bot] khoinguyen-mindera amccall-mindera"
   PLUGIN: mattpocock-skills@mattpocock
   REQUIRED_SKILL: codebase-design
-  PRIOR_REVIEWS_FILE: .arch-review/prior-reviews.json
+  PRIOR_REVIEWS_DIR: .arch-review/prior-reviews
+  CLOSED_REVIEWS_KEPT: 10
   RESULT_FILE: .arch-review/result.json
 
 jobs:
@@ -56,29 +57,37 @@ jobs:
               comments(last: 100) { nodes { body createdAt author { login __typename } } }
             }
         run: |
-          mkdir -p "$(dirname "$PRIOR_REVIEWS_FILE")"
+          mkdir -p "$PRIOR_REVIEWS_DIR"
           scope="repo:$GH_REPO is:issue in:title \"$TITLE_PREFIX\""
           gh api graphql \
             -f open="$scope is:open" \
             -f closed="$scope is:closed sort:updated-desc" \
             -f query="$REVIEWS_QUERY" \
-            | jq --arg prefix "$TITLE_PREFIX" --arg authors "$TRUSTED_AUTHORS" '
+            | jq --arg prefix "$TITLE_PREFIX" --arg authors "$TRUSTED_AUTHORS" --argjson closedKept "$CLOSED_REVIEWS_KEPT" '
               ($authors | split(" ")) as $trusted
               | def login: if .author.__typename == "Bot" then .author.login + "[bot]" else .author.login end;
                 def trusted: login as $login | $trusted | index($login) != null;
+                def fingerprint: (.body // "") | (capture("Fingerprint:\\s*`?(?<value>[^`\\s]+)") | .value) // null;
               .data
               | (.open.nodes, .closed.nodes) |= map(select((.title | startswith($prefix)) and trusted))
-              | .open.nodes + (.closed.nodes | sort_by(.closedAt) | reverse | .[:50])
+              | .open.nodes + (.closed.nodes | sort_by(.closedAt) | reverse | .[:$closedKept])
               | map(
                   {
-                    number, title, state, stateReason, body,
+                    number, title, state, stateReason,
+                    fingerprint: fingerprint,
+                    body,
                     labels: [.labels.nodes[].name],
                     createdAt, updatedAt, closedAt,
                     author: login,
                     comments: [.comments.nodes[] | select(trusted) | {author: login, body, createdAt}]
                   }
-                )' > "$PRIOR_REVIEWS_FILE"
-          echo "Kept $(jq length "$PRIOR_REVIEWS_FILE") prior reviews from trusted authors: $(jq -c 'map(.number)' "$PRIOR_REVIEWS_FILE")"
+                )' > "$RUNNER_TEMP/prior-reviews.json"
+          jq -c '.[]' "$RUNNER_TEMP/prior-reviews.json" | while IFS= read -r review; do
+            jq . <<< "$review" > "$PRIOR_REVIEWS_DIR/$(jq .number <<< "$review").json"
+          done
+          jq 'map({number, title, state, stateReason, closedAt, fingerprint})' "$RUNNER_TEMP/prior-reviews.json" > "$PRIOR_REVIEWS_DIR/index.json"
+          echo "Kept $(jq length "$PRIOR_REVIEWS_DIR/index.json") prior reviews from trusted authors:"
+          jq -r '.[] | "#\(.number) \(.state) \(.fingerprint // "no fingerprint")"' "$PRIOR_REVIEWS_DIR/index.json"
 
       - name: Install Claude Code
         run: |

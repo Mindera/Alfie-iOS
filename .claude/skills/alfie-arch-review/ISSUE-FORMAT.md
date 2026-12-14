@@ -114,7 +114,7 @@ What the deepening buys, in counts:
 
 ### Provenance
 
-    Fingerprint: error-seam@Sources/Core/Services/API/Product
+    Fingerprint: error-seam@Alfie/AlfieKit/Sources/Core/Services/API/Product
     HEAD: 5d270fd · 21 Sep 2026 · week 1
 
 Add one line for each that applies:
