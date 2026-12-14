@@ -2,23 +2,23 @@
 
 The body of an `[Architecture Review]` issue.
 
-GitHub renders Mermaid inside issue bodies and sanitises inline SVG, so Mermaid and tables carry every diagram. Jira renders no Mermaid: under `--jira` the diagrams degrade to code fences and the prose carries more.
+The diagrams do the explaining, in Mermaid and tables, which GitHub renders. Prose is sparse. Where a diagram needs a paragraph to be understood, redraw the diagram. Jira renders no Mermaid: under `--jira` the diagrams become code fences and the prose carries more.
 
-The diagrams do the explaining. Prose is sparse and uses the `codebase-design` glossary without ceremony. Where a diagram needs a paragraph to be understood, redraw the diagram.
+Two vocabularies, both exact: `GLOSSARY.md` names the domain, `codebase-design` names the architecture. Where `GLOSSARY.md` defines "Cart", write "the Cart module", not "the BasketHandler" or "the Cart service". Write module where unit, layer or wrapper comes to mind, and interface where signature does.
 
 ## Sections
 
 ### Header
 
-One sentence: what is shallow, or what is broken. No preamble, no throat-clearing.
+One sentence: what is shallow, or what is broken.
 
-Then a badge line — strength and what it fixes:
+Then a badge line, strength and what it fixes:
 
     **Strong** · fixes a live defect on the purchase path
 
-Then one sentence on why this candidate and not the runner-up, naming the runner-up. The next run reads it to see what keeps losing.
+Then the one-sentence why from step 2, naming the runner-up.
 
-Where the work contradicts an ADR outright, raise it only when the friction is real enough to warrant reopening the ADR, and mark it here with a callout: _"contradicts ADR-0007, but worth reopening because…"_.
+Where the work contradicts an ADR, raise it only when the friction warrants reopening the ADR, and mark it with a callout: _"contradicts ADR-0007, but worth reopening because…"_.
 
 ### Evidence
 
@@ -32,9 +32,9 @@ A table, every row opened first-hand.
 
 ### Before / after
 
-Two Mermaid blocks, before then after. Style the leaking edge red and the deep module dark, so the eye finds the problem before the reader finds the prose.
+Two Mermaid blocks, before then after. Style the leaking edge red and the deep module dark, so the eye finds the problem first.
 
-The after diagram shows the shape, not the signature: the issue reports evidence and leaves the interface to whoever picks the work up.
+The after diagram shows the shape and leaves the interface to whoever picks the work up.
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ flowchart LR
 
 ### The leak
 
-Where information dies. A `sequenceDiagram` reads well when the point is "classified here, destroyed one hop later":
+Where information dies. A `sequenceDiagram` suits "classified here, destroyed one hop later":
 
 ```mermaid
 sequenceDiagram
@@ -57,31 +57,23 @@ sequenceDiagram
   Note right of ViewModel: 5 of 6 branches now dead
 ```
 
-State the verdict plainly under the diagram: the defect is reachable, with the path traced, or it is unreachable and the issue is about the dead shape instead.
+Under the diagram, the verdict: the defect is reachable, with the path traced, or it is unreachable and the issue is about the dead shape.
 
 ### Benefits
 
-What the deepening buys, in glossary terms: **locality** — where bugs concentrate once the change lands; **leverage** — one interface against the call sites it governs; and the tests — which become writable that aren't today, and which break when the seam moves.
+What the deepening buys, in counts:
 
-Name the gain in the glossary: *"locality: bugs concentrate in one module"*, *"leverage: one interface, 6 call sites"*. Counts, not adjectives.
+- **locality**: where bugs concentrate once the change lands, e.g. _"bugs concentrate in one module"_
+- **leverage**: one interface against the call sites it governs, e.g. _"one interface, 6 call sites"_
+- **tests**: which become writable, and which break when the seam moves
 
 ### Provenance
 
     Fingerprint: error-seam@Sources/Core/Services/API/Product
     HEAD: 5d270fd · 21 Sep 2026 · week 1
 
-Where an earlier pick was disproved, add one line: `originally picked <X>; research disproved it because <Y>`.
+Add one line for each that applies:
 
-Where the fingerprint matched a closed issue, add one line naming it and the commit that closed it, so the regression is on the record.
-
-Where the shape drifted rather than being chosen, add one line naming the commit that introduced it.
-
-## Tone
-
-Plain English, concise, glossary terms exact.
-
-Two vocabularies: `GLOSSARY.md` names the domain, `codebase-design` names the architecture. If `GLOSSARY.md` defines "Order," write "the Order intake module," not "the FooBarHandler," and not "the Order service."
-
-**Use**: module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
-
-**Never substitute**, on top of the drift the vocabulary skill already names: unit, layer, wrapper (for module) · signature (for interface).
+- An earlier pick was disproved: `originally picked <X>; research disproved it because <Y>`.
+- The fingerprint matched a fixed issue: the issue and the commit that closed it.
+- The shape drifted: the commit that introduced it.
