@@ -2,7 +2,9 @@
 
 The body of an `[Architecture Review]` issue.
 
-The diagrams do the explaining, in Mermaid and tables, which GitHub renders. Prose is sparse. Where a diagram needs a paragraph to be understood, redraw the diagram. Jira renders no Mermaid: under `--jira` the diagrams become code fences and the prose carries more.
+The visuals do the explaining. Prose is sparse. For each point pick the smallest view that makes it clear, place it next to the short text it supports, and keep only the calls, files, states and seams the point needs. Where a visual needs a paragraph to be understood, redraw it.
+
+GitHub renders Mermaid and colours `diff` fences. Jira renders no Mermaid: under `--jira` a Mermaid block becomes a call tree or pseudocode.
 
 Two vocabularies, both exact: `GLOSSARY.md` names the domain, `codebase-design` names the architecture. Where `GLOSSARY.md` defines "Cart", write "the Cart module", not "the BasketHandler" or "the Cart service". Write module where unit, layer or wrapper comes to mind, and interface where signature does.
 
@@ -32,22 +34,56 @@ A table, every row opened first-hand.
 
 ### Before / after
 
-Two Mermaid blocks, before then after. Style the leaking edge red and the deep module dark, so the eye finds the problem first.
+One `diff` block: the surrounding shape stays, the red lines are the leak, the green lines the deepening. A `#` comment names what each changed line does. Show the shape and leave the interface to whoever picks the work up.
 
-The after diagram shows the shape and leaves the interface to whoever picks the work up.
+Match the diff shape to the deepening. A call tree, when the path changes:
 
-```mermaid
-flowchart LR
-  A[RetryInterceptor] -->|".rateLimited / .serverError"| B[ProductService]
-  B -->|".generic"| C[ProductListingViewModel]
-  C --> D[6 branches, unreachable]
-  classDef leak stroke:#dc2626,stroke-width:2px
-  class B,D leak
+```diff
+ loadProducts
+   ProductService.fetch
+     RetryInterceptor               # classifies .rateLimited / .serverError
+-    catch → .generic               # the classification dies here
++    rethrow the classified error
+   ProductListingViewModel
+-    6 branches, 5 unreachable
++    one branch per error that arrives
+```
+
+A file tree, when modules merge, move or go:
+
+```diff
+ Sources/Core/Services/API/Product/
+ ├── ProductService.swift           # owns the error mapping
+-├── ProductErrorMapper.swift       # pass-through, 1 caller
+ └── RetryInterceptor.swift
+```
+
+Pseudocode, when state or control flow changes:
+
+```diff
+ on(fetch fails)
+-  show the generic error
++  if rate limited
++    retry after the delay
++  show the error that arrived
 ```
 
 ### The leak
 
-Where information dies. A `sequenceDiagram` suits "classified here, destroyed one hop later":
+Where information dies, traced on the real path. Pick the view that fits.
+
+A call tree, for one path through the code:
+
+```text
+loadProducts
+  ProductService.fetch                    ProductService.swift:54
+    RetryInterceptor → .rateLimited       RetryInterceptor.swift:88
+    catch → .generic                      # classification lost
+  ProductListingViewModel.handle(.generic)
+    5 of 6 branches unreachable           ProductListingViewErrorType.swift:22-48
+```
+
+A Mermaid `sequenceDiagram`, when several modules pass the data along:
 
 ```mermaid
 sequenceDiagram
@@ -57,7 +93,16 @@ sequenceDiagram
   Note right of ViewModel: 5 of 6 branches now dead
 ```
 
-Under the diagram, the verdict: the defect is reachable, with the path traced, or it is unreachable and the issue is about the dead shape.
+Pseudocode, when the leak is in the logic of one place:
+
+```text
+on(error)
+  classify it            # .rateLimited, .serverError, …
+  map every case to .generic
+  return .generic        # the caller can no longer tell them apart
+```
+
+Under the visual, the verdict: the defect is reachable, with the path traced, or it is unreachable and the issue is about the dead shape.
 
 ### Benefits
 
