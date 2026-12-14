@@ -6,9 +6,14 @@ disable-model-invocation: true
 
 # Alfie architecture review
 
-One run finds one **deepening opportunity**, a refactor that turns shallow modules into a deep one, proves it first-hand, and files one issue. Breadth is cheap and disposable; depth is spent on a single winner.
+`improve-codebase-architecture` with one difference: where it presents many candidates and a human picks, this run picks **one** and files it as an issue. The intro and step 1 are its text, unchanged; steps 2 to 5 replace its report and grilling loop.
 
-Start by calling the Skill tool with "codebase-design": every finding is written in its vocabulary and judged by its tests. `GLOSSARY.md` names the domain. ADRs in `docs/adr/` are settled decisions.
+Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability.
+
+This command is _informed_ by the project's domain model and built on a shared design vocabulary:
+
+- Call the Skill tool with "codebase-design" for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and don't drift into "component," "service," "API," or "boundary."
+- The domain language in `GLOSSARY.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
 
 ## Arguments
 
@@ -19,27 +24,30 @@ Start by calling the Skill tool with "codebase-design": every finding is written
 
 ### 1. Explore
 
-Scope first. Take the direction the user named. Otherwise walk back through `git log --oneline` for the hot spots, the paths that keep changing: deepening pays off where change keeps landing. Where the history is scattered, widen the net.
+**Scope before you scan: YAGNI.** Deepening a module pays off by making future changes to it easier, so put extra weight on the parts of the codebase that have recently changed. Decide *where* to look before you look:
 
-Read `GLOSSARY.md` and the ADRs covering those paths, then spawn a sub-agent to walk them and note friction:
+- If the user named a direction (a module, a subsystem, a pain point), take it, and skip the inference below.
+- Otherwise, walk back a good stretch of the commit history (`git log --oneline`) to find the codebase's hot spots, the files and areas that keep coming up, and let those paths pull your attention first. If the changes are scattered with no clear hot spot, widen the net.
 
-- one concept spread across many small modules
-- shallow modules, the interface nearly as complex as the implementation
-- pure functions extracted for testability while the bugs hide in how they are called
-- modules leaking across their seams
-- code that is untested, or hard to test through its current interface
+Read the project's domain glossary (`GLOSSARY.md`) and any ADRs in the area you're touching first.
 
-Apply the deletion test to every suspect.
+Then spawn a sub-agent to walk the codebase. Don't follow rigid heuristics; explore organically and note where you experience friction:
 
-The tracker is the only memory between runs: rediscover from scratch.
+- Where does understanding one concept require bouncing between many small modules?
+- Where are modules **shallow**, with an interface nearly as complex as the implementation?
+- Where have pure functions been extracted just for testability, but the real bugs hide in how they're called (no **locality**)?
+- Where do tightly-coupled modules leak across their seams?
+- Which parts of the codebase are untested, or hard to test through their current interface?
+
+Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
 
 **Done when**: every hot spot has yielded a named candidate or an explicit pass, and every candidate called shallow carries its deletion-test verdict.
 
-### 2. Pick
+### 2. Pick one
 
 One winner: the candidate with the strongest evidence, such as a defect you can reproduce, a deletion test that concentrates, or call sites you have counted. A live defect outranks latent friction. Take the one you can prove now over the one that looks biggest: a candidate passed over resurfaces next run.
 
-Give the winner a **strength**: `Strong`, `Worth exploring` or `Speculative`.
+Give the winner a **recommendation strength**: `Strong`, `Worth exploring` or `Speculative`.
 
 Say in one sentence why this candidate and not the runner-up, naming the runner-up. The sentence goes into the issue, where the next run reads it.
 
@@ -47,7 +55,7 @@ Say in one sentence why this candidate and not the runner-up, naming the runner-
 
 ### 3. Check the tracker
 
-Check before researching: a match ends the run cheaply.
+The tracker is the only memory between runs. Check it before researching: a match ends the run cheaply.
 
 Follow `docs/agents/issue-tracker.md`, unless `--jira` overrides it.
 
@@ -73,7 +81,7 @@ Before posting a comment, show the issue it lands on and the exact text, then of
 
 ### 4. Research the winner
 
-The winner alone, exhaustively. This is the step the run exists for.
+The winner alone, exhaustively. No human grills this candidate, so the research does.
 
 Open every file yourself. A sub-agent's count is a lead to check. Every `file:line` reaching the issue is confirmed **first-hand**.
 
