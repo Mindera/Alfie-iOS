@@ -68,7 +68,7 @@ jobs:
               ($authors | split(" ")) as $trusted
               | def login: if .author.__typename == "Bot" then .author.login + "[bot]" else .author.login end;
                 def trusted: login as $login | $trusted | index($login) != null;
-                def fingerprint: (.body // "") | (capture("Fingerprint:\\s*`?(?<value>[^`\\s]+)") | .value) // null;
+                def fingerprint: (.body // "") | (capture("Fingerprint:\\s*`?(?<value>[^`\\n]*[^`\\s])") | .value) // null;
               .data
               | (.open.nodes, .closed.nodes) |= map(select((.title | startswith($prefix)) and trusted))
               | .open.nodes + (.closed.nodes | sort_by(.closedAt) | reverse | .[:$closedKept])

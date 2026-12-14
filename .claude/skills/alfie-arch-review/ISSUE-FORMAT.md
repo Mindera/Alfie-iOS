@@ -6,7 +6,7 @@ The visuals do the explaining. Prose is sparse. For each point pick the smallest
 
 GitHub renders Mermaid and colours `diff` fences. Jira renders no Mermaid: under `--jira` a Mermaid block becomes a call tree or pseudocode.
 
-Two vocabularies, both exact: `GLOSSARY.md` names the domain, `codebase-design` names the architecture. Where `GLOSSARY.md` defines "Cart", write "the Cart module", not "the BasketHandler" or "the Cart service". Write module where unit, layer or wrapper comes to mind, and interface where signature does.
+Domain names come from `GLOSSARY.md`: where it defines "Cart", write "the Cart module", not "the BasketHandler" or "the Cart service".
 
 ## Sections
 
@@ -24,7 +24,7 @@ Where the work contradicts an ADR, raise it only when the friction warrants reop
 
 ### Evidence
 
-A table, every row opened first-hand.
+A table.
 
 | What happens | Where |
 | --- | --- |

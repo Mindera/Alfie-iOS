@@ -6,8 +6,6 @@ disable-model-invocation: true
 
 # Alfie architecture review
 
-`improve-codebase-architecture` with one difference: where it presents many candidates and a human picks, this run picks **one** and files it as an issue. The intro and step 1 are its text, unchanged; steps 2 to 5 replace its report and grilling loop.
-
 Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability.
 
 This command is _informed_ by the project's domain model and built on a shared design vocabulary:
@@ -92,7 +90,7 @@ Establish:
 - The defect, proven reachable or unreachable by tracing the real path.
 - The tests that cross the seam, the ones that would break, and the ones that become writable once it moves.
 - The call-site count the leverage claim rests on.
-- Prior art: `git log -S` on the key symbols, plus closed issues. A shape that drifted names the commit that introduced it. A shape that was chosen takes the deliberate branch below.
+- Prior art: `git log -S` on the key symbols, plus the earlier reviews. A shape that drifted names the commit that introduced it. A shape that was chosen takes the deliberate branch below.
 
 **Research disproves the winner** → take the runner-up: recompute the fingerprint, rerun step 3, then research it. One fallback only. If that falls too, file nothing and report both picks with what disproved each.
 
