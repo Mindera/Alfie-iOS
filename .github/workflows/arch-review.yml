@@ -24,6 +24,7 @@ env:
   REQUIRED_SKILL: codebase-design
   PRIOR_REVIEWS_DIR: .arch-review/prior-reviews
   CLOSED_REVIEWS_KEPT: 10
+  OPEN_REVIEWS_LIMIT: 10
   RESULT_FILE: .arch-review/result.json
 
 jobs:
@@ -88,6 +89,15 @@ jobs:
           jq 'map({number, title, state, stateReason, closedAt, fingerprint})' "$RUNNER_TEMP/prior-reviews.json" > "$PRIOR_REVIEWS_DIR/index.json"
           echo "Kept $(jq length "$PRIOR_REVIEWS_DIR/index.json") prior reviews from trusted authors:"
           jq -r '.[] | "#\(.number) \(.state) \(.fingerprint // "no fingerprint")"' "$PRIOR_REVIEWS_DIR/index.json"
+
+      - name: Fail when too many reviews are open
+        run: |
+          open_reviews=$(jq '[.[] | select(.state == "OPEN")] | length' "$PRIOR_REVIEWS_DIR/index.json")
+          if [ "$open_reviews" -ge "$OPEN_REVIEWS_LIMIT" ]; then
+            echo "::error::$open_reviews $TITLE_PREFIX issues are open, the limit is $OPEN_REVIEWS_LIMIT. Close some before the next review."
+            exit 1
+          fi
+          echo "$open_reviews open reviews, under the limit of $OPEN_REVIEWS_LIMIT"
 
       - name: Install Claude Code
         run: |
