@@ -6,14 +6,14 @@ import Model
 final class NetworkInterceptorProvider: InterceptorProvider {
     private let client: URLSessionClient
     private let reachabilityService: ReachabilityServiceProtocol
-    private let credential: () -> String?
+    private let credential: () -> BFFCredential?
     private let logRequests: Bool
     private let log: Logger
 
     init(
         client: URLSessionClient,
         reachabilityService: ReachabilityServiceProtocol,
-        credential: @escaping () -> String?,
+        credential: @escaping () -> BFFCredential?,
         logRequests: Bool,
         log: Logger
     ) {

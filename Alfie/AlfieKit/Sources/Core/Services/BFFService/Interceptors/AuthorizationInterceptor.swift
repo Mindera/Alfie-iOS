@@ -3,16 +3,47 @@ import BFFGraph
 import Foundation
 import Model
 
-struct AuthorizationOverride: RequestContext {
-    let credential: String
+enum BFFCredential: Equatable {
+    case apiKey(String)
+    case customerToken(String)
+
+    var value: String {
+        switch self {
+        case .apiKey(let value), .customerToken(let value):
+            return value
+        }
+    }
+}
+
+/// Travels with one operation: names the customer token it must be sent with, if any, and keeps
+/// the credential it was last sent with for whoever reads its outcome.
+final class RequestAuthorization: RequestContext {
+    let customerToken: String?
+    private let lock = NSLock()
+    private var sent: BFFCredential?
+
+    init(customerToken: String? = nil) {
+        self.customerToken = customerToken
+    }
+
+    var sentCustomerToken: String? {
+        guard case .customerToken(let token) = lock.withLock({ sent }) else {
+            return nil
+        }
+        return token
+    }
+
+    func record(sent credential: BFFCredential?) {
+        lock.withLock { sent = credential }
+    }
 }
 
 final class AuthorizationInterceptor: ApolloInterceptor {
     var id: String = UUID().uuidString
 
-    private let credential: () -> String?
+    private let credential: () -> BFFCredential?
 
-    init(credential: @escaping () -> String?) {
+    init(credential: @escaping () -> BFFCredential?) {
         self.credential = credential
     }
 
@@ -22,10 +53,13 @@ final class AuthorizationInterceptor: ApolloInterceptor {
         response: HTTPResponse<Operation>?,
         completion: @escaping (Result<GraphQLResult<Operation.Data>, Error>) -> Void
     ) where Operation: GraphQLOperation {
-        if let credential = (request.context as? AuthorizationOverride)?.credential ?? credential() {
+        let authorization = request.context as? RequestAuthorization
+        let credential = authorization?.customerToken.map(BFFCredential.customerToken) ?? credential()
+        authorization?.record(sent: credential)
+        if let credential {
             request.addHeader(
                 name: BearerAuthorization.headerName,
-                value: BearerAuthorization.headerValue(token: credential)
+                value: BearerAuthorization.headerValue(token: credential.value)
             )
         }
 

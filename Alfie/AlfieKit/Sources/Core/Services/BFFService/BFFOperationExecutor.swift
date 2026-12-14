@@ -8,10 +8,21 @@ final class BFFOperationExecutor {
 
     private let apolloClient: ApolloClient
     private let errorReporter: BFFErrorReporterProtocol?
+    private let expiredCustomerToken: () -> String?
+    private let signInExpiryHandler = SignInExpiryHandler()
 
-    init(apolloClient: ApolloClient, errorReporter: BFFErrorReporterProtocol?) {
+    init(
+        apolloClient: ApolloClient,
+        errorReporter: BFFErrorReporterProtocol?,
+        expiredCustomerToken: @escaping () -> String?
+    ) {
         self.apolloClient = apolloClient
         self.errorReporter = errorReporter
+        self.expiredCustomerToken = expiredCustomerToken
+    }
+
+    func onSignInExpiry(_ handler: @escaping (String) async -> Void) {
+        signInExpiryHandler.set(handler)
     }
 
     /// `mapError` re-labels a failure in terms only the calling operation knows — what a GraphQL
@@ -19,14 +30,18 @@ final class BFFOperationExecutor {
     /// nothing to add passes failures through untouched.
     func fetch<Query: GraphQLQuery>(
         _ query: Query,
-        context: RequestContext? = nil,
+        customerToken: String? = nil,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Query.Data {
-        try await execute(operationName: Query.operationName, mapError: mapError) { [apolloClient] resultHandler in
+        try await execute(
+            operationName: Query.operationName,
+            customerToken: customerToken,
+            mapError: mapError
+        ) { [apolloClient] authorization, resultHandler in
             apolloClient.fetch(
                 query: query,
                 cachePolicy: .fetchIgnoringCacheCompletely,
-                context: context,
+                context: authorization,
                 resultHandler: resultHandler
             )
         }
@@ -35,14 +50,18 @@ final class BFFOperationExecutor {
     /// `mapError` as in `fetch(_:mapError:)`.
     func perform<Mutation: GraphQLMutation>(
         _ mutation: Mutation,
-        context: RequestContext? = nil,
+        customerToken: String? = nil,
         mapError: (BFFRequestError) -> BFFRequestError = { $0 }
     ) async throws -> Mutation.Data {
-        try await execute(operationName: Mutation.operationName, mapError: mapError) { [apolloClient] resultHandler in
+        try await execute(
+            operationName: Mutation.operationName,
+            customerToken: customerToken,
+            mapError: mapError
+        ) { [apolloClient] authorization, resultHandler in
             apolloClient.perform(
                 mutation: mutation,
                 publishResultToStore: false,
-                context: context,
+                context: authorization,
                 resultHandler: resultHandler
             )
         }
@@ -52,10 +71,19 @@ final class BFFOperationExecutor {
 
     private func execute<Data: RootSelectionSet>(
         operationName: String,
+        customerToken: String?,
         mapError: (BFFRequestError) -> BFFRequestError,
-        start: @escaping (@escaping (Result<GraphQLResult<Data>, Error>) -> Void) -> Cancellable
+        start: @escaping (
+            RequestAuthorization,
+            @escaping (Result<GraphQLResult<Data>, Error>) -> Void
+        ) -> Cancellable
     ) async throws -> Data {
         try Task.checkCancellation()
+
+        if let expiredCustomerToken = expiredCustomerToken() {
+            await signInExpiryHandler.handle(expiredCustomerToken)
+        }
+        let authorization = RequestAuthorization(customerToken: customerToken)
 
         // Capture Apollo's `Cancellable` in a thread-safe box so the cancellation
         // handler can abort the in-flight request if the caller's task is cancelled
@@ -66,7 +94,7 @@ final class BFFOperationExecutor {
             return try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
                     box.setResumeOnCancel { continuation.resume(throwing: CancellationError()) }
-                    let cancellable = start { result in
+                    let cancellable = start(authorization) { result in
                         box.resumeOnce { continuation.resume(with: Self.outcome(of: result)) }
                     }
                     box.set(cancellable)
@@ -82,6 +110,9 @@ final class BFFOperationExecutor {
             // non-fatal for it every time.
             let error = mapError(error)
             reportError(error, operationName: operationName)
+            if error.isUnauthenticated, let customerToken = authorization.sentCustomerToken {
+                await signInExpiryHandler.handle(customerToken)
+            }
             throw error
         }
     }
@@ -175,5 +206,18 @@ final class BFFOperationExecutor {
             return .generic
         }()
         return BFFRequestError(type: type, message: message, graphqlErrorCode: code, graphqlErrorStatus: status)
+    }
+}
+
+private final class SignInExpiryHandler {
+    private let lock = NSLock()
+    private var handler: ((String) async -> Void)?
+
+    func set(_ handler: @escaping (String) async -> Void) {
+        lock.withLock { self.handler = handler }
+    }
+
+    func handle(_ customerToken: String) async {
+        await lock.withLock { handler }?(customerToken)
     }
 }

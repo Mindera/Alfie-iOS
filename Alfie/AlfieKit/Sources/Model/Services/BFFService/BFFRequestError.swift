@@ -70,6 +70,14 @@ public struct BFFRequestError: Error {
         }
     }
 
+    /// The BFF refused the credential the call was sent with. Sign-in expiry when that credential
+    /// was a customer token.
+    public var isUnauthenticated: Bool {
+        guard let graphqlErrorCode else { return false }
+        return graphqlErrorStatus == GraphQLErrorStatus.unauthorized
+            && GraphQLErrorCode.unauthenticated.contains(graphqlErrorCode)
+    }
+
     /// Re-labels a cart the platform no longer knows — which the BFF reports as `extensions.status`
     /// 404 — as `.cart(.cartNotFound)`, and returns every other failure untouched.
     ///
@@ -105,10 +113,12 @@ public struct BFFRequestError: Error {
 
 private enum GraphQLErrorCode {
     static let invalidCredentials = "ERR_INVALID_CREDENTIALS"
+    static let unauthenticated: Set<String> = ["UNAUTHENTICATED", "ERR_UNAUTHENTICATED", "ERR_SESSION_EXPIRED"]
 }
 
 /// Values the BFF sends in a GraphQL error's `extensions.status`. Named because the number alone
 /// says nothing about which resource was not found — the operation supplies that.
 private enum GraphQLErrorStatus {
+    static let unauthorized = 401
     static let notFound = 404
 }
