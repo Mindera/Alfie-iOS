@@ -20,4 +20,8 @@ public final class InMemoryCustomerSessionStore: CustomerSessionStoreProtocol {
     public func delete() {
         lock.withLock { stored = nil }
     }
+
+    public func forget() {
+        delete()
+    }
 }

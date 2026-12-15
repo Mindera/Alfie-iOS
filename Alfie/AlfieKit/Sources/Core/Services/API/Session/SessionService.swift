@@ -39,8 +39,8 @@ public final class SessionService: SessionServiceProtocol {
         guard let stored = store.session else {
             return nil
         }
-        guard stored.expiresAt > now() else {
-            try? store.delete()
+        guard !stored.isExpired(at: now()) else {
+            store.forget()
             return nil
         }
         return .signedIn(displayName: stored.displayName)
@@ -98,7 +98,7 @@ public final class SessionService: SessionServiceProtocol {
     }
 
     private func expireSignInPastItsDate() {
-        guard state.isSignedIn, let stored = store.session, stored.expiresAt <= now() else {
+        guard state.isSignedIn, let stored = store.session, stored.isExpired(at: now()) else {
             return
         }
         MainActor.assumeIsolated { expireSignIn(of: stored.token) }
@@ -111,7 +111,7 @@ public final class SessionService: SessionServiceProtocol {
         guard store.session?.token == customerToken else {
             return
         }
-        try? store.delete()
+        store.forget()
         guard state.isSignedIn else {
             return
         }

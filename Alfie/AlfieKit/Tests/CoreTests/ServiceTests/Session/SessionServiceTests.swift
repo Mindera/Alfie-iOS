@@ -283,6 +283,26 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
     }
 
+    func test_a_sign_in_the_bff_ended_that_cannot_be_deleted_is_not_adopted_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        try await meetSignInExpiryOverAStuckStore(notificationCenter: notificationCenter)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_a_sign_in_the_bff_ended_that_cannot_be_deleted_is_never_sent_again() async throws {
+        try await meetSignInExpiryOverAStuckStore()
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
     func test_a_new_session_with_nothing_stored_starts_signed_out() {
         XCTAssertEqual(sut.state, .signedOut)
     }
@@ -459,6 +479,19 @@ final class SessionServiceTests: XCTestCase {
         try makeSUT(store: stuckStore, now: now)
     }
 
+    private func meetSignInExpiryOverAStuckStore(notificationCenter: NotificationCenter = .init()) async throws {
+        let stuckStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
+        )
+        stuckStore.failsDelete = true
+        try makeSUT(store: stuckStore, notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(
+            #"{"data":null,"errors":[{"message":"expired","extensions":{"code":"ERR_SESSION_EXPIRED","status":401}}]}"#,
+            status: 401
+        )
+        _ = try? await bffClient.productByBarcode("123")
+    }
+
     private func stubLogout(_ response: StubGraphQLProtocol.Response) {
         StubGraphQLProtocol.respond(to: Self.logoutOperation, with: response)
     }
@@ -495,7 +528,9 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
         self.stored = session
     }
 
-    var session: StoredCustomerSession? { stored }
+    private var isForgotten = false
+
+    var session: StoredCustomerSession? { isForgotten ? nil : stored }
 
     func save(_ session: StoredCustomerSession) throws {
         if failsSave { throw Failed() }
@@ -505,5 +540,10 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
     func delete() throws {
         if failsDelete { throw Failed() }
         stored = nil
+    }
+
+    func forget() {
+        try? delete()
+        isForgotten = true
     }
 }

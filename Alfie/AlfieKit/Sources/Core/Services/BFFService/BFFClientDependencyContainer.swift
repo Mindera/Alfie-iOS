@@ -27,13 +27,13 @@ public final class BFFClientDependencyContainer {
     }
 
     var authorizationCredential: BFFCredential? {
-        if let session = customerSessionStore.session, session.expiresAt > now() {
+        if let session = customerSessionStore.session, !session.isExpired(at: now()) {
             return .customerToken(session.token)
         }
         return apiKeyService.currentApiKey.map(BFFCredential.apiKey)
     }
 
     var expiredCustomerToken: String? {
-        customerSessionStore.session.flatMap { $0.expiresAt > now() ? nil : $0.token }
+        customerSessionStore.session.flatMap { $0.isExpired(at: now()) ? $0.token : nil }
     }
 }

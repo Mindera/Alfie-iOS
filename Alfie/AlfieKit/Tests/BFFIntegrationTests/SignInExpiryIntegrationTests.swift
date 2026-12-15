@@ -42,7 +42,7 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
         XCTAssertEqual(signInExpiryCount, 1)
     }
 
-    func test_calls_after_sign_in_expiry_act_for_a_guest() async throws {
+    func test_calls_after_sign_in_expiry_are_sent_signed_out() async throws {
         try await launchSignedInAsTheExpiredCustomer()
         _ = try? await sut.me()
 
