@@ -21,7 +21,7 @@ public final class InMemoryCustomerSessionStore: CustomerSessionStoreProtocol {
         lock.withLock { stored = nil }
     }
 
-    public func forget() {
+    public func forgetEvenIfDeleteFails() {
         delete()
     }
 }

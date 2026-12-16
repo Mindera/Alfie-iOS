@@ -42,24 +42,22 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
 
     // MARK: - The BFF ends the sign-in
 
-    func test_a_401_with_each_expiry_code_on_a_customer_token_call_signs_out_and_announces_the_expiry() async throws {
+    func test_a_401_with_each_expiry_code_on_a_customer_token_call_runs_sign_in_expiry() async throws {
         for code in ["UNAUTHENTICATED", "ERR_UNAUTHENTICATED", "ERR_SESSION_EXPIRED"] {
             StubGraphQLProtocol.reset()
             try store.save(.init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey"))
             try makeSUT()
-            StubGraphQLProtocol.response = Self.failure(code: code, status: 401)
+            StubGraphQLProtocol.response = .graphQLFailure(code: code, status: 401)
 
             let error = await barcodeLookupError()
 
             XCTAssertEqual(error?.graphqlErrorCode, code, code)
-            XCTAssertEqual(sut.state, .signedOut, code)
-            XCTAssertNil(store.session, code)
-            XCTAssertEqual(expiryCount, 1, code)
+            assertSignInExpiryRan(code)
         }
     }
 
     func test_the_call_that_met_the_expiry_is_not_replayed() async {
-        StubGraphQLProtocol.response = Self.failure(code: "ERR_SESSION_EXPIRED", status: 401)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_SESSION_EXPIRED", status: 401)
 
         _ = await barcodeLookupError()
 
@@ -67,7 +65,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     }
 
     func test_calls_after_the_expiry_send_the_api_key() async throws {
-        StubGraphQLProtocol.response = Self.failure(code: "ERR_SESSION_EXPIRED", status: 401)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_SESSION_EXPIRED", status: 401)
         _ = await barcodeLookupError()
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
 
@@ -79,7 +77,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     func test_a_401_on_a_call_sent_with_the_api_key_announces_no_expiry() async throws {
         store.delete()
         try makeSUT()
-        StubGraphQLProtocol.response = Self.failure(code: "UNAUTHENTICATED", status: 401)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "UNAUTHENTICATED", status: 401)
 
         _ = await barcodeLookupError()
 
@@ -88,7 +86,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     }
 
     func test_a_401_without_an_expiry_code_keeps_the_shopper_signed_in() async {
-        StubGraphQLProtocol.response = Self.failure(code: "ERR_FORBIDDEN", status: 401)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_FORBIDDEN", status: 401)
 
         _ = await barcodeLookupError()
 
@@ -98,7 +96,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     // MARK: - Other failures
 
     func test_a_500_keeps_the_shopper_signed_in() async {
-        StubGraphQLProtocol.response = Self.failure(code: "ERR_INTERNAL_SERVER", status: 500)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_INTERNAL_SERVER", status: 500)
 
         let error = await barcodeLookupError()
 
@@ -126,7 +124,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     // MARK: - Sign out
 
     func test_a_customer_logout_the_bff_answers_with_a_401_announces_no_expiry() async throws {
-        StubGraphQLProtocol.response = Self.failure(code: "ERR_SESSION_EXPIRED", status: 401)
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_SESSION_EXPIRED", status: 401)
 
         try await sut.signOut()
 
@@ -136,27 +134,31 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
 
     // MARK: - The sign-in passes its expiry date
 
-    func test_a_call_after_the_expiry_date_signs_out_announces_the_expiry_and_sends_the_api_key() async throws {
+    func test_a_call_after_the_expiry_date_runs_sign_in_expiry() async throws {
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
         now = Self.expiresAt
 
         _ = try await bffClient.productByBarcode("123")
 
-        XCTAssertEqual(sut.state, .signedOut)
-        XCTAssertNil(store.session)
-        XCTAssertEqual(expiryCount, 1)
+        assertSignInExpiryRan()
+    }
+
+    func test_a_call_after_the_expiry_date_is_sent_with_the_api_key() async throws {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        now = Self.expiresAt
+
+        _ = try await bffClient.productByBarcode("123")
+
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
     }
 
     @MainActor
-    func test_the_app_becoming_active_after_the_expiry_date_signs_out_and_announces_the_expiry() {
+    func test_the_app_becoming_active_after_the_expiry_date_runs_sign_in_expiry() {
         now = Self.expiresAt
 
         notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
 
-        XCTAssertEqual(sut.state, .signedOut)
-        XCTAssertNil(store.session)
-        XCTAssertEqual(expiryCount, 1)
+        assertSignInExpiryRan()
     }
 
     @MainActor
@@ -193,13 +195,6 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         subscription = sut.signInExpiryPublisher.sink { [unowned self] in self.expiryCount += 1 }
     }
 
-    private static func failure(code: String, status: Int) -> StubGraphQLProtocol.Response {
-        .graphQL(
-            #"{"data":null,"errors":[{"message":"failed","extensions":{"code":"\#(code)","status":\#(status)}}]}"#,
-            status: status == 401 ? 401 : 200
-        )
-    }
-
     private func barcodeLookupError() async -> BFFRequestError? {
         do {
             _ = try await bffClient.productByBarcode("123")
@@ -208,6 +203,12 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         } catch {
             return error as? BFFRequestError
         }
+    }
+
+    private func assertSignInExpiryRan(_ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(sut.state, .signedOut, message, file: file, line: line)
+        XCTAssertNil(store.session, message, file: file, line: line)
+        XCTAssertEqual(expiryCount, 1, message, file: file, line: line)
     }
 
     private func assertStillSignedIn(file: StaticString = #filePath, line: UInt = #line) {

@@ -82,14 +82,7 @@ public struct RootTabView<ViewModel: RootTabViewModelProtocol>: View {
         .onAppear {
             viewModel.isReadyForNavigation = true
         }
-        .fullScreenCover(
-            isPresented: Binding(
-                get: { viewModel.signInCover != nil },
-                set: { if !$0 { viewModel.signInCover = nil } }
-            )
-        ) {
-            viewModel.signInCover
-        }
+        .fullScreenCover($viewModel.signInCover)
     }
 
     private var signInExpirySnackbar: Binding<SnackbarViewConfiguration?> {

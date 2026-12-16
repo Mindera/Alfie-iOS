@@ -1,3 +1,9 @@
+import AlicerceLogging
+@testable import AppFeature
+@testable import Bag
+import Combine
+import Core
+import Mocks
 import Model
 import TestSeed
 import XCTest
@@ -5,6 +11,8 @@ import XCTest
 /// Journeys 5 and 6 of the customer sign-in spec (Mindera/Alfie-Home#6, Testing Decisions).
 final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
     private static let cartReadFaultPath = "mock/faults/cart-read"
+    private static let cartStorageKey = "cart"
+    private static let timeout: TimeInterval = 10
 
     // MARK: - Journey 5
 
@@ -28,7 +36,6 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
 
     func test_the_first_me_of_a_device_signed_in_as_the_expired_customer_runs_sign_in_expiry() async throws {
         try await launchSignedInAsTheExpiredCustomer()
-        XCTAssertEqual(session.state, .signedIn(displayName: SeedAnchors.Customers.Expired.firstName))
 
         do {
             _ = try await sut.me()
@@ -56,19 +63,39 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
         XCTAssertEqual(signInExpiryCount, 1)
     }
 
+    @MainActor
+    func test_sign_in_expiry_empties_the_bag_and_shows_the_expiry_message() async throws {
+        let cartService = CartService(
+            bffClient: sut,
+            userDefaults: MockUserDefaults.storing(),
+            storageKey: Self.cartStorageKey
+        )
+        try await cartService.add(line: try await twoAddableVariants().0)
+        try await launchSignedInAsTheExpiredCustomer()
+        let app = AppFeatureViewModel(
+            serviceProvider: MockServiceProvider(cartService: cartService, sessionService: session),
+            log: Log.DummyLogger(),
+            startupCompletionDelay: 0
+        )
+        let bagEmptied = expectation(description: "The Bag empties")
+        let subscription = cartService.cartPublisher
+            .first { $0 == nil }
+            .sink { _ in bagEmptied.fulfill() }
+
+        _ = try? await sut.me()
+        await fulfillment(of: [bagEmptied], timeout: Self.timeout)
+
+        subscription.cancel()
+        XCTAssertTrue(app.rootTabViewModel.isSignInExpiryMessageShown)
+    }
+
     // MARK: - Journey 6
 
     func test_a_bag_read_failing_with_500_keeps_the_shopper_signed_in() async throws {
-        try await session.signIn(
-            email: SeedAnchors.Customers.Default.email,
-            password: SeedAnchors.Customers.password
-        )
-        let cart = try await sut.createCart(lines: [try await twoAddableVariants().0])
-        try await switchCartReadFault(on: true)
-        addTeardownBlock { try await self.switchCartReadFault(on: false) }
+        let cartService = try await signInWithACartAndSwitchTheCartReadFaultOn()
 
         do {
-            _ = try await sut.getCart(cartId: cart.id)
+            _ = try await sut.getCart(cartId: XCTUnwrap(cartService.cart?.id))
             XCTFail("Expected a BFFRequestError")
         } catch let error as BFFRequestError {
             XCTAssertEqual(error.graphqlErrorStatus, 500)
@@ -79,7 +106,54 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
         XCTAssertNotNil(customerSessionStore.session)
     }
 
+    @MainActor
+    func test_a_bag_read_failing_with_500_shows_the_bag_its_failure() async throws {
+        let userDefaults = MockUserDefaults.storing()
+        _ = try await signInWithACartAndSwitchTheCartReadFaultOn(userDefaults: userDefaults)
+        let bag = BagViewModel(
+            dependencies: BagDependencyContainer(
+                cartService: CartService(bffClient: sut, userDefaults: userDefaults, storageKey: Self.cartStorageKey),
+                analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
+                log: Log.DummyLogger()
+            ),
+            navigate: { _ in }
+        )
+        let failureShown = expectation(description: "The Bag shows its failure")
+        var failure: BFFRequestError?
+        let subscription = bag.$state
+            .compactMap { state -> BFFRequestError? in
+                guard case .error(let error) = state else { return nil }
+                return error
+            }
+            .first()
+            .sink {
+                failure = $0
+                failureShown.fulfill()
+            }
+
+        bag.viewDidAppear()
+        await fulfillment(of: [failureShown], timeout: Self.timeout)
+
+        subscription.cancel()
+        XCTAssertEqual(failure?.graphqlErrorStatus, 500)
+        XCTAssertEqual(session.state, .signedIn(displayName: SeedAnchors.Customers.Default.firstName))
+    }
+
     // MARK: - Helpers
+
+    private func signInWithACartAndSwitchTheCartReadFaultOn(
+        userDefaults: UserDefaultsProtocol = MockUserDefaults.storing()
+    ) async throws -> CartService {
+        try await session.signIn(
+            email: SeedAnchors.Customers.Default.email,
+            password: SeedAnchors.Customers.password
+        )
+        let cartService = CartService(bffClient: sut, userDefaults: userDefaults, storageKey: Self.cartStorageKey)
+        try await cartService.add(line: try await twoAddableVariants().0)
+        addTeardownBlock { try await self.switchCartReadFault(on: false) }
+        try await switchCartReadFault(on: true)
+        return cartService
+    }
 
     /// The device as a launch finds it when the BFF ended the sign-in while the app was closed:
     /// the token is stored and unexpired by its date, but the BFF no longer honours it.
@@ -96,6 +170,7 @@ final class SignInExpiryIntegrationTests: CustomerSessionIntegrationTestCase {
             )
         )
         launchSession()
+        XCTAssertEqual(session.state, .signedIn(displayName: SeedAnchors.Customers.Expired.firstName))
     }
 
     private func switchCartReadFault(on isOn: Bool) async throws {

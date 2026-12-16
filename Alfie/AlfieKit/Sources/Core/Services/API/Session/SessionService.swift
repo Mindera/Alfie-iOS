@@ -40,7 +40,7 @@ public final class SessionService: SessionServiceProtocol {
             return nil
         }
         guard !stored.isExpired(at: now()) else {
-            store.forget()
+            store.forgetEvenIfDeleteFails()
             return nil
         }
         return .signedIn(displayName: stored.displayName)
@@ -111,7 +111,7 @@ public final class SessionService: SessionServiceProtocol {
         guard store.session?.token == customerToken else {
             return
         }
-        store.forget()
+        store.forgetEvenIfDeleteFails()
         guard state.isSignedIn else {
             return
         }

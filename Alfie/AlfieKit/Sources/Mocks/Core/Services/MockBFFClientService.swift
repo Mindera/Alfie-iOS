@@ -143,5 +143,8 @@ public class MockBFFClientService: BFFClientServiceProtocol {
         try await onCustomerLogoutCalled?(token)
     }
 
-    public func onSignInExpiry(_ handler: @escaping (String) async -> Void) {}
+    public var onSignInExpiryCalled: ((@escaping (String) async -> Void) -> Void)?
+    public func onSignInExpiry(_ handler: @escaping (String) async -> Void) {
+        onSignInExpiryCalled?(handler)
+    }
 }

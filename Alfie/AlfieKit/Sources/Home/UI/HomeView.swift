@@ -39,14 +39,7 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
         }
         .toolbarView()
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .fullScreenCover(
-            isPresented: Binding(
-                get: { viewModel.fullScreenCover != nil },
-                set: { if !$0 { viewModel.fullScreenCover = nil } }
-            )
-        ) {
-            viewModel.fullScreenCover
-        }
+        .fullScreenCover($viewModel.fullScreenCover)
     }
 }
 

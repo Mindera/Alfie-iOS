@@ -50,7 +50,7 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         }
     }
 
-    public func forget() {
+    public func forgetEvenIfDeleteFails() {
         lock.withLock {
             try? remove()
             cached = nil

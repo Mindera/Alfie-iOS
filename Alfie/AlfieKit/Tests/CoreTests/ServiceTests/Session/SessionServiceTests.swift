@@ -485,10 +485,7 @@ final class SessionServiceTests: XCTestCase {
         )
         stuckStore.failsDelete = true
         try makeSUT(store: stuckStore, notificationCenter: notificationCenter)
-        StubGraphQLProtocol.response = .graphQL(
-            #"{"data":null,"errors":[{"message":"expired","extensions":{"code":"ERR_SESSION_EXPIRED","status":401}}]}"#,
-            status: 401
-        )
+        StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_SESSION_EXPIRED", status: 401)
         _ = try? await bffClient.productByBarcode("123")
     }
 
@@ -542,7 +539,7 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
         stored = nil
     }
 
-    func forget() {
+    func forgetEvenIfDeleteFails() {
         try? delete()
         isForgotten = true
     }
