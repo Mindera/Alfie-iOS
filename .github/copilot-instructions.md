@@ -6,5 +6,4 @@ writing code here.
 Reviewing a diff: check it against `CODING_STANDARDS.md` at the root. `AGENTS.md` §Critical Rules
 are the hard rules, and any violation blocks merge.
 
-Skills named in `AGENTS.md` (`swiftui-specialist`, `prototype`, `research`) live in
-`.agents/skills/`. Apply the rule each one sits beside and skip the invocation.
+Skills are named in `AGENTS.md`. Apply the rule each one sits beside and skip the invocation.
