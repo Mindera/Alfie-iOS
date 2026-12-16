@@ -25,6 +25,7 @@ env:
   PRIOR_REVIEWS_DIR: .arch-review/prior-reviews
   CLOSED_REVIEWS_KEPT: 10
   OPEN_REVIEWS_LIMIT: 10
+  CLAUDE_CODE_VERSION: 2.1.348
   RESULT_FILE: .arch-review/result.json
 
 jobs:
@@ -101,7 +102,7 @@ jobs:
 
       - name: Install Claude Code
         run: |
-          curl -fsSL https://claude.ai/install.sh | bash
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Add the plugin marketplace at the pinned ref
@@ -127,7 +128,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PROMPT: /alfie-arch-review --unattended
           ALLOWED_TOOLS: "Read,Grep,Glob,Agent,Skill,Write,TodoWrite,Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git status:*),Bash(date:*),Bash(gh issue create:*),Bash(gh issue comment:*)"
-        run: claude -p --model opus --allowedTools "$ALLOWED_TOOLS" <<< "$PROMPT"
+        run: claude -p "$PROMPT" --model opus --allowedTools "$ALLOWED_TOOLS" --verbose --output-format stream-json
 
       - name: Check the review result
         run: |
@@ -136,7 +137,7 @@ jobs:
             exit 1
           fi
           jq . "$RESULT_FILE" || cat "$RESULT_FILE"
-          if ! jq -e '.outcome | IN("filed", "commented", "nothing")' "$RESULT_FILE" > /dev/null; then
-            echo "::error::$RESULT_FILE has no outcome of filed, commented or nothing"
+          if ! jq -e '(.outcome | IN("filed", "commented", "nothing")) and (.outcome == "nothing" or .issue != null)' "$RESULT_FILE" > /dev/null; then
+            echo "::error::$RESULT_FILE needs an outcome of filed, commented or nothing, and an issue unless the outcome is nothing"
             exit 1
           fi

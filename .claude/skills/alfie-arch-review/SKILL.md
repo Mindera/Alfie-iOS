@@ -13,10 +13,11 @@ This command is _informed_ by the project's domain model and built on a shared d
 - Call the Skill tool with "codebase-design" for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and don't drift into "component," "service," "API," or "boundary."
 - The domain language in `GLOSSARY.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
 
+When the `codebase-design` call fails, stop there and write no result file.
+
 ## Arguments
 
 - `--unattended`: no human is present. Every step that would ask takes the first option it offers and reports where it landed. The run ends on the [result file](#result-file).
-- `--jira`: file to Jira instead of GitHub.
 
 ## Process
 
@@ -55,7 +56,7 @@ Say in one sentence why this candidate and not the runner-up, naming the runner-
 
 The tracker is the only memory between runs. Check it before researching: a match ends the run cheaply.
 
-Follow `docs/agents/issue-tracker.md`, unless `--jira` overrides it.
+Follow `docs/agents/issue-tracker.md`, with one exception: a review has no Jira ticket, so its body opens on the Header, with no `Jira:` line.
 
 Read the earlier reviews, the open and recently closed `[Architecture Review]` issues. When `.arch-review/prior-reviews/index.json` is present it lists them with their fingerprints, and `.arch-review/prior-reviews/<number>.json` holds one review in full, with its comments: open that file only for a review the winner matches. Otherwise read the tracker with `gh`. An issue closed as completed was **fixed**; one closed as not planned was **rejected**.
 
@@ -99,7 +100,7 @@ One issue, titled `[Architecture Review] <names the deepening>`, its body per [I
 
 Before publishing, name the surface and the title, then offer: publish there, publish to a different surface, or hold and print the body.
 
-Write the body to a file and pass it by path (`gh issue create --body-file`), so Mermaid fences and backticks arrive intact. Under `--jira`, the flag is the explicit request `createJiraIssue` requires.
+Write the body to a file and pass it by path (`gh issue create --body-file`), so Mermaid fences and backticks arrive intact.
 
 Apply the triage labels per `docs/agents/triage-labels.md`: open design decisions need a human, a fully specified issue is agent-ready.
 

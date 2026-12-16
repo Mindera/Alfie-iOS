@@ -4,7 +4,7 @@ The body of an `[Architecture Review]` issue.
 
 The visuals do the explaining. Prose is sparse. For each point pick the smallest view that makes it clear, place it next to the short text it supports, and keep only the calls, files, states and seams the point needs. Where a visual needs a paragraph to be understood, redraw it.
 
-GitHub renders Mermaid and colours `diff` fences. Jira renders no Mermaid: under `--jira` a Mermaid block becomes a call tree or pseudocode.
+GitHub renders Mermaid and colours `diff` fences.
 
 Domain names come from `GLOSSARY.md`: where it defines "Cart", write "the Cart module", not "the BasketHandler" or "the Cart service".
 
