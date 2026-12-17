@@ -50,6 +50,14 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         }
     }
 
+    public func forgetEvenIfDeleteFails() {
+        lock.withLock {
+            try? remove()
+            cached = nil
+            hasLoaded = true
+        }
+    }
+
     // MARK: - Private
 
     private var itemQuery: [String: Any] {

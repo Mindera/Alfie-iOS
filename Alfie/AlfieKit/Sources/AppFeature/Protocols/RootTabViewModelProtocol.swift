@@ -20,6 +20,8 @@ public protocol RootTabViewModelProtocol: ObservableObject {
     var overlay: TabOverlay? { get }
     /// Total quantity in the cart, for the bag tab's badge. `nil` when there is no badge to show.
     var bagBadgeValue: Int? { get }
+    var isSignInExpiryMessageShown: Bool { get set }
+    var signInCover: AnyView? { get set }
 
     var bagFlowViewModel: BagFlowViewModel { get }
     var categorySelectorFlowViewModel: CategorySelectorFlowViewModel { get }
@@ -29,4 +31,5 @@ public protocol RootTabViewModelProtocol: ObservableObject {
 
     func popToRoot(in tab: Model.Tab)
     func navigate(_ route: TabRoute)
+    func didTapSignInAfterExpiry()
 }

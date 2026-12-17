@@ -31,6 +31,9 @@ public protocol BFFClientServiceProtocol {
     func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken
     func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer
     func customerLogout(token: String) async throws
+    /// `handler` is awaited, before the failed call throws, with each customer token whose sign-in
+    /// has ended: the BFF answered a call sent with it as unauthenticated, or its expiry date passed.
+    func onSignInExpiry(_ handler: @escaping (_ customerToken: String) async -> Void)
 }
 
 public extension BFFClientServiceProtocol {

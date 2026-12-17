@@ -474,6 +474,8 @@ let package = Package(
         .testTarget(
             name: "BFFIntegrationTests",
             dependencies: [
+                "AppFeature",
+                "Bag",
                 "Core",
                 "Model",
                 "Mocks",

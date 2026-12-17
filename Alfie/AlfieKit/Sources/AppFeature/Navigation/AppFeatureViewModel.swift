@@ -72,6 +72,12 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
             analytics: serviceProvider.analytics,
             log: log
         )
+        let makeSignInView: (@escaping PresentCover) -> AnyView = { present in
+            SignInViewFactory.make(
+                dependencies: SignInDependencyContainer(sessionService: serviceProvider.sessionService),
+                present: present
+            )
+        }
         let myAccountDependencyContainer = MyAccountDependencyContainer(
             configurationService: serviceProvider.configurationService,
             sessionService: serviceProvider.sessionService,
@@ -83,12 +89,7 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
                     present: present
                 )
             },
-            makeSignInView: { present in
-                SignInViewFactory.make(
-                    dependencies: SignInDependencyContainer(sessionService: serviceProvider.sessionService),
-                    present: present
-                )
-            }
+            makeSignInView: makeSignInView
         )
         let productDetailsDependencyContainer = ProductDetailsDependencyContainer(
             productService: serviceProvider.productService,
@@ -206,6 +207,7 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
             homeFlowViewModel: homeFlowViewModel,
             wishlistFlowViewModel: wishlistFlowViewModel,
             myAccountFlowViewModel: myAccountFlowViewModel,
+            makeSignInView: makeSignInView,
             scheduler: scheduler
         )
 

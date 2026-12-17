@@ -52,7 +52,7 @@ public extension BFFClientService {
         do {
             let response = try await executor.fetch(
                 BFFGraphAPI.MeQuery(),
-                context: token.map { AuthorizationOverride(credential: $0.token) }
+                customerToken: token?.token
             )
 
             log.info("me ← customer")
@@ -70,7 +70,7 @@ public extension BFFClientService {
         do {
             let response = try await executor.perform(
                 BFFGraphAPI.CustomerLogoutMutation(),
-                context: AuthorizationOverride(credential: token)
+                customerToken: token
             )
 
             log.info("customerLogout ← \(response.customerLogout)")
