@@ -18,13 +18,13 @@ struct BrazeDemoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space200) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 DemoHelper.demoSectionHeader(title: "Push Notification ID")
                 Button(action: {
                     UIPasteboard.general.string = brazeUserId
                     showPushIDAlert = true
                 }, label: {
-                    Text.build(theme.font.paragraph.italic(brazeUserId))
+                    Text.build(theme.font.body.medium(brazeUserId))
                 })
                 .buttonStyle(.plain)
 
@@ -34,7 +34,7 @@ struct BrazeDemoView: View {
                     }
                 }
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
         .alert("Push Notification ID copied to clipboard", isPresented: $showPushIDAlert) {}
         .alert(notificationTriggerAlertMessage, isPresented: $showNotificationTriggeredAlert) {

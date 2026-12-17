@@ -1,0 +1,4 @@
+fragment CustomerSessionTokenFragment on CustomerSessionToken {
+    token
+    expiresAt
+}

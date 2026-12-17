@@ -4,17 +4,34 @@ import Model
 public final class MockProductListingService: ProductListingServiceProtocol {
     public init() { }
 
-    public var onPageCalled: ((String?, String?, String?, String?, ProductFilterInput?) throws -> ProductListing)?
-    public func page(
+    public var onProductListPageCalled: ((String, String?, String?, ProductFilterInput?) async throws -> ProductListing)?
+    public func productListPage(
+        collectionHandle: String,
         after: String?,
-        categoryId: String?,
-        query: String?,
         sort: String?,
         filters: ProductFilterInput?
     ) async throws -> ProductListing {
-        guard let productListing = try onPageCalled?(after, categoryId, query, sort, filters) else {
-            throw BFFRequestError(type: .product(.noProducts(category: categoryId, query: query, sort: sort)))
+        guard let productListing = try await onProductListPageCalled?(collectionHandle, after, sort, filters) else {
+            throw BFFRequestError(type: .emptyResponse)
         }
         return productListing
+    }
+
+    public var onSearchPageCalled: ((String, String?, String?, ProductFilterInput?) async throws -> ProductListing)?
+    public func searchPage(
+        searchTerm: String,
+        after: String?,
+        sort: String?,
+        filters: ProductFilterInput?
+    ) async throws -> ProductListing {
+        guard let productListing = try await onSearchPageCalled?(searchTerm, after, sort, filters) else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return productListing
+    }
+
+    public var onCategoryPriceRangeCalled: ((String) throws -> PriceRange?)?
+    public func categoryPriceRange(collectionHandle: String) async throws -> PriceRange? {
+        try onCategoryPriceRangeCalled?(collectionHandle)
     }
 }

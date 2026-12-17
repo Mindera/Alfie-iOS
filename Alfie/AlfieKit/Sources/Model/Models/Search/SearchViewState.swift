@@ -1,18 +1,12 @@
 import Foundation
 
-public enum SearchViewState: Equatable {
-    case empty
-    case loading
-    case noResults
-    case recentSearches
-    case success(suggestion: SearchSuggestion)
+public enum SearchSuggestionsViewErrorType: Error, Equatable {
+    case generic(searchTerm: String)
+    case noResults(searchTerm: String)
 }
 
-public extension SearchViewState {
-    var isSuccess: Bool {
-        guard case .success = self else {
-            return false
-        }
-        return true
-    }
+public enum SearchViewState: Equatable {
+    case blank
+    case recentSearches
+    case suggestions(ViewState<SuggestionsContent, SearchSuggestionsViewErrorType>)
 }

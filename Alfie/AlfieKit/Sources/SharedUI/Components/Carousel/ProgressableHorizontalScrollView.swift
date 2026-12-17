@@ -13,7 +13,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
         let horizontalPadding: CGFloat
         let verticalPadding: CGFloat
 
-        public init(horizontalPadding: CGFloat, verticalPadding: CGFloat = Spacing.space250) {
+        public init(horizontalPadding: CGFloat, verticalPadding: CGFloat = DesignSystem.shared.sizing.spacingSpacingMd) {
             self.horizontalPadding = horizontalPadding
             self.verticalPadding = verticalPadding
         }
@@ -39,7 +39,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             ScrollView(.horizontal, showsIndicators: false) {
                 content()
                     .padding(.horizontal, scrollViewConfiguration.horizontalPadding)
@@ -54,7 +54,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
                         .onAppear {
                             scrollableContentWidth = proxy.size.width
                         }
-                        .onChange(of: orientation) { _ in
+                        .onChange(of: orientation) {
                             scrollableContentWidth = proxy.size.width
                         }
                     })
@@ -77,7 +77,7 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
                     .onAppear {
                         viewportWidth = proxy.size.width + scrollViewConfiguration.horizontalPadding
                     }
-                    .onChange(of: proxy.size.width) { newValue in
+                    .onChange(of: proxy.size.width) { _, newValue in
                         viewportWidth = newValue + scrollViewConfiguration.horizontalPadding
                     }
             }
@@ -94,14 +94,17 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
         Text("No scrollable area - hidden ProgressBar")
 
         ProgressableHorizontalScrollView(
-            scrollViewConfiguration: .init(horizontalPadding: Spacing.space200),
-            progressBarConfiguration: .init(horizontalPadding: Spacing.space1000, verticalPadding: Spacing.space400)
+            scrollViewConfiguration: .init(horizontalPadding: DesignSystem.shared.sizing.spacingSpacingMd),
+            progressBarConfiguration: .init(
+                horizontalPadding: DesignSystem.shared.sizing.spacingSpacing6xl,
+                verticalPadding: DesignSystem.shared.sizing.spacingSpacingXl
+            )
         ) {
             HStack {
                 ForEach(1...3, id: \.self) { index in
                     Rectangle()
-                        .foregroundStyle(Colors.primary.mono300)
-                        .cornerRadius(CornerRadius.m)
+                        .foregroundStyle(DesignSystem.shared.color.borderStrong)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.shared.sizing.radiusStrong))
                         .frame(width: 110, height: 300)
                         .overlay {
                             Text("\(index)")
@@ -113,14 +116,17 @@ public struct ProgressableHorizontalScrollView<Content: View>: View {
         Text("Scrollable area - visible ProgressBar")
 
         ProgressableHorizontalScrollView(
-            scrollViewConfiguration: .init(horizontalPadding: Spacing.space200),
-            progressBarConfiguration: .init(horizontalPadding: Spacing.space1000, verticalPadding: Spacing.space400)
+            scrollViewConfiguration: .init(horizontalPadding: DesignSystem.shared.sizing.spacingSpacingMd),
+            progressBarConfiguration: .init(
+                horizontalPadding: DesignSystem.shared.sizing.spacingSpacing6xl,
+                verticalPadding: DesignSystem.shared.sizing.spacingSpacingXl
+            )
         ) {
             HStack {
                 ForEach(1...10, id: \.self) { index in
                     Rectangle()
-                        .foregroundStyle(Colors.primary.mono300)
-                        .cornerRadius(CornerRadius.m)
+                        .foregroundStyle(DesignSystem.shared.color.borderStrong)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.shared.sizing.radiusStrong))
                         .frame(width: 200, height: 300)
                         .overlay {
                             Text("\(index)")

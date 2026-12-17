@@ -1,7 +1,6 @@
 import SwiftUI
 
 private enum Constants {
-    static let iconSize: CGFloat = 16
     static let frameMinHeight: CGFloat = 44
 }
 
@@ -16,24 +15,19 @@ public struct PickerMenu<Content: View>: View {
 
     public var body: some View {
         Button { isModalPresented = true } label: {
-            RoundedRectangle(cornerRadius: CornerRadius.xs)
-                .stroke(Colors.primary.mono300, lineWidth: 1)
+            RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
+                .stroke(theme.color.borderStrong, lineWidth: 1)
                 .frame(minHeight: Constants.frameMinHeight)
                 .overlay {
                     HStack {
                         selectedOptionView
                         Spacer()
-                        Icon.chevronDown.image
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Constants.iconSize, height: Constants.iconSize)
-                            .tint(Colors.primary.mono900)
+                        ThemedIcon(.chevronDown, size: .small, tint: theme.color.contentContentPrimary)
                     }
-                    .padding(.horizontal, Spacing.space200)
+                    .padding(.horizontal, theme.sizing.spacingSpacingMd)
                 }
-                .background(Colors.primary.white)
-                .cornerRadius(CornerRadius.xs)
+                .background(theme.color.surfaceBackgroundPrimary)
+                .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusSoft))
         }
     }
 }

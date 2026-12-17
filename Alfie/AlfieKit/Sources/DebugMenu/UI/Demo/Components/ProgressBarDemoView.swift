@@ -3,20 +3,20 @@ import SwiftUI
 
 struct ProgressBarDemoView: View {
     var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             DemoHelper.demoSectionHeader(title: "Progress Bar")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.bottom, Spacing.space400)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
 
             ProgressableHorizontalScrollView(
-                scrollViewConfiguration: .init(horizontalPadding: Spacing.space200),
-                progressBarConfiguration: .init(horizontalPadding: Spacing.space800)
+                scrollViewConfiguration: .init(horizontalPadding: theme.sizing.spacingSpacingMd),
+                progressBarConfiguration: .init(horizontalPadding: theme.sizing.spacingSpacing5xl)
             ) {
                 HStack {
                     ForEach(0..<40) { _ in
                         Rectangle()
-                            .foregroundStyle(Colors.primary.mono300)
-                            .cornerRadius(CornerRadius.m)
+                            .foregroundStyle(theme.color.borderStrong)
+                            .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusStrong))
                             .frame(width: 120, height: 120)
                     }
                 }

@@ -6,26 +6,26 @@ struct TagDemoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space250) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 DemoHelper.demoSectionHeader(title: "Tag")
 
                 HStack {
-                    Text.build(theme.font.small.bold("Simple"))
+                    Text.build(theme.font.body.small("Simple"))
                     Spacer()
                     Tag(configuration: .init(label: "Label"))
                 }
                 HStack {
-                    Text.build(theme.font.small.bold("With close"))
+                    Text.build(theme.font.body.small("With close"))
                     Spacer()
                     Tag(configuration: .init(label: "Label", showCloseButton: true))
                 }
                 HStack {
-                    Text.build(theme.font.small.bold("With icon"))
+                    Text.build(theme.font.body.small("With icon"))
                     Spacer()
                     Tag(configuration: .init(label: "Label", showCloseButton: false, icon: Icon.info.image))
                 }
                 HStack {
-                    Text.build(theme.font.small.bold("Full"))
+                    Text.build(theme.font.body.small("Full"))
                     Spacer()
                     Tag(configuration: .init(label: "Label", showCloseButton: true, icon: Icon.info.image))
                 }
@@ -41,7 +41,7 @@ struct TagDemoView: View {
                     tags.append(newTag)
                 }
 
-                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: Spacing.space150) {
+                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: theme.sizing.spacingSpacingSm) {
                     ForEach(tags, id: \.self) { tag in
                         Tag(configuration: .init(label: tag, showCloseButton: true) { tags.removeAll { $0 == tag } })
                     }
@@ -49,7 +49,7 @@ struct TagDemoView: View {
 
                 Spacer()
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
     }
 

@@ -2,14 +2,17 @@ import SharedUI
 import SwiftUI
 
 struct TabControlIntrinsicWidthDemoView: View {
-    @State private var theme = TabControl.Theme.light
+    @State private var tabTheme = TabControl.Style.light
     @State private var numberOfOptions = 3
-    @State private var spacing = Spacing.space200
+    @State private var spacing = Self.theme.sizing.spacingSpacingMd
     @State private var currentIndex: Int = 0
     @State private var showIcons = false
     private let options = ["Product Description", "Reviews", "Online Promotion", "Offers", "Delivery"]
-    private var spacingOptions = [Spacing.space100, Spacing.space200]
-    private var themeOptions = TabControl.Theme.allCases
+    private var spacingOptions = [
+        Self.theme.sizing.spacingSpacingXs,
+        Self.theme.sizing.spacingSpacingMd,
+    ]
+    private var themeOptions = TabControl.Style.allCases
     private var currentOptions: [String] {
         Array(options.prefix(numberOfOptions))
     }
@@ -17,7 +20,7 @@ struct TabControlIntrinsicWidthDemoView: View {
     var body: some View {
         VStack {
             TabControl(
-                theme: theme,
+                style: tabTheme,
                 configuration: .intrisicSize(itemSpacing: spacing),
                 options: currentOptions.map {
                     TabControl.TabOption(title: $0, image: showIcons ? Icon.checkmark.image : nil)
@@ -29,9 +32,9 @@ struct TabControlIntrinsicWidthDemoView: View {
             TabView(selection: $currentIndex) {
                 ForEach(Array(currentOptions.enumerated()), id: \.0) { _, value in
                     RoundedRectangle(cornerRadius: 25)
-                        .fill(Colors.primary.mono300)
+                        .fill(theme.color.borderStrong)
                         .overlay {
-                            Text.build(theme.font.paragraph.bold(value))
+                            Text.build(theme.font.body.medium(value))
                                 .foregroundStyle(.white)
                         }
                         .frame(width: 300, height: 350)
@@ -42,35 +45,35 @@ struct TabControlIntrinsicWidthDemoView: View {
 
             VStack {
                 ThemedToggleView(isOn: $showIcons) {
-                    Text.build(theme.font.paragraph.normal("Show Icons"))
+                    Text.build(theme.font.body.medium("Show Icons"))
                 }
 
-                Text.build(theme.font.paragraph.normal("Spacing:"))
+                Text.build(theme.font.body.medium("Spacing:"))
                 Picker(selection: $spacing) {
                     ForEach(spacingOptions, id: \.self) { padding in
-                        Text.build(theme.font.small.normal("\(padding)"))
+                        Text.build(theme.font.body.small("\(padding)"))
                     }
                 } label: {
                 }
 
-                Text.build(theme.font.paragraph.normal("Theme:"))
-                Picker(selection: $theme) {
+                Text.build(theme.font.body.medium("Theme:"))
+                Picker(selection: $tabTheme) {
                     ForEach(themeOptions, id: \.self) { tabTheme in
-                        Text.build(theme.font.small.normal("\(tabTheme)".capitalized))
+                        Text.build(theme.font.body.small("\(tabTheme)".capitalized))
                     }
                 } label: {
                 }
 
-                Text.build(theme.font.paragraph.normal("Number Of Options:"))
+                Text.build(theme.font.body.medium("Number Of Options:"))
                 Picker(selection: $numberOfOptions) {
                     ForEach(2...options.count, id: \.self) { optionCount in
-                        Text.build(theme.font.small.normal("\(optionCount)"))
+                        Text.build(theme.font.body.small("\(optionCount)"))
                     }
                 } label: {
                 }
             }
             .pickerStyle(.segmented)
-            .padding(.horizontal, Spacing.space300)
+            .padding(.horizontal, theme.sizing.spacingSpacingLg)
         }
     }
 }

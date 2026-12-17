@@ -6,7 +6,7 @@ public struct LoaderView: View {
         case custom(CGFloat)
     }
 
-    public enum CircleStyle {
+    public enum CircleStyle: ThemeReading {
         case dark
         case light
 
@@ -14,18 +14,18 @@ public struct LoaderView: View {
             // swiftlint:disable vertical_whitespace_between_cases
             switch self {
             case .dark:
-                return Colors.primary.black
+                return theme.color.contentContentPrimary
             case .light:
-                return Colors.primary.white
+                return theme.color.contentContentInvertedPrimary
             }
             // swiftlint:enable vertical_whitespace_between_cases
         }
     }
 
-    private enum Constants {
+    private enum Constants: ThemeReading {
         static let smallCircleDiameter: CGFloat = 8
-		static let circleSpacing: CGFloat = Spacing.space100
-		static let circlesToLabelSpacing: CGFloat = Spacing.space150
+        static var circleSpacing: CGFloat { theme.sizing.spacingSpacingXs }
+        static var circlesToLabelSpacing: CGFloat { theme.sizing.spacingSpacingSm }
         static let numberOfCircles = 3
         static let animationTime: Double = 0.5
     }
@@ -71,8 +71,8 @@ public struct LoaderView: View {
             }
 
             if !labelHidden {
-                Text.build(theme.font.paragraph.normal(labelTitle))
-                    .foregroundStyle(Colors.primary.black)
+                Text.build(theme.font.body.medium(labelTitle))
+                    .foregroundStyle(theme.color.contentContentPrimary)
             }
         }
     }

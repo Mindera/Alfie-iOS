@@ -4,10 +4,10 @@ import SwiftUI
 
 struct ProductCarouselDemoView: View {
     var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             DemoHelper.demoSectionHeader(title: "Product Carousel")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.bottom, Spacing.space400)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
 
             ProductCarouselView(
                 data: Product.fixtures,
@@ -23,8 +23,8 @@ struct ProductCarouselDemoView: View {
             )
 
             DemoHelper.demoSectionHeader(title: "Product Carousel - Left alignment / No action / No Progress Bar")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.vertical, Spacing.space400)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.vertical, theme.sizing.spacingSpacingXl)
 
             ProductCarouselView(
                 data: Array(Product.fixtures.prefix(2)),
@@ -38,8 +38,8 @@ struct ProductCarouselDemoView: View {
             )
 
             DemoHelper.demoSectionHeader(title: "Product Carousel - No description")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.vertical, Spacing.space400)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.vertical, theme.sizing.spacingSpacingXl)
 
             ProductCarouselView(
                 data: Product.fixtures,

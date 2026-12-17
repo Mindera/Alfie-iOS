@@ -3,15 +3,15 @@ import Model
 public final class HomeDependencyContainer {
     let configurationService: ConfigurationServiceProtocol
     let apiEndpointService: ApiEndpointServiceProtocol
-    let sessionService: SessionServiceProtocol
+    let bffApiKeyService: BFFApiKeyServiceProtocol
 
     public init(
         configurationService: ConfigurationServiceProtocol,
         apiEndpointService: ApiEndpointServiceProtocol,
-        sessionService: SessionServiceProtocol
+        bffApiKeyService: BFFApiKeyServiceProtocol
     ) {
         self.configurationService = configurationService
         self.apiEndpointService = apiEndpointService
-        self.sessionService = sessionService
+        self.bffApiKeyService = bffApiKeyService
     }
 }

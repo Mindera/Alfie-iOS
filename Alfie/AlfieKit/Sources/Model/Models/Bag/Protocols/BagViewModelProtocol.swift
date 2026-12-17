@@ -1,13 +1,22 @@
 import Foundation
 
 public protocol BagViewModelProtocol: ObservableObject {
-    var products: [SelectedProduct] { get }
-    var isWishlistEnabled: Bool { get }
+    /// `nil` inside `.success` is a shopper with no cart on the server. The view treats that and a
+    /// cart with no lines identically — both are an empty bag, neither is an error.
+    var state: ViewState<Cart?, BFFRequestError> { get }
+    /// Why the last removal or re-read over Lines on screen failed, surfaced as a Snackbar and
+    /// cleared when it is dismissed. The Lines stay; the latest failure wins.
+    /// The type rather than the error because the view only picks copy from it — and
+    /// `BFFRequestError` is not `Equatable`, so `onChange` could not observe it.
+    var transientFailure: BFFRequestError.BFFRequestErrorType? { get }
 
     func viewDidAppear()
-    func didTapProduct(_ selectedProduct: SelectedProduct)
-    func didSelectDelete(for selectedProduct: SelectedProduct)
-    func didTapMyAccount()
-    func didTapWishlist()
-    func productCardViewModel(for selectedProduct: SelectedProduct) -> HorizontalProductCardViewModel
+    func didTapRetry()
+    func didSelectDelete(_ line: CartLine)
+    /// Opens the line's product detail page. A line with no slug has nowhere to go and does
+    /// nothing — the row renders inert for the same reason, so a tap can only ever arrive for a
+    /// line that carries one. The guard here is what makes that a contract of the type rather than
+    /// a promise the view happens to keep.
+    func didSelectLine(_ line: CartLine)
+    func didDismissTransientFailure()
 }

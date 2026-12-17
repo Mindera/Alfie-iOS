@@ -1,4 +1,3 @@
-import Combine
 import Model
 import MyAccount
 import ProductDetails
@@ -11,13 +10,7 @@ import Wishlist
 public extension CategorySelectorRoute {
     @ViewBuilder
     func destination(
-        isRoot: Bool,
-        isWishlistEnabled: Bool,
-        activeShopTabPublisher: AnyPublisher<ShopViewTab, Never>,
         categoriesViewModel: () -> some CategoriesViewModelProtocol,
-        brandsViewModel: () -> some BrandsViewModelProtocol,
-        isStoreServicesEnabled: Bool,
-        servicesViewModel: () -> some WebViewModelProtocol,
         accountViewModel: () -> some AccountViewModelProtocol,
         myAccountIntentViewBuilder: @escaping (MyAccountIntent) -> AnyView,
         productDetailsViewModel: (ProductDetailsConfiguration) -> some ProductDetailsViewModelProtocol,
@@ -29,18 +22,12 @@ public extension CategorySelectorRoute {
         navigate: @escaping (CategorySelectorRoute) -> Void
     ) -> some View {
         switch self {
-        case .categorySelector(let tab):
-            ShopView(
-                isRoot: isRoot,
-                isWishlistEnabled: isWishlistEnabled,
-                categoriesViewModel: categoriesViewModel(),
-                brandsViewModel: brandsViewModel(),
-                servicesViewModel: isStoreServicesEnabled ? servicesViewModel() : nil,
-                initialTab: tab,
-                activeShopTabPublisher: activeShopTabPublisher
-            ) {
-                navigate($0)
-            }
+        case .categorySelector:
+            // `navigate(.categorySelector)` pops to root rather than pushing, so this normally isn't
+            // reached — the live root ShopView (with its search bar) is built in
+            // CategorySelectorFlowView.body. Render the categories list as a safe fallback rather than
+            // a blank screen if the route is ever pushed (deep link, future call site).
+            CategoriesView(viewModel: categoriesViewModel())
 
         case .myAccount(let myAccountRoute):
             myAccountRoute.destination(
@@ -70,11 +57,9 @@ public extension CategorySelectorRoute {
 
         case .wishlist(let wishlistRoute):
             wishlistRoute.destination(
-                accountViewModel: accountViewModel,
                 productDetailsViewModel: productDetailsViewModel,
                 webViewModel: webViewModel,
-                wishlistViewModel: wishlistViewModel,
-                myAccountIntentViewBuilder: myAccountIntentViewBuilder
+                wishlistViewModel: wishlistViewModel
             )
         }
     }

@@ -10,23 +10,23 @@ struct SkeletonDemoView: View {
         VStack {
             ScrollView {
                 DemoHelper.demoSectionHeader(title: "Skeleton Animation")
-                    .padding(.horizontal, Spacing.space200)
-                    .padding(.bottom, Spacing.space0)
+                    .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                    .padding(.bottom, theme.sizing.spacingSpacingNone)
                 bodyType {
                     Image("DemoProductImage", bundle: .module)
                         .resizable()
                         .scaledToFit()
                         .shimmering(while: $isImageLoading)
                 } second: {
-                    VStack(alignment: .leading, spacing: Spacing.space100) {
-                        Text.build(theme.font.header.h2("TOMMY HILFIGER"))
+                    VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingXs) {
+                        Text.build(theme.font.heading.medium("TOMMY HILFIGER"))
                             .shimmering(while: $isContentLoading)
 
-                        Text.build(theme.font.paragraph.normal("TH CITY TOTE"))
+                        Text.build(theme.font.body.medium("TH CITY TOTE"))
                             .shimmering(while: $isContentLoading)
 
                         Text.build(
-                            theme.font.small.normal(
+                            theme.font.body.small(
                             """
                             For busy days on the move, choose this timeless tote \
                             featuring a handy removable coin purse to store your on-the-go cash.
@@ -51,23 +51,23 @@ struct SkeletonDemoView: View {
                             """
                             )
                         )
-                        .shimmeringMultiline(while: $isContentLoading, lines: 14, font: theme.font.small.normal)
-                        .padding(.top, Spacing.space100)
+                        .shimmeringMultiline(while: $isContentLoading, lines: 14, font: theme.font.body.small.uiFont)
+                        .padding(.top, theme.sizing.spacingSpacingXs)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, Spacing.space200)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
             }
 
             ThemedDivider.horizontalThick
-            HStack(spacing: Spacing.space200) {
+            HStack(spacing: theme.sizing.spacingSpacingMd) {
                 ThemedButton(text: "Add To Bag", type: .big, style: .primary, trailingAsset: Icon.bag) {}
                     .shimmering(while: $isContentLoading)
 
                 ThemedButton(text: "Find in Store", type: .big, style: .secondary, trailingAsset: Icon.store) {}
                     .shimmering(while: $isContentLoading)
             }
-            .padding(Spacing.space100)
+            .padding(theme.sizing.spacingSpacingXs)
         }
         .edgesIgnoringSafeArea(.horizontal)
         .task {

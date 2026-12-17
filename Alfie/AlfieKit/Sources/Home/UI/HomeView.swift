@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Core
 import Model
 import SharedUI
@@ -15,64 +16,35 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
     }
 
     var body: some View {
-        VStack {
-            ThemedSearchBarView(
-                searchText: .constant(""),
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
+            SearchBarEntryButton(
                 placeholder: L10n.Home.SearchBar.placeholder,
-                theme: .soft,
-                dismissConfiguration: .init(type: .back, accessibilityId: AccessibilityID.cancelButton),
-                inputAccessibilityId: AccessibilityID.searchInput
+                accessibilityIdentifier: AccessibilityID.Home.searchInput,
+                scan: .init(
+                    accessibilityIdentifier: AccessibilityID.Home.scanButton,
+                    action: viewModel.didTapScan
+                ),
+                action: viewModel.didTapSearch
             )
             .matchedGeometryEffect(id: Constants.searchBarGeometryID, in: animation)
-            .disabled(true)
-            .onTapGesture {
-                viewModel.didTapSearch()
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
+            .padding(.top, theme.sizing.spacingSpacingXs)
+            .padding(.bottom, theme.sizing.spacingSpacingMd)
+
+            ScrollView {
+                VStack(spacing: theme.sizing.spacingSpacingNone) {
+                    HomeHeroCarouselView(banners: viewModel.heroBanners)
+                }
             }
-            .padding(.horizontal, Spacing.space200)
-            .padding(.vertical, Spacing.space100)
-
-            Spacer()
-
-            Icon.home.image
-                .resizable()
-                .scaledToFit()
-                .frame(width: 75)
-            Text.build(theme.font.header.h3(viewModel.homeTitle))
-            ThemedButton(text: viewModel.signInButtonText) {
-                viewModel.didTapSignInButton()
-            }
-
-            Spacer()
         }
-        .toolbarView(
-            username: viewModel.username,
-            memberSince: viewModel.memberSince,
-            openDebugAction: {
-                viewModel.didTapDebugMenu()
-            },
-            openMyAccountAction: {
-                viewModel.didTapMyAccount()
-            }
-        )
+        .toolbarView()
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .fullScreenCover(
-            isPresented: Binding(
-                get: { viewModel.fullScreenCover != nil },
-                set: { if !$0 { viewModel.fullScreenCover = nil } }
-            )
-        ) {
-            viewModel.fullScreenCover
-        }
+        .fullScreenCover($viewModel.fullScreenCover)
     }
 }
 
 private enum Constants {
     static let searchBarGeometryID = "SearchBar"
-}
-
-private enum AccessibilityID {
-    static let searchInput = "search-input"
-    static let cancelButton = "back-btn"
 }
 
 #if DEBUG

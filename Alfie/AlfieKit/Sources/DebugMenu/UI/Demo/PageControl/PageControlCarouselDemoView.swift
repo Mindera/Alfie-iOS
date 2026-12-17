@@ -1,32 +1,34 @@
 import SharedUI
 import SwiftUI
 
-@available(iOS 17.0, *)
 struct PageControlCarouselDemoView: View {
-    private let smallColors: [Color] = [
-        Colors.primary.mono200,
-        Colors.primary.mono300,
-        Colors.primary.mono400,
-        Colors.primary.mono500,
-    ]
-    private let mediumColors: [Color] = [
-        Colors.secondary.orange200,
-        Colors.secondary.orange300,
-        Colors.secondary.orange400,
-        Colors.secondary.orange500,
-    ]
-    private let largeColors: [Color] = [
-        Colors.secondary.blue200,
-        Colors.secondary.blue300,
-        Colors.secondary.blue400,
-        Colors.secondary.blue500,
-    ]
-    private let customColors: [Color] = [
-        Colors.secondary.green200,
-        Colors.secondary.green300,
-        Colors.secondary.green400,
-        Colors.secondary.green500,
-    ]
+    private var smallColors: [Color] {
+        [theme.color.borderSoft, theme.color.borderMedium, theme.color.borderStrong, theme.color.contentContentTerciary]
+    }
+    private var mediumColors: [Color] {
+        [
+            theme.color.borderStrong,
+            theme.color.contentContentNegative,
+            theme.color.surfaceBackgroundDestructive,
+            theme.color.contentContentPrimary,
+        ]
+    }
+    private var largeColors: [Color] {
+        [
+            theme.color.surfaceForegroundPrimary,
+            theme.color.contentContentTerciary,
+            theme.color.contentContentSecondary,
+            theme.color.contentContentPrimary,
+        ]
+    }
+    private var customColors: [Color] {
+        [
+            theme.color.borderSoft,
+            theme.color.contentContentPositive,
+            theme.color.surfaceBackgroundPositive,
+            theme.color.contentContentPrimary,
+        ]
+    }
 
     @State private var smallSelectedIndex: Int? = 0
     @State private var mediumSelectedIndex: Int? = 0
@@ -34,7 +36,7 @@ struct PageControlCarouselDemoView: View {
     @State private var customSelectedIndex: Int? = 0
 
     var body: some View {
-        VStack(spacing: Spacing.space250) {
+        VStack(spacing: theme.sizing.spacingSpacingMd) {
             colorCarouselComponent(
                 title: "Progress Indicators - Small Dots",
                 colorIndex: $smallSelectedIndex,
@@ -53,9 +55,9 @@ struct PageControlCarouselDemoView: View {
                 size: 16,
                 colors: largeColors
             )
-            VStack(spacing: Spacing.space0) {
+            VStack(spacing: theme.sizing.spacingSpacingNone) {
                 DemoHelper.demoSectionHeader(title: "Progress Indicators - Custom Dots")
-                    .padding(.bottom, Spacing.space400)
+                    .padding(.bottom, theme.sizing.spacingSpacingXl)
                 carousel(colorIndex: $customSelectedIndex, colors: customColors)
                 ThemedPageControl(
                     data: customColors,
@@ -74,12 +76,12 @@ struct PageControlCarouselDemoView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 
     private func carousel(colorIndex: Binding<Int?>, colors: [Color]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: Spacing.space0) {
+            LazyHStack(spacing: theme.sizing.spacingSpacingNone) {
                 ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
                     color
                         .frame(height: 50)
@@ -100,9 +102,9 @@ struct PageControlCarouselDemoView: View {
     }
 
     private func colorCarouselComponent(title: String, colorIndex: Binding<Int?>, size: CGFloat, colors: [Color]) -> some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             DemoHelper.demoSectionHeader(title: title)
-                .padding(.bottom, Spacing.space400)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
             carousel(colorIndex: colorIndex, colors: colors)
             ThemedPageControl(
                 data: colors,
@@ -113,7 +115,6 @@ struct PageControlCarouselDemoView: View {
     }
 }
 
-@available(iOS 17.0, *)
 #Preview {
     PageControlCarouselDemoView()
 }

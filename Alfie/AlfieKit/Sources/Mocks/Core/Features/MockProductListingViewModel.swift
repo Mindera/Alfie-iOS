@@ -5,12 +5,18 @@ import SwiftUI
 
 public class MockProductListingViewModel: ProductListingViewModelProtocol {
     public var state: PaginatedViewState<ProductListingViewStateModel, ProductListingViewErrorType>
+    public var transientError: ProductListingTransientError?
+    public var isRetryingRefresh = false
     public var products: [Product]
     public var wishlistContent: [SelectedProduct]
     public var title: String = "Title"
+    public var searchTerm: String?
+    public var isBrandListing = false
     public var totalNumberOfProducts: Int
     public var style: ProductListingListStyle = .grid
     public var sortOption: String?
+    public var filters: ProductFilterInput?
+    public var priceBounds: PriceFilterBounds?
     public var showSearchButton = false
     public var showRefine: Bool = false
     public var isWishlistEnabled: Bool = false
@@ -51,6 +57,16 @@ public class MockProductListingViewModel: ProductListingViewModelProtocol {
         didTapSearchCalled?()
     }
 
+    public var onDidTapBackCalled: (() -> Void)?
+    public func didTapBack() {
+        onDidTapBackCalled?()
+    }
+
+    public var onDidTapSearchBarCalled: (() -> Void)?
+    public func didTapSearchBar() {
+        onDidTapSearchBarCalled?()
+    }
+
     public var onSetListStyleCalled: ((ProductListingListStyle) -> Void)?
     public func setListStyle(_ style: ProductListingListStyle) {
         onSetListStyleCalled?(style)
@@ -61,8 +77,28 @@ public class MockProductListingViewModel: ProductListingViewModelProtocol {
         onDidTapAddToWishlistCalled?(product, isFavorite)
     }
 
-    public var onDidApplyFiltersCalled: (() -> Void)?
-    public func didApplyFilters() {
-        onDidApplyFiltersCalled?()
+    public var onDidApplyFiltersCalled: ((ProductFilterInput?, String?) -> Void)?
+    public func didApplyFilters(_ filters: ProductFilterInput?, sort: String?) {
+        onDidApplyFiltersCalled?(filters, sort)
+    }
+
+    public var onRefreshCalled: (() -> Void)?
+    public func refresh() async {
+        onRefreshCalled?()
+    }
+
+    public var onDidDismissTransientErrorCalled: (() -> Void)?
+    public func didDismissTransientError() {
+        onDidDismissTransientErrorCalled?()
+    }
+
+    public var onRetryTransientErrorCalled: (() -> Void)?
+    public func retryTransientError() async {
+        onRetryTransientErrorCalled?()
+    }
+
+    public var onRetryCalled: (() -> Void)?
+    public func retry() async {
+        onRetryCalled?()
     }
 }

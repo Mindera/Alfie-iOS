@@ -4,6 +4,8 @@ included:
 excluded:
   - .build
   - AlfieKit/Sources/SharedUI/Localization/L10n+Generated.swift
+  - AlfieKit/Sources/SharedUI/GeneratedTokens
+  - AlfieKit/Sources/TestSeed/SeedAnchors+Generated.swift
   - scripts
   - DerivedData
   - AlfieKit/.build
@@ -64,6 +66,8 @@ identifier_name:
 large_tuple: 3
 function_body_length: 200
 type_body_length: 400
+trailing_closure:
+  only_single_muted_parameter: true
 trailing_comma:
   mandatory_comma: true
 line_length:
@@ -84,6 +88,14 @@ custom_rules:
     excluded: "Tests/*"
     message: Preview should only work on Debug
     regex: '^\}\n*\#Preview$'
+    severity: error
+  no_primitive_tokens:
+    name: No Primitive Tokens
+    excluded: 'SharedUI/(GeneratedTokens/|Theme/DesignSystem\.swift|Theme/Typography/)'
+    message: "Read Semantic tokens through `theme.color` / `theme.sizing` (ADR 0006). For a role with no Semantic token, see docs/DesignTokens.md §Primitive tokens."
+    regex: \bPrimitives\.
+    match_kinds:
+      - identifier
     severity: error
 unused_import:
   always_keep_imports:

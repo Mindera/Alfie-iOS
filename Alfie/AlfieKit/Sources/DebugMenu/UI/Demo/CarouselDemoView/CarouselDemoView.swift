@@ -12,8 +12,8 @@ struct CarouselDemoView: View {
     var body: some View {
         VStack(spacing: 0) {
             DemoHelper.demoSectionHeader(title: "PDP Image Gallery")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.bottom, Spacing.space0)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.bottom, theme.sizing.spacingSpacingNone)
 
             Carousel(currentIndex: $currentIndex, aspectRatio: 487 / 634) {
                 (0...Constants.imageCount - 1).map {
@@ -26,12 +26,12 @@ struct CarouselDemoView: View {
                 }
             }
             .disabled(isFullScreen)
-            VStack(alignment: .leading, spacing: Spacing.space100) {
-                Text.build(theme.font.header.h2("BOSS"))
-                Text.build(theme.font.paragraph.normal("RAY COMPUTER BAG"))
+            VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingXs) {
+                Text.build(theme.font.heading.medium("BOSS"))
+                Text.build(theme.font.body.medium("RAY COMPUTER BAG"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
 
             Spacer()
         }

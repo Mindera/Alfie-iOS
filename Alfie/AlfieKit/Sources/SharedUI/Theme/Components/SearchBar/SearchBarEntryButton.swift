@@ -1,0 +1,98 @@
+import SwiftUI
+
+/// A non-editable search entry point: a VoiceOver-operable `Button` wrapping a display-only
+/// `ThemedSearchBarView` (`.soft` unless a `theme` is given). Tapping runs `action` — typically presenting the full search
+/// flow. A `searchTerm`, when given, is shown in place of the placeholder.
+///
+/// The inner bar is `.allowsHitTesting(false)` + `.accessibilityHidden(true)`, so the `Button` is the
+/// single accessible element (its label/id come from the parameters). Callers own outer layout
+/// (padding, `matchedGeometryEffect`, …).
+///
+/// A `scan` configuration puts a second control inside the bar, at its trailing edge, opening the
+/// tag scanner — the design's "Scan Barcode" search variant, where the magnifying glass leads and
+/// the scan glyph trails. It stays its own accessible element, so VoiceOver still offers search and
+/// scan separately.
+public struct SearchBarEntryButton: View {
+    /// The Scan control's identity and action. Absent on a search bar that has no scanner behind it.
+    public struct ScanConfiguration {
+        let accessibilityIdentifier: String
+        let action: () -> Void
+
+        public init(accessibilityIdentifier: String, action: @escaping () -> Void) {
+            self.accessibilityIdentifier = accessibilityIdentifier
+            self.action = action
+        }
+    }
+
+    private let placeholder: String
+    private let searchTerm: String?
+    private let accessibilityIdentifier: String
+    private let scan: ScanConfiguration?
+    private let style: ThemedSearchBarView.Style
+    private let action: () -> Void
+
+    public init(
+        placeholder: String,
+        searchTerm: String? = nil,
+        accessibilityIdentifier: String,
+        scan: ScanConfiguration? = nil,
+        style: ThemedSearchBarView.Style = .soft,
+        action: @escaping () -> Void
+    ) {
+        self.placeholder = placeholder
+        self.searchTerm = searchTerm
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.scan = scan
+        self.style = style
+        self.action = action
+    }
+
+    public var body: some View {
+        searchButton
+            .overlay(alignment: .trailing) {
+                if let scan {
+                    scanTapTarget(scan)
+                }
+            }
+    }
+
+    private var searchButton: some View {
+        Button(action: action) {
+            ThemedSearchBarView(
+                searchText: .constant(searchTerm ?? ""),
+                placeholder: placeholder,
+                style: style,
+                dismissConfiguration: .init(type: .hidden),
+                iconLayout: iconLayout
+            )
+            .allowsHitTesting(false)
+            .contentShape(Rectangle())
+            .accessibilityHidden(true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityIdentifier)
+        .accessibilityLabel(searchTerm ?? placeholder)
+    }
+
+    /// A Scan control moves the magnifier to the leading edge so the two bracket the text; without
+    /// one the bar keeps its default single trailing icon. The bar draws the glyph itself — this
+    /// side owns only the tap target over it.
+    private var iconLayout: ThemedSearchBarView.IconLayout {
+        scan == nil ? .magnifierOnly : .magnifierLeadingScanTrailing
+    }
+
+    /// The tap target is an overlay rather than a `Button` handed to the bar: the bar is drawn
+    /// inside the search `Button` with hit testing off, which a nested button would inherit. It is
+    /// square on the bar's height, so it stays centred on the glyph instead of reaching further
+    /// across the text than the icon it covers.
+    private func scanTapTarget(_ scan: ScanConfiguration) -> some View {
+        Button(action: scan.action) {
+            Color.clear
+                .frame(size: style.searchBarHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(scan.accessibilityIdentifier)
+        .accessibilityLabel(L10n.Accessibility.scan)
+    }
+}

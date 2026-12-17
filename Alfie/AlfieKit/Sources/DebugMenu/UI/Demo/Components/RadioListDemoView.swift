@@ -13,26 +13,26 @@ struct RadioListDemoView: View {
     @State private var selectedValue: RadioListTestValue?
 
     var body: some View {
-        VStack(spacing: Spacing.space250) {
+        VStack(spacing: theme.sizing.spacingSpacingMd) {
             DemoHelper.demoSectionHeader(title: "Radio Buttons")
             RadioButtonList(
                 values: RadioListTestValue.allCases,
                 disabledValues: .constant([.selectionDisabled]),
                 selectedValue: $selectedValue,
-                verticalSpacing: Spacing.space300
+                verticalSpacing: theme.sizing.spacingSpacingLg
             )
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, Spacing.space400)
+            .padding(.vertical, theme.sizing.spacingSpacingXl)
 
             DemoHelper.demoSectionHeader(title: "Demo")
             HStack {
-                Text.build(theme.font.small.bold("Selected Value"))
+                Text.build(theme.font.body.small("Selected Value"))
                 Spacer()
-                Text.build(theme.font.small.normal("" + (selectedValue?.rawValue ?? "None")))
+                Text.build(theme.font.body.small("" + (selectedValue?.rawValue ?? "None")))
             }
             Spacer()
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 }
 

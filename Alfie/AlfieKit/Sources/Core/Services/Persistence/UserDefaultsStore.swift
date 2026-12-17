@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-public final class UserDefaultsStore: WishlistStoreProtocol, BagStoreProtocol {
+public final class UserDefaultsStore: WishlistStoreProtocol {
     private let userDefaults: UserDefaultsProtocol
     private let storageKey: String
 
@@ -10,6 +10,8 @@ public final class UserDefaultsStore: WishlistStoreProtocol, BagStoreProtocol {
         self.storageKey = storageKey
     }
 
+    /// Any decode failure reads as an empty wishlist, so a `PersistedProductDTO` shape change
+    /// silently drops what was stored.
     public func load() -> [SelectedProduct] {
         guard
             let data: Data = userDefaults.value(for: storageKey),

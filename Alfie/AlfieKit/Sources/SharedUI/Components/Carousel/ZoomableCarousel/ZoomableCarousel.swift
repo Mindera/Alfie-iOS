@@ -3,7 +3,6 @@ import SwiftUI
 
 private enum Constants {
     static var backgroundOpacity: CGFloat { 0.7 }
-    static let closeIconSize: CGFloat = 24
     static let closeIconBackgroundOpacity: CGFloat = 0.7
 }
 
@@ -38,19 +37,20 @@ public struct ZoomableCarousel<Content: View>: View {
                 Button(action: {
                     configuration.isPresented.wrappedValue = false
                 }, label: {
-                    Icon.close.image
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Constants.closeIconSize, height: Constants.closeIconSize)
-                        .padding(Spacing.space050)
-                        .foregroundStyle(Colors.primary.mono900)
-                        .background(Colors.primary.white.opacity(Constants.closeIconBackgroundOpacity))
+                    ThemedIcon(
+                        .close,
+                        size: .medium,
+                        tint: theme.color.contentContentPrimary,
+                        accessibilityLabel: L10n.Accessibility.close
+                    )
+                        .padding(theme.sizing.spacingSpacing2xs)
+                        .background(theme.color.surfaceBackgroundPrimary.opacity(Constants.closeIconBackgroundOpacity))
                         .clipShape(Circle())
                 })
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .edgesIgnoringSafeArea(.bottom)
-                .padding(.bottom, Spacing.space200)
-                .padding(.leading, Spacing.space200)
+                .padding(.bottom, theme.sizing.spacingSpacingMd)
+                .padding(.leading, theme.sizing.spacingSpacingMd)
 
                 Spacer()
 
@@ -61,9 +61,9 @@ public struct ZoomableCarousel<Content: View>: View {
                         selectedIndex: $currentIndex,
                         slideSubject: slideSubject
                     )
-                    .padding(Spacing.space200)
-                    .background(Colors.primary.white.opacity(Constants.backgroundOpacity))
-                    .cornerRadius(CornerRadius.s)
+                    .padding(theme.sizing.spacingSpacingMd)
+                    .background(theme.color.surfaceBackgroundPrimary.opacity(Constants.backgroundOpacity))
+                    .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusSoft))
                 }
             }
         }

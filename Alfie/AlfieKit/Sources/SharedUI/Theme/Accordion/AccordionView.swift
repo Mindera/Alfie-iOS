@@ -34,7 +34,7 @@ public struct AccordionView<Content: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             if !notFirst {
                 Rectangle()
                     .fill(accordianColor)
@@ -42,7 +42,7 @@ public struct AccordionView<Content: View>: View {
             }
             DisclosureGroup(isExpanded: $isOpen, content: { content().padding(.vertical, marginsValue) }, label: {
                 HStack {
-                    Text.build(theme.font.paragraph.normal(text))
+                    Text.build(theme.font.body.medium(text))
                         .foregroundStyle(textColor)
                 }
                 .padding(.vertical, marginsValue)
@@ -60,25 +60,25 @@ public struct AccordionView<Content: View>: View {
         // swiftlint:disable vertical_whitespace_between_cases
         switch type {
         case .small:
-            return Spacing.space150
+            return theme.sizing.spacingSpacingSm
         case .large:
-            return Spacing.space200
+            return theme.sizing.spacingSpacingMd
         }
         // swiftlint:enable vertical_whitespace_between_cases
     }
 
     private var textColor: Color {
-        isDisabled ? Colors.primary.mono700 : Colors.primary.mono900
+        isDisabled ? theme.color.contentContentPrimaryDisabled : theme.color.contentContentPrimary
     }
 
     private var accordianColor: Color {
-        isDisabled ? Colors.primary.mono200 : Colors.primary.mono500
+        isDisabled ? theme.color.borderSoft : theme.color.contentContentTerciary
     }
 }
 
 // MARK: - MyDisclosureStyle
 
-public struct MyDisclosureStyle: DisclosureGroupStyle {
+public struct MyDisclosureStyle: DisclosureGroupStyle, ThemeReading {
     var isDisabled: Bool
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -91,12 +91,13 @@ public struct MyDisclosureStyle: DisclosureGroupStyle {
                 HStack(alignment: .center) {
                     configuration.label
                     Spacer()
-                    Icon.chevronDown.image
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 16, height: 16)
-                        .foregroundStyle(isDisabled ? Colors.primary.mono200 : Colors.primary.mono500)
+                    ThemedIcon(
+                        .chevronDown,
+                        size: .small,
+                        tint: isDisabled
+                            ? theme.color.contentContentPrimaryDisabled
+                            : theme.color.contentContentTerciary
+                    )
                         .rotationEffect(.degrees(configuration.isExpanded ? 0 : -90))
                         .animation(.easeInOut(duration: 0.3), value: configuration.isExpanded)
                 }
@@ -117,22 +118,22 @@ public struct MyDisclosureStyle: DisclosureGroupStyle {
             AccordionView(text: "Accordian component") {
                 Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Rhoncus, accumsan, vel interdum diam tortor cursus nam quisque ut. Blandit ut netus consequat ridiculus mi. Lacus a fermentum nec nisl consectetur molestie. Mauris mi cursus quis risus aliquam vivamus blandit. Maecenas dui odio odio aliquet.")
             }
-            .padding(Spacing.space200)
+            .padding(DesignSystem.shared.sizing.spacingSpacingMd)
 
             AccordionView(text: "Accordian component", isDisabled: .constant(true)) {
                 Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Rhoncus, accumsan, vel interdum diam tortor cursus nam quisque ut. Blandit ut netus consequat ridiculus mi. Lacus a fermentum nec nisl consectetur molestie. Mauris mi cursus quis risus aliquam vivamus blandit. Maecenas dui odio odio aliquet.")
             }
-            .padding(Spacing.space200)
+            .padding(DesignSystem.shared.sizing.spacingSpacingMd)
 
             AccordionView(text: "Accordian component", type: .large) {
                 Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Rhoncus, accumsan, vel interdum diam tortor cursus nam quisque ut. Blandit ut netus consequat ridiculus mi. Lacus a fermentum nec nisl consectetur molestie. Mauris mi cursus quis risus aliquam vivamus blandit. Maecenas dui odio odio aliquet.")
             }
-            .padding(Spacing.space200)
+            .padding(DesignSystem.shared.sizing.spacingSpacingMd)
 
             AccordionView(text: "Accordian component", type: .large, isDisabled: .constant(true)) {
                 Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Rhoncus, accumsan, vel interdum diam tortor cursus nam quisque ut. Blandit ut netus consequat ridiculus mi. Lacus a fermentum nec nisl consectetur molestie. Mauris mi cursus quis risus aliquam vivamus blandit. Maecenas dui odio odio aliquet.")
             }
-            .padding(Spacing.space200)
+            .padding(DesignSystem.shared.sizing.spacingSpacingMd)
         }
     }
 }

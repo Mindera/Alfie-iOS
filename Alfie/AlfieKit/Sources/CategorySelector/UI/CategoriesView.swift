@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Combine
 import Core
 import Model
@@ -15,18 +16,36 @@ struct CategoriesView<ViewModel: CategoriesViewModelProtocol>: View {
     }
 
     var body: some View {
+        scrollContent
+            // Only the root screen can refresh; drill-down screens are static, so gate the
+            // affordance to avoid a spinner that never does anything (`canRefresh` is constant).
+            .refreshableIf(viewModel.canRefresh) {
+                await viewModel.refresh()
+            }
+            .overlay(alignment: .center) {
+                if viewModel.state.didFail {
+                    errorView
+                }
+            }
+            .modifier(CategoriesToolbarModifier(showToolbar: viewModel.shouldShowToolbar, title: viewModel.title))
+            .onAppear {
+                viewModel.viewDidAppear()
+            }
+    }
+
+    // MARK: - Subviews
+
+    private var scrollContent: some View {
         ScrollView {
             if !viewModel.state.didFail {
-                LazyVStack(spacing: Spacing.space0) {
+                LazyVStack(spacing: theme.sizing.spacingSpacingNone) {
                     ForEach(viewModel.categories, id: \.id) { category in
                         if viewModel.state.isLoading {
                             placeholderView(category)
                         } else {
                             categoryView(category)
-                                .accessibilityIdentifier(AccessibilityId.categoryItem)
                         }
                     }
-                    Spacer()
                 }
             } else {
                 // Something other than an empty view so that the overlay shown on top of the scroll view has a layout base
@@ -34,71 +53,104 @@ struct CategoriesView<ViewModel: CategoriesViewModelProtocol>: View {
                     .fill(.clear)
             }
         }
-        .overlay(alignment: .center) {
-            if viewModel.state.didFail {
-                errorView
-            }
-        }
-        .modifier(CategoriesToolbarModifier(showToolbar: viewModel.shouldShowToolbar, title: viewModel.title))
-        .onAppear {
-            viewModel.viewDidAppear()
-        }
     }
 
-    // MARK: - Subviews
+    // Root (level 1) menu uses the larger body style; drill-down levels step down to body medium (Figma).
+    private var rowFont: ThemedTypographyStyle {
+        viewModel.isRoot ? theme.font.body.large : theme.font.body.medium
+    }
 
     private func categoryView(_ category: NavigationItem) -> some View {
-        categoriesListItem(for: category.title, isShimmering: false, foregroundColor: Colors.primary.mono800)
+        // Chevron signals a drill-down; leaves (no sub-menu) go straight to the PLP, so hide it.
+        categoriesListItem(
+            for: category.title,
+            font: rowFont,
+            isShimmering: false,
+            foregroundColor: theme.color.contentContentPrimary,
+            showChevron: category.hasSubCategories
+        )
             .modifier(
-                TapHighlightableModifier {
-                    withAnimation(.standard) {
-                        viewModel.didSelectCategory(category)
-                    }
-                }
+                TapHighlightableModifier(
+                    action: {
+                        withAnimation(.standard) {
+                            viewModel.didSelectCategory(category)
+                        }
+                    },
+                    accessibilityId: AccessibilityID.Categories.item
+                )
             )
     }
 
     private func placeholderView(_ category: NavigationItem) -> some View {
-        categoriesListItem(for: category.title, isShimmering: true, foregroundColor: Colors.primary.mono300)
-    }
-
-    private var errorView: some View {
-        ErrorView(
-            title: L10n.Shop.Categories.ErrorView.title,
-            message: L10n.Shop.Categories.ErrorView.message
+        categoriesListItem(
+            for: category.title,
+            font: rowFont,
+            isShimmering: true,
+            foregroundColor: theme.color.contentContentPrimaryDisabled,
+            showChevron: true
         )
     }
 
-    private func categoriesListItem(for text: String, isShimmering: Bool, foregroundColor: Color) -> some View {
-        VStack(spacing: Spacing.space0) {
-            HStack {
-                Text.build(theme.font.paragraph.normal(text))
-                    .foregroundStyle(foregroundColor)
-                    .shimmering(while: .constant(isShimmering))
-                Spacer()
+    private var errorView: some View {
+        let (title, message): (String, String) = {
+            switch viewModel.state.failure {
+            case .rateLimited:
+                return (
+                    L10n.Shop.Categories.ErrorView.RateLimited.title,
+                    L10n.Shop.Categories.ErrorView.RateLimited.message
+                )
+
+            case .serverError:
+                return (
+                    L10n.Shop.Categories.ErrorView.ServerError.title,
+                    L10n.Shop.Categories.ErrorView.ServerError.message
+                )
+
+            default:
+                return (L10n.Shop.Categories.ErrorView.title, L10n.Shop.Categories.ErrorView.message)
+            }
+        }()
+        // A retry gives the error state a recovery path — pull-to-refresh can't be relied on here
+        // (the error sits in an overlay above the scroll view's gesture).
+        return ErrorView(
+            title: title,
+            message: message,
+            buttons: [
+                .init(
+                    cta: L10n.Shop.Categories.ErrorView.Button.cta,
+                    accessibilityId: AccessibilityID.Categories.retryButton
+                ) {
+                    Task { await viewModel.retry() }
+                },
+            ]
+        )
+    }
+
+    private func categoriesListItem(for text: String, font: ThemedTypographyStyle, isShimmering: Bool, foregroundColor: Color, showChevron: Bool) -> some View {
+        HStack {
+            Text.build(font(text))
+                .foregroundStyle(foregroundColor)
+                .shimmering(while: .constant(isShimmering))
+            Spacer()
+            if showChevron {
                 Icon.chevronRight.image
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
                     .frame(width: Constants.chevronSize, height: Constants.chevronSize)
                     .foregroundStyle(foregroundColor)
+                    // Decorative drill-down affordance — the row Button already announces the title.
+                    .accessibilityHidden(true)
             }
-            .frame(height: Constants.categoryViewHeight)
-
-            ThemedDivider.horizontalThin
         }
-        .padding(.horizontal, Spacing.space200)
+        .frame(height: Constants.categoryViewHeight)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 }
 
-private enum AccessibilityId {
-    static let categoryItem = "category-item"
-}
-
-private enum Constants {
-    static let segmentedControlHeight: CGFloat = 46
-    static let chevronSize: CGFloat = 16
-    static let categoryViewHeight: CGFloat = 56
+private enum Constants: ThemeReading {
+    static var chevronSize: CGFloat { theme.sizing.iconsIconMedium }
+    static let categoryViewHeight: CGFloat = 48
 }
 
 // MARK: - CategoriesToolbarModifier
@@ -119,6 +171,20 @@ private struct CategoriesToolbarModifier: ViewModifier {
                 .subCategoriesToolbarView(title: title)
         } else {
             content
+        }
+    }
+}
+
+// MARK: - Conditional refresh
+
+private extension View {
+    // `enabled` must be constant for the view's lifetime — it changes the view tree, not just content.
+    @ViewBuilder
+    func refreshableIf(_ enabled: Bool, action: @escaping @Sendable () async -> Void) -> some View {
+        if enabled {
+            refreshable(action: action)
+        } else {
+            self
         }
     }
 }

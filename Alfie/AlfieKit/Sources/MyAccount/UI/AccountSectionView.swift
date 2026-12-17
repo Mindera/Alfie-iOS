@@ -1,57 +1,37 @@
+import AccessibilityIdentifiers
 import SharedUI
 import SwiftUI
 
 struct AccountSectionView: View {
-    private var section: AccountSection
-    private var hiddenDividerTop: Bool
-    private var hiddenDividerBottom: Bool
+    private let section: AccountSection
 
-    init(for section: AccountSection, hiddenDividerTop: Bool = false, hiddenDividerBottom: Bool = false) {
+    init(for section: AccountSection) {
         self.section = section
-        self.hiddenDividerTop = hiddenDividerTop
-        self.hiddenDividerBottom = hiddenDividerBottom
     }
 
     var body: some View {
-        VStack(spacing: Spacing.space0) {
-            if !hiddenDividerTop {
-                ThemedDivider.horizontalThin
-            }
-            HStack(alignment: .center) {
-                iconForImage(section.icon.image)
-                Text.build(theme.font.paragraph.normal(section.title))
-                Spacer()
-                Icon.chevronRight.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: AccountConstants.iconSize, height: AccountConstants.iconSize)
-                    .accessibilityIdentifier(AccessibilityId.actionIcon)
-            }
-            .frame(minHeight: AccountConstants.sectionHeight)
-            if !hiddenDividerBottom {
-                ThemedDivider.horizontalThin
-            }
+        HStack(spacing: theme.sizing.spacingSpacingXs) {
+            section.icon.image
+                .resizable()
+                .scaledToFit()
+                .frame(width: AccountConstants.iconSize, height: AccountConstants.iconSize)
+                .accessibilityIdentifier(AccessibilityID.Account.sectionIcon)
+
+            Text.build(theme.font.body.medium(section.title))
+                .foregroundStyle(theme.color.contentContentPrimary)
+
+            Spacer()
         }
+        .padding(.vertical, theme.sizing.spacingSpacingSm)
+        .frame(minHeight: AccountConstants.sectionHeight)
     }
 
-    private func iconForImage(_ image: Image) -> some View {
-        image.resizable()
-            .scaledToFit()
-            .frame(width: AccountConstants.iconSize, height: AccountConstants.iconSize)
-            .accessibilityIdentifier(AccessibilityId.sectionIcon)
+    private enum AccountConstants: ThemeReading {
+        static var iconSize: CGFloat { theme.sizing.iconsIconMedium }
+        static let sectionHeight: CGFloat = 48
     }
-
-    private enum AccountConstants {
-        static let iconSize: CGFloat = Spacing.space200
-        static let sectionHeight: CGFloat = 60
-    }
-}
-
-private enum AccessibilityId {
-    static let actionIcon = "action-icon"
-    static let sectionIcon = "section-icon"
 }
 
 #Preview {
-    AccountSectionView(for: .myDetails)
+    AccountSectionView(for: .personalInformation)
 }

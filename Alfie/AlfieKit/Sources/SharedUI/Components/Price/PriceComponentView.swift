@@ -120,7 +120,7 @@ public struct PriceComponentView: View {
 
     private func defaultPrice(_ price: String, textSize: CGFloat) -> some View {
         priceText(price, textSize: textSize)
-            .foregroundStyle(Colors.primary.mono900)
+            .foregroundStyle(theme.color.contentContentPrimary)
     }
 
     // MARK: - Sale
@@ -140,14 +140,14 @@ public struct PriceComponentView: View {
     }
 
     private func verticalSalePrice(fullPrice: String, finalPrice: String) -> some View {
-        VStack(alignment: configuration.textAlignment.horizontalAlignment, spacing: Spacing.space050) {
+        VStack(alignment: configuration.textAlignment.horizontalAlignment, spacing: theme.sizing.spacingSpacing2xs) {
             saleFullPrice(fullPrice)
             saleFinalPrice(finalPrice)
         }
     }
 
     private func horizontalSalePrice(fullPrice: String, finalPrice: String) -> some View {
-        HStack(spacing: Spacing.space050) {
+        HStack(spacing: theme.sizing.spacingSpacing2xs) {
             saleFinalPrice(finalPrice)
             saleFullPrice(fullPrice)
         }
@@ -155,15 +155,17 @@ public struct PriceComponentView: View {
 
     private func saleFullPrice(_ price: String) -> some View {
         Text(price)
-            .font(Font(theme.font.paragraph.normal.withSize(Constants.saleFullPriceTextSize(for: configuration.size))))
-            .foregroundStyle(Colors.primary.mono600)
+            .font(
+                Font(theme.font.body.medium.uiFont.withSize(Constants.saleFullPriceTextSize(for: configuration.size)))
+            )
+            .foregroundStyle(theme.color.contentContentSecondary)
             .strikethrough()
             .accessibilityIdentifier(AccessibilityId.priceHigher)
     }
 
     private func saleFinalPrice(_ price: String) -> some View {
         priceText(price, textSize: Constants.saleFinalPriceTextSize(for: configuration.size))
-            .foregroundStyle(Colors.secondary.red800)
+            .foregroundStyle(theme.color.contentContentNegative)
             .accessibilityIdentifier(AccessibilityId.priceLower)
     }
 
@@ -184,7 +186,7 @@ public struct PriceComponentView: View {
     }
 
     private func verticalRangePrice(lowerBound: String, upperBound: String, separator: String) -> some View {
-        VStack(alignment: configuration.textAlignment.horizontalAlignment, spacing: Spacing.space0) {
+        VStack(alignment: configuration.textAlignment.horizontalAlignment, spacing: theme.sizing.spacingSpacingNone) {
             defaultPrice(lowerBound, textSize: Constants.verticalRangeTextSize(for: configuration.size))
                 .accessibilityIdentifier(AccessibilityId.priceLower)
             defaultPrice(separator, textSize: Constants.verticalRangeTextSize(for: configuration.size))
@@ -195,7 +197,7 @@ public struct PriceComponentView: View {
     }
 
     private func horizontalRangePrice(lowerBound: String, upperBound: String, separator: String) -> some View {
-        HStack(spacing: Spacing.space050) {
+        HStack(spacing: theme.sizing.spacingSpacing2xs) {
             defaultPrice(lowerBound, textSize: Constants.horizontalRangeTextSize(for: configuration.size))
                 .accessibilityIdentifier(AccessibilityId.priceLower)
             defaultPrice(separator, textSize: Constants.horizontalRangeTextSize(for: configuration.size))
@@ -205,9 +207,9 @@ public struct PriceComponentView: View {
     }
 
     private func priceText(_ price: String, textSize: CGFloat) -> Text {
+        // Size still varies per `PriceSize`; the weight now comes from the token, not a modifier.
         Text(price)
-            .font(Font(theme.font.paragraph.normal.withSize(textSize)))
-            .fontWeight(.semibold)
+            .font(Font(theme.font.body.mediumBold.uiFont.withSize(textSize)))
     }
 }
 

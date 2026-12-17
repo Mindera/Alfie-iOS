@@ -10,18 +10,18 @@ public final class MockServiceProvider: ServiceProviderProtocol {
     public var deepLinkService: DeepLinkServiceProtocol
     public var hapticsService: HapticsServiceProtocol
     public var apiEndpointService: ApiEndpointServiceProtocol
+    public var bffApiKeyService: BFFApiKeyServiceProtocol
     public var reachabilityService: ReachabilityServiceProtocol
     public var navigationService: NavigationServiceProtocol
     public var recentsService: RecentsServiceProtocol?
     public var storageService: StorageServiceProtocol?
     public var userDefaults: UserDefaultsProtocol
     public var productService: ProductServiceProtocol
-    public var brandsService: BrandsServiceProtocol
+    public var searchService: SearchServiceProtocol
     public var webUrlProvider: WebURLProviderProtocol
     public var notificationsService: NotificationsServiceProtocol
-    public var searchService: SearchServiceProtocol
     public var webViewConfigurationService: WebViewConfigurationServiceProtocol
-    public var bagService: BagServiceProtocol
+    public var cartService: CartServiceProtocol
     public var wishlistService: WishlistServiceProtocol
     public var sessionService: SessionServiceProtocol
 
@@ -31,6 +31,7 @@ public final class MockServiceProvider: ServiceProviderProtocol {
         configurationService: ConfigurationServiceProtocol = MockConfigurationService(),
         deepLinkService: DeepLinkServiceProtocol = MockDeepLinkService(),
         apiEndpointService: ApiEndpointServiceProtocol = MockApiEndpointService(),
+        bffApiKeyService: BFFApiKeyServiceProtocol = MockBFFApiKeyService(),
         hapticsService: HapticsServiceProtocol = MockHapticsService(),
         reachabilityService: ReachabilityServiceProtocol = MockReachabilityService(),
         navigationService: NavigationServiceProtocol = MockNavigationService(),
@@ -38,12 +39,11 @@ public final class MockServiceProvider: ServiceProviderProtocol {
         storageService: StorageServiceProtocol? = MockStorageService(),
         userDefaults: UserDefaultsProtocol = MockUserDefaults(),
         productService: ProductServiceProtocol = MockProductService(),
-        brandsService: BrandsServiceProtocol = MockBrandsService(),
+        searchService: SearchServiceProtocol = MockSearchService(),
         webUrlProvider: WebURLProviderProtocol = MockWebUrlProvider(),
         notificationsService: NotificationsServiceProtocol = MockNotificationsServiceProtocol(),
-        searchService: SearchServiceProtocol = MockSearchService(),
         webViewConfigurationService: WebViewConfigurationServiceProtocol = MockWebViewConfigurationService(),
-        bagService: BagServiceProtocol = MockBagService(),
+        cartService: CartServiceProtocol = MockCartService(),
         wishlistService: WishlistServiceProtocol = MockWishlistService(),
         sessionService: SessionServiceProtocol = MockSessionService()
     ) {
@@ -52,6 +52,7 @@ public final class MockServiceProvider: ServiceProviderProtocol {
         self.configurationService = configurationService
         self.deepLinkService = deepLinkService
         self.apiEndpointService = apiEndpointService
+        self.bffApiKeyService = bffApiKeyService
         self.hapticsService = hapticsService
         self.reachabilityService = reachabilityService
         self.navigationService = navigationService
@@ -59,18 +60,12 @@ public final class MockServiceProvider: ServiceProviderProtocol {
         self.storageService = storageService
         self.userDefaults = userDefaults
         self.productService = productService
-        self.brandsService = brandsService
+        self.searchService = searchService
         self.webUrlProvider = webUrlProvider
         self.notificationsService = notificationsService
-        self.searchService = searchService
         self.webViewConfigurationService = webViewConfigurationService
-        self.bagService = bagService
+        self.cartService = cartService
         self.wishlistService = wishlistService
         self.sessionService = sessionService
-    }
-
-    public var onResetServicesCalled: (() -> Void)?
-    public func resetServices() {
-        onResetServicesCalled?()
     }
 }

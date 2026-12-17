@@ -4,7 +4,8 @@ import SwiftUI
 public struct ThemedToolbarTitle: View {
     private enum Constants {
         static let logoWidth = 100.0
-        static let logoHeight = 23.2
+        // MINDERA/ALFIE wordmark aspect (160x49) → height at 100pt wide.
+        static let logoHeight = 30.6
         static let titleFontSize = 18.0
     }
 
@@ -18,7 +19,7 @@ public struct ThemedToolbarTitle: View {
     private let tint: Color
     private let accessibilityId: String
 
-    public init(style: TitleStyle, tint: Color = Colors.primary.mono900, accessibilityId: String = "") {
+    public init(style: TitleStyle, tint: Color = DesignSystem.shared.color.contentContentPrimary, accessibilityId: String = "") {
         self.style = style
         self.tint = tint
         self.accessibilityId = accessibilityId
@@ -27,7 +28,7 @@ public struct ThemedToolbarTitle: View {
     public var body: some View {
         switch style {
         case .logo:
-            Image("Logo")
+            Image(ThemedImage.splashLogo.literalName, bundle: ThemedImage.splashLogo.bundle)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
@@ -38,23 +39,23 @@ public struct ThemedToolbarTitle: View {
         case .leftText(let text, let subtitle):
             VStack(alignment: .leading) {
                 Text(text)
-                    .font(Font(theme.font.header.h2))
+                    .font(Font(theme.font.heading.medium.uiFont))
                     .foregroundStyle(tint)
                     .accessibilityIdentifier(accessibilityId)
 
                 if let subtitle {
-                    Text.build(theme.font.tiny.normal(subtitle))
-                        .foregroundStyle(Colors.primary.mono500)
+                    Text.build(theme.font.body.small(subtitle))
+                        .foregroundStyle(theme.color.contentContentTerciary)
                 }
             }
-            .padding(.vertical, Spacing.space200)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
 
         case .text(let text):
             Text(text)
-                .font(Font(theme.font.paragraph.normal.withSize(18)))
+                .font(Font(theme.font.body.medium.uiFont.withSize(18)))
                 .foregroundStyle(tint)
                 .accessibilityIdentifier(accessibilityId)
-                .padding(.vertical, Spacing.space200)
+                .padding(.vertical, theme.sizing.spacingSpacingMd)
         }
     }
 }

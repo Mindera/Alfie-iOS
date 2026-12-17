@@ -3,10 +3,6 @@ import SwiftUI
 import Utils
 
 public struct PaginatedControl: View {
-    private enum Constants {
-        static var chevronIconSize: CGFloat { 16 }
-    }
-
     private let configuration: PaginatedControlConfiguration
     @Binding private var selectedIndex: Int
     private let itemsCount: Int
@@ -29,43 +25,45 @@ public struct PaginatedControl: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.space200) {
+        HStack(spacing: theme.sizing.spacingSpacingMd) {
             Button {
                 decrementIndex()
             } label: {
-                Icon.chevronLeft.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Constants.chevronIconSize, height: Constants.chevronIconSize)
-                    .tint(configuration.tintColor)
+                ThemedIcon(
+                    .chevronLeft,
+                    size: .small,
+                    tint: configuration.tintColor,
+                    accessibilityLabel: L10n.Accessibility.previousPage
+                )
             }
 
-            HStack(spacing: Spacing.space0) {
-                VStack(alignment: .trailing, spacing: Spacing.space0) {
+            HStack(spacing: theme.sizing.spacingSpacingNone) {
+                VStack(alignment: .trailing, spacing: theme.sizing.spacingSpacingNone) {
                     Text(String(selectedIndex + 1))
-                        .font(Font(theme.font.tiny.normal))
+                        .font(Font(theme.font.body.small.uiFont))
                         .foregroundStyle(configuration.textColor)
                         .animation(.emphasized, value: selectedIndex)
                         // safe width to avoid view self sizing for every change
                         .frame(minWidth: 16, alignment: .trailing)
                 }
 
-                Text.build(theme.font.tiny.normal(configuration.pageSeparator))
+                Text.build(theme.font.body.small(configuration.pageSeparator))
                     .foregroundStyle(configuration.textColor)
 
                 Text(String(itemsCount))
-                    .font(Font(theme.font.tiny.normal))
+                    .font(Font(theme.font.body.small.uiFont))
                     .foregroundStyle(configuration.textColor)
-                    .padding(.trailing, Spacing.space100)
+                    .padding(.trailing, theme.sizing.spacingSpacingXs)
             }
             Button {
                 incrementIndex()
             } label: {
-                Icon.chevronRight.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Constants.chevronIconSize, height: Constants.chevronIconSize)
-                    .tint(configuration.tintColor)
+                ThemedIcon(
+                    .chevronRight,
+                    size: .small,
+                    tint: configuration.tintColor,
+                    accessibilityLabel: L10n.Accessibility.nextPage
+                )
             }
         }
     }

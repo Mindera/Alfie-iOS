@@ -7,7 +7,6 @@ import SwiftUI
 
 struct ProductListingFilterBar: View {
     @Binding private var selectedStyle: ProductListingListStyle
-    @State private var opacity: CGFloat = .zero
     private var isLoading: Bool
     private var total: Int
     private var filterAction: () -> Void
@@ -26,50 +25,34 @@ struct ProductListingFilterBar: View {
 
     public var body: some View {
         HStack {
-            filterView
+            ProductListingListStyleSelector(selectedStyle: $selectedStyle)
             Spacer()
             resultInfoView
-                .animation(.emphasizedDecelerate, value: opacity)
-                .opacity(opacity)
+                // Derived, not stored: as stored state raised only by `onChange`, the count stayed
+                // invisible whenever the bar was born already loaded, since no transition occurred.
+                .opacity(isLoading ? .zero : Constants.fullOpacityResults)
+                .animation(.emphasizedDecelerate, value: isLoading)
             Spacer()
-            ProductListingListStyleSelector(selectedStyle: $selectedStyle)
+            refineButton
         }
-        .onChange(of: isLoading) { newValue in
-            if !newValue {
-                withAnimation {
-                    opacity = Constants.fullOpacityResults
-                }
-            }
-        }
-        .padding(.horizontal, Spacing.space200)
-        .frame(minHeight: Constants.barMinHeight)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
+        .padding(.vertical, theme.sizing.spacingSpacing2xs)
     }
 
-    private var filterView: some View {
+    private var refineButton: some View {
         Button {
             filterAction()
         } label: {
-            HStack(spacing: Spacing.space100) {
-                Icon.filter.image
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(size: Constants.filterIcon)
-                    .tint(Colors.primary.mono900)
-                Text
-                    .build(
-                        theme.font.paragraph.normal(L10n.Plp.Refine.Button.cta)
-                    )
-                    .foregroundStyle(Colors.primary.mono900)
-            }
+            Text.build(theme.font.link.medium(L10n.Plp.Refine.Button.cta, underline: true))
+                .foregroundStyle(theme.color.linkLinkPrimaryDefault)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(AccessibilityID.ProductListing.filterButton)
     }
 
     private var resultInfoView: some View {
-        Text.build(theme.font.tiny.normal(L10n.Plp.NumberOfResults.message(total)))
-            .foregroundStyle(Colors.primary.mono500)
+        Text.build(theme.font.body.small(L10n.Plp.NumberOfResults.message(total)))
+            .foregroundStyle(theme.color.contentContentTerciary)
             .accessibilityIdentifier(AccessibilityID.ProductListing.resultsLabel)
     }
 
@@ -77,10 +60,7 @@ struct ProductListingFilterBar: View {
 
     private enum Constants {
         static let fullOpacityResults: CGFloat = 1
-        static let barMinHeight: CGFloat = 60.0
-        static let filterIcon: CGFloat = 16.0
     }
-
 }
 
 #Preview {

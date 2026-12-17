@@ -5,51 +5,41 @@ import SwiftUI
 struct TabBarItemView: View {
     private let tab: Model.Tab
     @Binding private var currentTab: Model.Tab
-    @Binding private var badgeValue: Int?
-    private let namespace: Namespace.ID
+    private let badgeValue: Int?
     private let popToRootAction: (Model.Tab) -> Void
 
     init(
         tab: Model.Tab,
         currentTab: Binding<Model.Tab>,
-        badgeValue: Binding<Int?>,
-        namespace: Namespace.ID,
+        badgeValue: Int?,
         popToRootAction: @escaping (Model.Tab) -> Void
     ) {
         self.tab = tab
         _currentTab = currentTab
-        _badgeValue = badgeValue
-        self.namespace = namespace
+        self.badgeValue = badgeValue
         self.popToRootAction = popToRootAction
     }
 
     var body: some View {
-        VStack(spacing: Spacing.space100) {
-            if tab == currentTab {
-                Colors.primary.mono900
-                    .frame(height: Constants.lineHeight)
-                    .offset(y: Constants.offsetLineSelected)
-                    .matchedGeometryEffect(id: Constants.effectID, in: namespace)
-            } else {
-                Color.clear.frame(height: Constants.lineHeight)
-            }
-            tab.icon.image
+        let isSelected = tab == currentTab
+        return VStack(spacing: theme.sizing.spacingSpacingXs) {
+            tab.icon(isSelected: isSelected).image
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(size: Constants.iconSize)
-                .foregroundStyle(tab == currentTab ? Colors.primary.black : Colors.primary.mono300)
-                .badgeView(badgeValue: $badgeValue)
-            if tab == currentTab {
-                Text.build(theme.font.small.bold(tab.title))
-                    .foregroundStyle(Colors.primary.mono900)
-            } else {
-                Text.build(theme.font.small.normal(tab.title))
-                    .foregroundStyle(Colors.primary.mono500)
-            }
+                .frame(width: theme.sizing.iconsIconMedium, height: theme.sizing.iconsIconMedium)
+                .foregroundStyle(Style.iconColour(isSelected: isSelected))
+                .badgeView(badgeValue: .constant(badgeValue))
+            Text.build(Style.labelStyle(isSelected: isSelected)(tab.title))
+                .foregroundStyle(Style.labelColour(isSelected: isSelected))
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, theme.sizing.spacingSpacingXs)
+        .contentShape(Rectangle())
         .accessibilityElement()
         .accessibilityIdentifier(tab.accessibilityId)
+        .accessibilityLabel(tab.title)
+        .accessibilityValue(badgeAccessibilityValue)
         .onTapGesture {
             if currentTab != tab {
                 currentTab = tab
@@ -60,10 +50,24 @@ struct TabBarItemView: View {
         .animation(.emphasizedDecelerate, value: currentTab)
     }
 
-    private enum Constants {
-        static let effectID: String = "underline"
-        static let lineHeight: CGFloat = 2
-        static let offsetLineSelected: CGFloat = -1
-        static let iconSize: CGSize = .init(width: 24, height: 24)
+    /// The badge is drawn inside an element that ignores its children, so its `Text` is invisible
+    /// to VoiceOver and unreachable to XCUITest. Carrying the count as the element's value puts it
+    /// back within reach of both without splitting the tab into several elements.
+    private var badgeAccessibilityValue: String {
+        badgeValue.map(L10n.Accessibility.bagBadge) ?? ""
+    }
+
+    enum Style: ThemeReading {
+        static func iconColour(isSelected: Bool) -> Color {
+            isSelected ? theme.color.contentContentPrimary : theme.color.contentContentPrimaryDisabled
+        }
+
+        static func labelColour(isSelected: Bool) -> Color {
+            isSelected ? theme.color.contentContentPrimary : theme.color.contentContentTerciary
+        }
+
+        static func labelStyle(isSelected: Bool) -> ThemedTypographyStyle {
+            isSelected ? theme.font.label.smallBold : theme.font.label.small
+        }
     }
 }

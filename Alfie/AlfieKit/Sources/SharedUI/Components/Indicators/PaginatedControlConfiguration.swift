@@ -8,9 +8,9 @@ public struct PaginatedControlConfiguration {
     let infiniteScrollingEnabled: Bool
 
     public init(
-        backgroundColor: Color = Colors.primary.white,
-        tintColor: Color = Colors.primary.mono900,
-        textColor: Color = Colors.primary.mono900,
+        backgroundColor: Color = DesignSystem.shared.color.surfaceBackgroundPrimary,
+        tintColor: Color = DesignSystem.shared.color.contentContentPrimary,
+        textColor: Color = DesignSystem.shared.color.contentContentPrimary,
         pageSeparator: String = "/",
         infiniteScrollingEnabled: Bool = true
     ) {

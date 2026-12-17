@@ -3,11 +3,15 @@ import SwiftUI
 // MARK: - SortByView
 
 public struct SortByView: View {
-    @Binding private var sortBy: SortByType
-    private var title: String
+    /// Optional because no sort is pre-selected — the BFF's own default applies until the user
+    /// picks one, and a radio group cannot otherwise represent "nothing chosen".
+    @Binding private var sortBy: SortByType?
+    /// `nil` omits the in-content heading, for hosts that already title the surface — the refine
+    /// sub-screen carries "Sort By" in its navigation bar and would otherwise show it twice.
+    private var title: String?
     private var options: [SortByItemProtocol]
 
-    public init(sortBy: Binding<SortByType>, title: String, options: [SortByItemProtocol]) {
+    public init(sortBy: Binding<SortByType?>, title: String?, options: [SortByItemProtocol]) {
         _sortBy = sortBy
         self.title = title
         self.options = options
@@ -15,16 +19,17 @@ public struct SortByView: View {
 
     public var body: some View {
         VStack(alignment: .leading) {
-            HStack {
-                Text(title)
-                    .font(Constants.fontTitle)
-                    .foregroundStyle(Colors.primary.mono900)
-                Spacer()
+            if let title {
+                HStack {
+                    Text.build(theme.font.body.medium(title))
+                        .foregroundStyle(theme.color.contentContentPrimary)
+                    Spacer()
+                }
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
             }
-            .padding(.horizontal, Spacing.space200)
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
-                    HStack(spacing: Spacing.space075) {
+                    HStack(spacing: theme.sizing.spacingSpacingXs) {
                         ForEach(options, id: \.value) { option in
                             Button {
                                 sortBy = option.value
@@ -32,25 +37,25 @@ public struct SortByView: View {
                                     reader.scrollTo(option.value, anchor: .center)
                                 }
                             } label: {
-                                HStack(spacing: Spacing.space100) {
+                                HStack(spacing: theme.sizing.spacingSpacingXs) {
                                     if let icon = option.icon {
                                         icon.image
                                             .renderingMode(.template)
                                             .resizable()
                                             .scaledToFit()
                                             .frame(size: Constants.iconSize)
-                                            .tint(Colors.primary.mono900)
-                                            .padding(.vertical, Spacing.space150)
-                                            .padding(.leading, Spacing.space150)
+                                            .foregroundStyle(theme.color.contentContentPrimary)
+                                            .padding(.vertical, theme.sizing.spacingSpacingSm)
+                                            .padding(.leading, theme.sizing.spacingSpacingSm)
                                     }
-                                    Text.build(theme.font.small.bold(option.title))
-                                        .foregroundStyle(Colors.primary.mono900)
-                                        .padding(.trailing, Spacing.space150)
-                                        .padding(.vertical, Spacing.space150)
-                                        .padding(.leading, option.icon == nil ? Spacing.space150 : 0)
+                                    Text.build(theme.font.body.small(option.title))
+                                        .foregroundStyle(theme.color.contentContentPrimary)
+                                        .padding(.trailing, theme.sizing.spacingSpacingSm)
+                                        .padding(.vertical, theme.sizing.spacingSpacingSm)
+                                        .padding(.leading, option.icon == nil ? theme.sizing.spacingSpacingSm : 0)
                                 }
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: CornerRadius.s)
+                                    RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
                                         .stroke(
                                             colorForOptionBorder(option.value),
                                             lineWidth: Constants.borderLineWidth
@@ -61,7 +66,7 @@ public struct SortByView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, Spacing.space200)
+                    .padding(.horizontal, theme.sizing.spacingSpacingMd)
                 }
                 .scrollIndicators(.hidden)
             }
@@ -69,18 +74,16 @@ public struct SortByView: View {
     }
 
     private func colorForOptionBorder(_ option: SortByType) -> Color {
-        option == sortBy ? Colors.primary.mono900 : Colors.primary.mono100
+        option == sortBy ? theme.color.contentContentPrimary : theme.color.borderSoft
     }
 
     private enum Constants {
-        static let titleFontSize: CGFloat = 18
         static let borderLineWidth: CGFloat = 1
         static let iconSize: CGSize = .init(width: 16, height: 16)
-        static let fontTitle: Font = ThemeProvider.shared.font.paragraph.normal.withSize(Constants.titleFontSize).font
         static let scrollBuffer: CGFloat = 1
     }
 }
 
 #Preview {
-    SortByView(sortBy: .constant(.alphaDesc), title: "Sort By", options: [])
+    SortByView(sortBy: .constant(nil), title: "Sort By", options: [])
 }

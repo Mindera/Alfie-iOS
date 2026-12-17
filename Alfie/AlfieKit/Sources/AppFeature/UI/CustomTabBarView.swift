@@ -5,44 +5,42 @@ import SwiftUI
 struct CustomTabBarView: View {
     private let tabs: [Model.Tab]
     @Binding private var currentTab: Model.Tab
-    @Namespace private var namespace
-    @State private var badgeNumbers: [Model.Tab: Int?] = [:]
+    private let bagBadgeValue: Int?
     private let popToRootAction: (Model.Tab) -> Void
 
     init(
         tabs: [Model.Tab],
         currentTab: Binding<Model.Tab>,
+        bagBadgeValue: Int?,
         popToRootAction: @escaping (Model.Tab) -> Void
     ) {
         self.tabs = tabs
         _currentTab = currentTab
+        self.bagBadgeValue = bagBadgeValue
         self.popToRootAction = popToRootAction
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space0) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingNone) {
             Divider()
-            HStack(spacing: Spacing.space0) {
+                .overlay(theme.color.borderSoft)
+            HStack(spacing: theme.sizing.spacingSpacingNone) {
                 ForEach(tabs, id: \.self) { tab in
                     TabBarItemView(
                         tab: tab,
                         currentTab: $currentTab,
-                        badgeValue: .init(get: { badgeValueFor(tab) }, set: { _ in }),
-                        namespace: namespace.self,
+                        badgeValue: badgeValueFor(tab),
                         popToRootAction: popToRootAction
                     )
-                    .simultaneousGesture(TapGesture().onEnded { _ in badgeNumbers[tab] = nil })
                 }
             }
         }
-        .background(Colors.primary.white)
-        .frame(width: UIScreen.main.bounds.width)
+        .background(theme.color.surfaceBackgroundPrimary)
+        .frame(maxWidth: .infinity)
     }
 
+    // The bag is the only tab carrying a badge today.
     private func badgeValueFor(_ tab: Model.Tab) -> Int? {
-        guard let value = badgeNumbers[tab] else {
-            return nil
-        }
-        return value
+        tab == .bag ? bagBadgeValue : nil
     }
 }

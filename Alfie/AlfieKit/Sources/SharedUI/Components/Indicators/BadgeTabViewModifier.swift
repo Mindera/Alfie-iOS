@@ -17,12 +17,12 @@ public struct BadgeTabViewModifier: ViewModifier {
     }
 
     private func setAppearance() {
-        UITabBarItem.appearance().badgeColor = Colors.secondary.red700.ui
+        UITabBarItem.appearance().badgeColor = theme.color.surfaceBackgroundDestructive.ui
 
-        let font = theme.font.tiny.normal
+        let font = theme.font.body.small.uiFont
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: Colors.primary.white.ui,
+            .foregroundColor: theme.color.contentContentInvertedPrimary.ui,
         ]
         UITabBarItem.appearance().setBadgeTextAttributes(attributes, for: .normal)
         UITabBarItem.appearance().setBadgeTextAttributes(attributes, for: .selected)

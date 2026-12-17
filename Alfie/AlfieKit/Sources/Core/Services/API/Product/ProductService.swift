@@ -10,45 +10,35 @@ public final class ProductService: ProductServiceProtocol {
         self.bffClient = bffClient
     }
 
-    public func getProduct(id: String) async throws -> Product {
-        do {
-            return try await bffClient.getProduct(id: id)
-        } catch let error as BFFRequestError where error.isNotFound {
-            throw BFFRequestError(type: .product(.noProduct))
-        } catch {
-            throw BFFRequestError(type: .product(.generic))
-        }
+    public func getProduct(handle: String) async throws -> Product {
+        try await bffClient.getProduct(handle: handle)
     }
 
-    public func productListing(
+    public func productByBarcode(_ barcode: String) async throws -> BarcodeMatch? {
+        try await bffClient.productByBarcode(barcode)
+    }
+
+    public func productList(
+        collectionHandle: String,
         after: String?,
         limit: Int,
-        categoryId: String?,
-        query: String?,
         sort: String?,
         filters: ProductFilterInput?
     ) async throws -> ProductListing {
-        do {
-            return try await bffClient.productListing(
-                after: after,
-                limit: limit,
-                categoryId: categoryId,
-                query: query,
-                sort: sort,
-                filters: filters
-            )
-        } catch let error as BFFRequestError {
-            // Only "no data" responses should surface as a noProducts state; genuine
-            // failures (network, decoding, server errors) get the generic product error so
-            // the UI can render an error state rather than a misleading empty list.
-            switch error.type {
-            case .emptyResponse, .product(.noProducts):
-                throw BFFRequestError(type: .product(.noProducts(category: categoryId, query: query, sort: sort)))
-            default:
-                throw BFFRequestError(type: .product(.generic))
-            }
-        } catch {
-            throw BFFRequestError(type: .product(.generic))
-        }
+        try await bffClient.productList(
+            collectionHandle: collectionHandle,
+            after: after,
+            limit: limit,
+            sort: sort,
+            filters: filters
+        )
+    }
+
+    public func categoryPriceRange(collectionHandle: String) async throws -> PriceRange? {
+        try await bffClient.categoryPriceRange(collectionHandle: collectionHandle)
+    }
+
+    public func relatedProducts(handle: String, limit: Int) async throws -> [Product] {
+        try await bffClient.relatedProducts(handle: handle, limit: limit)
     }
 }

@@ -144,24 +144,18 @@ struct DeepLinkDemoView: View {
     }
 
     private enum ShopLinks: String, CaseIterable {
-        case shop = "shop"
-        case brands = "brand"
-        case services = "services/store-services"
+        case shop
 
         var label: String {
             switch self {
             case .shop:
                 return "Shop"
-            case .brands:
-                return "Brands"
-            case .services:
-                return "Services"
             }
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space200) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
             mainTabsOptions
             categoriesOptions
             shopOptions
@@ -169,14 +163,14 @@ struct DeepLinkDemoView: View {
             customDeeplinkOption
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 
     // MARK: - Private
 
     @ViewBuilder private var mainTabsOptions: some View {
         DemoHelper.demoSectionHeader(title: "Main Tabs")
-            .padding(.bottom, Spacing.space200)
+            .padding(.bottom, theme.sizing.spacingSpacingMd)
 
         ForEach(TabLinks.allCases, id: \.self) { link in
             ThemedButton(text: link.label, style: .underline) {
@@ -187,7 +181,7 @@ struct DeepLinkDemoView: View {
 
     @ViewBuilder private var categoriesOptions: some View {
         DemoHelper.demoSectionHeader(title: "Categories")
-            .padding(.vertical, Spacing.space200)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
 
         ForEach(CategoriesLinks.allCases, id: \.self) { category in
             categoryView(category)
@@ -196,7 +190,7 @@ struct DeepLinkDemoView: View {
 
     @ViewBuilder private var shopOptions: some View {
         DemoHelper.demoSectionHeader(title: "Shop")
-            .padding(.vertical, Spacing.space200)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
 
         ForEach(ShopLinks.allCases, id: \.self) { shopLink in
             ThemedButton(text: shopLink.label, style: .underline) {
@@ -207,7 +201,7 @@ struct DeepLinkDemoView: View {
 
     @ViewBuilder private var productOptions: some View {
         DemoHelper.demoSectionHeader(title: "Product Details")
-            .padding(.vertical, Spacing.space200)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
 
         ForEach(ProductLinks.allCases, id: \.self) { product in
             ThemedButton(text: product.label, style: .underline) {
@@ -218,18 +212,18 @@ struct DeepLinkDemoView: View {
 
     @ViewBuilder private var customDeeplinkOption: some View {
         DemoHelper.demoSectionHeader(title: "Custom")
-            .padding(.vertical, Spacing.space200)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
 
-        HStack(alignment: .center, spacing: Spacing.space200) {
+        HStack(alignment: .center, spacing: theme.sizing.spacingSpacingMd) {
             VStack(alignment: .leading) {
-                ThemedInput($customWebPath, title: "Path")
+                TextInput(configuration: .init(text: $customWebPath, label: "Path"))
                     .textInputAutocapitalization(.never)
 
-                HStack(spacing: Spacing.space050) {
-                    Text.build(theme.font.small.normal("URL:"))
-                        .foregroundStyle(Colors.primary.mono400)
-                    Text.build(theme.font.small.normal(webViewUrl.absoluteString))
-                        .foregroundStyle(Colors.primary.mono900)
+                HStack(spacing: theme.sizing.spacingSpacing2xs) {
+                    Text.build(theme.font.body.small("URL:"))
+                        .foregroundStyle(theme.color.contentContentTerciary)
+                    Text.build(theme.font.body.small(webViewUrl.absoluteString))
+                        .foregroundStyle(theme.color.contentContentPrimary)
                 }
             }
 
@@ -243,7 +237,7 @@ struct DeepLinkDemoView: View {
 
     @ViewBuilder
     private func categoryView(_ category: CategoriesLinks) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.space200) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
             ThemedButton(text: category.label, style: .underline) {
                 open(url: buildUrl(category: category))
             }
@@ -259,7 +253,7 @@ struct DeepLinkDemoView: View {
         _ subCategory: SubCategoriesLinks,
         parentCategory: CategoriesLinks
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.space200) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
             ThemedButton(text: subCategory.label, style: .underline) {
                 open(url: buildUrl(category: parentCategory, subCategory: subCategory))
             }
@@ -268,7 +262,7 @@ struct DeepLinkDemoView: View {
                 subSubCategoryView(subSubCategory, parentSubCategory: subCategory, parentCategory: parentCategory)
             }
         }
-        .padding(.leading, Spacing.space300)
+        .padding(.leading, theme.sizing.spacingSpacingLg)
     }
 
     @ViewBuilder
@@ -277,7 +271,7 @@ struct DeepLinkDemoView: View {
         parentSubCategory: SubCategoriesLinks,
         parentCategory: CategoriesLinks
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.space200) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
             ThemedButton(text: subSubCategory.label, style: .underline) {
                 open(
                     url: buildUrl(
@@ -288,7 +282,7 @@ struct DeepLinkDemoView: View {
                 )
             }
         }
-        .padding(.leading, Spacing.space300)
+        .padding(.leading, theme.sizing.spacingSpacingLg)
     }
 
     private func buildUrl(

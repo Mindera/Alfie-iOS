@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Core
 import Model
 import SwiftUI
@@ -8,24 +9,29 @@ public struct VerticalProductCard: View {
     public typealias ProductUserActionHandler = (_ product: String, _ type: ProductUserActionType) -> Void
     public enum ProductUserActionType {
         case wishlist(isFavorite: Bool)
-        case remove
         case addToBag
     }
 
     private let viewModel: VerticalProductCardViewModel
     private let onUserAction: ProductUserActionHandler
     private let isFavorite: Bool
+    private let actionAccessibilityIdentifier: String?
+    private let actionAccessibilityLabel: String?
     @Binding public private(set) var isSkeleton: Bool
 
     public init(
         viewModel: VerticalProductCardViewModel,
         onUserAction: @escaping ProductUserActionHandler,
         isSkeleton: Binding<Bool> = .constant(false),
-        isFavorite: Bool = false
+        isFavorite: Bool = false,
+        actionAccessibilityIdentifier: String? = nil,
+        actionAccessibilityLabel: String? = nil
     ) {
         self.viewModel = viewModel
         self.onUserAction = onUserAction
         self.isFavorite = isFavorite
+        self.actionAccessibilityIdentifier = actionAccessibilityIdentifier
+        self.actionAccessibilityLabel = actionAccessibilityLabel
         self._isSkeleton = isSkeleton
     }
 
@@ -33,15 +39,12 @@ public struct VerticalProductCard: View {
         VStack(alignment: .leading, spacing: viewModel.configuration.verticalInterSpacing) {
             productImageView
                 .shimmering(while: $isSkeleton)
-                .accessibilityIdentifier(AccessibilityId.productImage)
+                .accessibilityIdentifier(AccessibilityID.ProductCard.image)
 
-            HStack(alignment: .lastTextBaseline, spacing: Spacing.space0) {
-                VStack(alignment: .leading, spacing: Spacing.space050) {
+            HStack(alignment: .lastTextBaseline, spacing: theme.sizing.spacingSpacingNone) {
+                VStack(alignment: .leading, spacing: theme.sizing.spacingSpacing2xs) {
                     productDesignerView
                     productNameView
-                    if !viewModel.configuration.hideDetails {
-                        productColorView
-                    }
                 }
 
                 if viewModel.configuration.size == .large && !viewModel.configuration.hidePrice {
@@ -63,7 +66,8 @@ public struct VerticalProductCard: View {
         }
         .frame(width: viewModel.configuration.cardSize.value)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productCard)
+        .accessibilityIdentifier(AccessibilityID.ProductCard.card)
+        .accessibilityHidden(isSkeleton)
     }
 
     @ViewBuilder private var productImageView: some View {
@@ -74,70 +78,52 @@ public struct VerticalProductCard: View {
                     .resizable()
                     .aspectRatio(Constants.imageAspectRatio, contentMode: .fit)
             },
-            placeholder: { Colors.primary.mono050 },
-            failure: { _ in Colors.primary.mono050 }
+            placeholder: { theme.color.surfaceForegroundPrimary },
+            failure: { _ in theme.color.surfaceForegroundPrimary }
         )
         .aspectRatio(Constants.imageAspectRatio, contentMode: .fill)
     }
 
     private var productDesignerView: some View {
         Text(viewModel.designer)
-            .font(Font(viewModel.configuration.textFont))
-            .foregroundStyle(Colors.primary.mono900)
+            .font(Font(viewModel.configuration.designerFont))
+            .foregroundStyle(theme.color.contentContentPrimary)
             .lineLimit(Constants.productDesignerLineLimit)
             .shimmeringMultiline(
                 while: $isSkeleton,
                 lines: Constants.productDesignerLineLimit,
-                font: viewModel.configuration.textFont
+                font: viewModel.configuration.designerFont
             )
-            .accessibilityIdentifier(AccessibilityId.productDesigner)
+            .accessibilityIdentifier(AccessibilityID.ProductCard.designer)
     }
 
     @ViewBuilder private var productNameView: some View {
         Text(viewModel.name)
-            .font(Font(viewModel.configuration.textFont))
-            .foregroundStyle(Colors.primary.mono500)
+            .font(Font(viewModel.configuration.nameFont))
+            .foregroundStyle(viewModel.configuration.nameColor)
+            .lineSpacing(max(0, viewModel.configuration.nameLineHeight - viewModel.configuration.nameFont.lineHeight))
             .frame(
-                height: (viewModel.configuration.textFont.lineHeight * CGFloat(Constants.productNameLineLimit)),
+                height: (viewModel.configuration.nameLineHeight * CGFloat(Constants.productNameLineLimit)),
                 alignment: .top
             )
             .lineLimit(Constants.productNameLineLimit)
             .shimmeringMultiline(
                 while: $isSkeleton,
                 lines: Constants.productNameLineLimit,
-                font: viewModel.configuration.textFont
+                font: viewModel.configuration.nameFont
             )
-            .accessibilityIdentifier(AccessibilityId.productName)
-    }
-
-    private var productColorView: some View {
-        HStack(spacing: Spacing.space100) {
-            if let colorTitle = viewModel.colorTitle {
-                Text(colorTitle)
-                    .font(Font(viewModel.configuration.smallTextFont))
-                    .foregroundStyle(Colors.primary.mono500)
-            }
-            if let color = viewModel.color {
-                Text(color)
-                    .font(Font(viewModel.configuration.smallTextFont))
-                    .foregroundStyle(Colors.primary.mono700)
-            }
-        }
-        .lineLimit(Constants.productColorLineLimit)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productColor)
+            .accessibilityIdentifier(AccessibilityID.ProductCard.name)
     }
 
     private var productPriceView: some View {
         PriceComponentView(type: viewModel.priceType, configuration: viewModel.configuration.priceConfiguration)
             .shimmering(while: $isSkeleton)
             .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(AccessibilityId.productPrice)
+            .accessibilityIdentifier(AccessibilityID.ProductCard.price)
     }
 
     @ViewBuilder private var addToBagView: some View {
         if
-            !viewModel.configuration.hideDetails,
             let outOfStockTitle = viewModel.outOfStockTitle,
             let addToBagTitle = viewModel.addToBagTitle {
             ThemedButton(
@@ -159,76 +145,41 @@ public struct VerticalProductCard: View {
         switch viewModel.configuration.size {
         case .small:
             EmptyView()
-        case .medium,
-             .large: // swiftlint:disable:this indentation_width
-            let topTrailingEdgePadding = viewModel.configuration.size == .medium ? Spacing.space050 : Spacing.space100
+
+        case .medium, .large:
+            let topTrailingEdgePadding = viewModel.configuration.size == .medium
+                ? theme.sizing.spacingSpacing2xs
+                : theme.sizing.spacingSpacingXs
             let iconSize = viewModel.configuration.size == .medium ? Constants.iconSmallSize : Constants.iconLargeSize
 
             Button(action: {
-                // swiftlint:disable vertical_whitespace_between_cases
-                switch viewModel.configuration.actionType {
-                case .wishlist:
-                    onUserAction(viewModel.productId, .wishlist(isFavorite: isFavorite))
-                case .remove:
-                    onUserAction(viewModel.productId, .remove)
-                }
-                // swiftlint:enable vertical_whitespace_between_cases
+                onUserAction(viewModel.productId, .wishlist(isFavorite: isFavorite))
             }, label: {
-                actionImage
+                (isFavorite ? Icon.heartFill.image : Icon.heart.image)
                     .resizable()
                     .scaledToFit()
                     .frame(width: iconSize, height: iconSize)
-                    .foregroundStyle(Colors.primary.black, Colors.primary.white)
+                    .foregroundStyle(theme.color.contentContentPrimary, theme.color.surfaceBackgroundPrimary)
+                    .padding([.top, .trailing], topTrailingEdgePadding)
+                    .frame(
+                        minWidth: Constants.actionMinTapSize,
+                        minHeight: Constants.actionMinTapSize,
+                        alignment: .topTrailing
+                    )
+                    .contentShape(Rectangle())
             })
-            .padding([.top, .trailing], topTrailingEdgePadding)
-            .accessibilityIdentifier(actionViewAccessibilityIdentifier)
+            .accessibilityIdentifier(actionAccessibilityIdentifier ?? AccessibilityID.ProductCard.wishlistButton)
+            .accessibilityLabel(Text(actionAccessibilityLabel ?? L10n.Accessibility.wishlist))
         }
     }
 }
 
-// MARK: - Private Properties
-
-private extension VerticalProductCard {
-    var actionImage: Image {
-        // swiftlint:disable vertical_whitespace_between_cases
-        switch viewModel.configuration.actionType {
-        case .wishlist:
-            isFavorite ? Icon.heartFill.image : Icon.heart.image
-        case .remove:
-            Icon.closeCircleFill.image
-        }
-        // swiftlint:enable vertical_whitespace_between_cases
-    }
-
-    var actionViewAccessibilityIdentifier: String {
-        // swiftlint:disable vertical_whitespace_between_cases
-        switch viewModel.configuration.actionType {
-        case .wishlist:
-            AccessibilityId.productWishlistButton
-        case .remove:
-            AccessibilityId.productRemoveFromWishlistButton
-        }
-        // swiftlint:enable vertical_whitespace_between_cases
-    }
-}
-
-private enum AccessibilityId {
-    static let productCard = "product-card"
-    static let productImage = "product-image"
-    static let productDesigner = "product-designer"
-    static let productName = "product-name"
-    static let productColor = "product-color"
-    static let productPrice = "product-price-component"
-    static let productWishlistButton = "product-add-wishlist-btn"
-    static let productRemoveFromWishlistButton = "product-remove-from-wishlist-btn"
-}
-
-private enum Constants {
+private enum Constants: ThemeReading {
     static let productDesignerLineLimit: Int = 1
     static let productNameLineLimit: Int = 2
-    static let productColorLineLimit: Int = 1
-    static let iconSmallSize: CGFloat = 24
-    static let iconLargeSize: CGFloat = 32
+    static var iconSmallSize: CGFloat { theme.sizing.iconsIconMedium }
+    static var iconLargeSize: CGFloat { theme.sizing.iconsIconLarge }
+    static var actionMinTapSize: CGFloat { theme.sizing.spacingSpacing3xl }
     static let imageAspectRatio: CGFloat = 0.75
 }
 

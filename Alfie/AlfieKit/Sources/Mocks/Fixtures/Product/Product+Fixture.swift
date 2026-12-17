@@ -3,8 +3,8 @@ import Model
 
 extension Product {
     public static func fixture(id: String = UUID().uuidString,
-                               styleNumber: String = String(UUID().uuidString.prefix(8)),
-                               name: String = "",
+                               styleNumber: String = "0273393",
+                               name: String = "Nolita SW Signature Loafer",
                                brand: Brand = .fixture(),
                                shortDescription: String = "",
                                longDescription: String? = nil,
@@ -30,13 +30,19 @@ extension Product {
 }
 
 extension Product.Variant {
-    public static func fixture(sku: String = UUID().uuidString,
-                               size: Product.ProductSize? = nil,
+    /// `size` defaults to a real, *stable* size rather than nil: a sizeless variant cannot reach
+    /// the colour x size derivation at all, which is how four green colour tests used to pass
+    /// without ever crossing the seam they were written for. Stable so that two default variants
+    /// read as one size, not two invented ones — pass an explicit size to vary the axis.
+    public static func fixture(id: String? = nil,
+                               sku: String = UUID().uuidString,
+                               size: Product.ProductSize? = .fixture(id: "fixture-size", value: "M"),
                                colour: Product.Colour? = nil,
                                attributes: AttributeCollection? = nil,
                                stock: Int = 1,
                                price: Price = .fixture()) -> Product.Variant {
-        .init(sku: sku,
+        .init(id: id,
+              sku: sku,
               size: size,
               colour: colour,
               attributes: attributes,
@@ -48,7 +54,7 @@ extension Product.Variant {
 extension Product.Colour {
     public static func fixture(id: String = UUID().uuidString,
                                swatch: MediaImage? = nil,
-                               name: String = "",
+                               name: String = "Black",
                                media: [Media] = []) -> Product.Colour {
         .init(id: id,
               swatch: swatch,

@@ -1,0 +1,111 @@
+import AlicerceLogging
+@testable import Core
+import Foundation
+import Mocks
+import Model
+import XCTest
+
+final class BFFClientServiceErrorTests: XCTestCase {
+    private var reporter: SpyErrorReporter!
+    private var sut: BFFClientService!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        reporter = SpyErrorReporter()
+        sut = try .overStubbedGraphQL(errorReporter: reporter)
+    }
+
+    override func tearDownWithError() throws {
+        StubGraphQLProtocol.reset()
+        sut = nil
+        reporter = nil
+        try super.tearDownWithError()
+    }
+
+    func test_get_cart_not_found_status_throws_and_reports_cart_not_found() async {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":null,"errors":[{"message":"gone","extensions":{"status":404}}]}"#)
+
+        let error = await capturedError { try await self.sut.getCart(cartId: "c1") }
+
+        XCTAssertEqual(error?.type, .cart(.cartNotFound))
+        XCTAssertEqual(reporter.reports.map(\.type), [.cart(.cartNotFound)])
+        XCTAssertEqual(reporter.reports.map(\.operationName), ["CartQuery"])
+    }
+
+    func test_create_cart_not_found_status_stays_generic_rather_than_cart_not_found() async {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":null,"errors":[{"message":"gone","extensions":{"status":404}}]}"#)
+
+        let error = await capturedError { try await self.sut.createCart(lines: []) }
+
+        XCTAssertEqual(error?.type, .generic)
+        XCTAssertEqual(reporter.reports.map(\.type), [.generic])
+    }
+
+    func test_invalid_credentials_code_outside_sign_in_stays_generic() async {
+        StubGraphQLProtocol.response = .graphQL(
+            #"{"data":null,"errors":[{"message":"wrong","extensions":{"code":"ERR_INVALID_CREDENTIALS"}}]}"#
+        )
+
+        let error = await capturedError { try await self.sut.productByBarcode("123") }
+
+        XCTAssertEqual(error?.type, .generic)
+    }
+
+    func test_rate_limited_code_throws_and_reports_rate_limited() async {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":null,"errors":[{"message":"slow","extensions":{"code":"RATE_LIMITED"}}]}"#)
+
+        let error = await capturedError { try await self.sut.productByBarcode("123") }
+
+        XCTAssertEqual(error?.type, .rateLimited(retryAfter: nil))
+        XCTAssertEqual(reporter.reports.map(\.graphqlErrorCode), ["RATE_LIMITED"])
+    }
+
+    func test_transport_timeout_throws_timeout() async {
+        StubGraphQLProtocol.response = .failure(URLError(.timedOut))
+
+        let error = await capturedError { try await self.sut.productByBarcode("123") }
+
+        XCTAssertEqual(error?.type, .timeout)
+    }
+
+    func test_graphql_errors_alongside_data_throw_rather_than_return_the_data() async {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null},"errors":[{"message":"partial"}]}"#)
+
+        let error = await capturedError { try await self.sut.productByBarcode("123") }
+
+        XCTAssertEqual(error?.type, .generic)
+    }
+
+    func test_successful_response_reports_nothing() async throws {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        let match = try await sut.productByBarcode("123")
+
+        XCTAssertNil(match)
+        XCTAssertTrue(reporter.reports.isEmpty)
+    }
+
+    private func capturedError(_ operation: () async throws -> some Any) async -> BFFRequestError? {
+        do {
+            _ = try await operation()
+            XCTFail("Expected a BFFRequestError")
+            return nil
+        } catch {
+            return error as? BFFRequestError
+        }
+    }
+}
+
+private final class SpyErrorReporter: BFFErrorReporterProtocol {
+    struct Report {
+        let type: BFFRequestError.BFFRequestErrorType
+        let operationName: String
+        let graphqlErrorCode: String?
+    }
+
+    private(set) var reports: [Report] = []
+
+    func report(error: BFFRequestError, operationName: String, httpStatus: Int?, graphqlErrorCode: String?) {
+        reports.append(Report(type: error.type, operationName: operationName, graphqlErrorCode: graphqlErrorCode))
+    }
+}

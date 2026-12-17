@@ -22,11 +22,11 @@ struct ShimmerEffectModifier: ViewModifier {
         animateOnStateTransition: Bool = true
     ) {
         self._isLoading = isLoading
-        self.shouldShowShimmer = isLoading.wrappedValue
+        self._shouldShowShimmer = State(initialValue: isLoading.wrappedValue)
         self.cornerRadius = cornerRadius
         self.blurRadius = blurRadius
-        self.lighterShimmerColor = customLighterShimmerColor ?? Colors.primary.mono200
-        self.darkerShimmerColor = customDarkerShimmerColor ?? Colors.primary.mono300
+        self.lighterShimmerColor = customLighterShimmerColor ?? Self.theme.color.borderSoft
+        self.darkerShimmerColor = customDarkerShimmerColor ?? Self.theme.color.borderStrong
         self.disabledWhileShimmering = disabledWhileShimmering
         self.animateOnStateTransition = animateOnStateTransition
     }
@@ -49,7 +49,7 @@ struct ShimmerEffectModifier: ViewModifier {
                                 endPoint: endPoint
                             )
                         )
-                        .cornerRadius(cornerRadius)
+                        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
                         .blur(radius: blurRadius)
                 }
                 .task {
@@ -58,7 +58,7 @@ struct ShimmerEffectModifier: ViewModifier {
                         endPoint = .init(x: 3, y: 0.5)
                     }
                 }
-                .onChange(of: isLoading) { newValue in
+                .onChange(of: isLoading) { _, newValue in
                     withAnimation(animateOnStateTransition ? .easeIn(duration: 1) : .none) {
                         shouldShowShimmer = newValue
                     }

@@ -24,7 +24,7 @@ public struct WebView<ViewModel: WebViewModelProtocol>: View {
                 }
             } else {
                 errorView
-                    .padding(.horizontal, Spacing.space200)
+                    .padding(.horizontal, theme.sizing.spacingSpacingMd)
             }
         }
         .onAppear {
@@ -44,11 +44,10 @@ public struct WebView<ViewModel: WebViewModelProtocol>: View {
 
     private var errorView: some View {
         ErrorView(
-            spacing: Spacing.space500,
+            spacing: theme.sizing.spacingSpacing2xl,
             iconSize: Constants.errorViewIconSize,
-            title: theme.font.header.h2(L10n.WebView.ErrorView.title),
-            message: theme.font.paragraph.normal(L10n.WebView.ErrorView.Generic.message),
-            messageColor: Colors.primary.mono600,
+            title: theme.font.heading.medium(L10n.WebView.ErrorView.title),
+            message: theme.font.body.medium(L10n.WebView.ErrorView.Generic.message),
             buttons: [
                 .init(cta: L10n.WebView.ErrorView.Button.cta) {
                     viewModel.tryAgain()
@@ -81,7 +80,7 @@ private struct WebViewRepresentable<ViewModel: WebViewModelProtocol>: UIViewRepr
         config.allowsInlineMediaPlayback = true
 
         let webView = CustomWebViewNoAccessory(frame: .zero, configuration: config)
-        webView.backgroundColor = Colors.primary.white.ui
+        webView.backgroundColor = theme.color.surfaceBackgroundPrimary.ui
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
 

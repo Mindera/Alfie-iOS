@@ -1,0 +1,111 @@
+import SwiftUI
+
+// MARK: - DesignSystemProtocol
+
+/// Single entry point for the semantic design tokens (ADR 0006): `color` and `sizing` vend the
+/// generated `Theme` and `Sizing` enums, `font` the typography provider.
+public protocol DesignSystemProtocol {
+    var color: Theme.Type { get }
+    var sizing: Sizing.Type { get }
+    var font: TypographyProviderProtocol { get }
+
+    func setupAppearance()
+}
+
+// MARK: - DesignSystem
+
+public class DesignSystem: DesignSystemProtocol {
+    public static var shared = DesignSystem()
+
+    public let color = Theme.self
+    public let sizing = Sizing.self
+    public let font: TypographyProviderProtocol
+
+    public init(font: TypographyProviderProtocol = TypographyProvider()) {
+        self.font = font
+        setupAppearance()
+    }
+
+    public func setupAppearance() {
+        let attributesNormal: [NSAttributedString.Key: Any] = [
+            .font: font.heading.small.uiFont,
+            .foregroundColor: color.contentContentPrimary.ui,
+        ]
+        UIBarButtonItem.appearance().setTitleTextAttributes(attributesNormal, for: .normal)
+
+        UIBarButtonItem.appearance().tintColor = color.contentContentPrimary.ui
+
+        setNavigationBarAppearance()
+        setTabBarAppearance()
+    }
+
+    private func setNavigationBarAppearance() {
+        let backgroundColor = color.surfaceBackgroundPrimary.ui
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundColor = backgroundColor
+
+        let backButtonAppearance = UIBarButtonItemAppearance(style: .plain)
+        let hiddenTitleAttributes: [NSAttributedString.Key: Any] = [
+            .foregroundColor: UIColor.clear
+        ]
+        backButtonAppearance.focused.titleTextAttributes = hiddenTitleAttributes
+        backButtonAppearance.disabled.titleTextAttributes = hiddenTitleAttributes
+        backButtonAppearance.highlighted.titleTextAttributes = hiddenTitleAttributes
+        backButtonAppearance.normal.titleTextAttributes = hiddenTitleAttributes
+
+        backButtonAppearance.focused.titlePositionAdjustment = .init(horizontal: -44, vertical: 0)
+        backButtonAppearance.disabled.titlePositionAdjustment = .init(horizontal: -44, vertical: 0)
+        backButtonAppearance.highlighted.titlePositionAdjustment = .init(horizontal: -44, vertical: 0)
+        backButtonAppearance.normal.titlePositionAdjustment = .init(horizontal: -44, vertical: 0)
+
+        appearance.backButtonAppearance = backButtonAppearance
+        appearance.setBackIndicatorImage(
+            Icon.arrowLeft.uiImage,
+            transitionMaskImage: Icon.arrowLeft.uiImage
+        )
+
+        UINavigationBar.appearance().standardAppearance = appearance
+        UINavigationBar.appearance().compactAppearance = appearance
+        UINavigationBar.appearance().scrollEdgeAppearance = appearance
+    }
+
+    private func setTabBarAppearance() {
+        let backgroundColor = color.surfaceBackgroundPrimary.ui
+        let tabBarAppearance = UITabBarAppearance()
+        tabBarAppearance.configureWithTransparentBackground()
+        tabBarAppearance.backgroundColor = backgroundColor
+        UITabBar.appearance().standardAppearance = tabBarAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
+    }
+}
+
+// MARK: - ThemeReading
+
+/// `theme` for types that are neither `View` nor `ViewModifier` (styles, resolvers, enums, `Constants`).
+public protocol ThemeReading {}
+
+public extension ThemeReading {
+    var theme: DesignSystemProtocol { DesignSystem.shared }
+    static var theme: DesignSystemProtocol { DesignSystem.shared }
+}
+
+// MARK: - Environment injection seam
+
+// Injectable theme: the default is `DesignSystem.shared`; `.environment(\.theme, custom)` overrides
+// it for a subtree (e.g. a brand theme, or a mock in previews/tests).
+//
+// IMPORTANT: a view only receives the injected theme if it reads `@Environment(\.theme)`. The
+// `View.theme` / `ViewModifier.theme` convenience (Helpers/Extensions) always returns
+// `DesignSystem.shared` and shadows this value, so the ~all-current `theme.*` call sites ignore any
+// injection. Adopting injection in a view is therefore an explicit, per-view change — not automatic.
+private struct DesignSystemKey: EnvironmentKey {
+    static let defaultValue: DesignSystemProtocol = DesignSystem.shared
+}
+
+public extension EnvironmentValues {
+    var theme: DesignSystemProtocol {
+        get { self[DesignSystemKey.self] }
+        set { self[DesignSystemKey.self] = newValue }
+    }
+}

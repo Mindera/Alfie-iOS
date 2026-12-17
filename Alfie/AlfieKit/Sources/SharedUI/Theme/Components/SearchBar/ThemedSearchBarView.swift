@@ -1,94 +1,35 @@
+import AccessibilityIdentifiers
 import SwiftUI
 
 // MARK: - ThemedSearchBarView
 
 public struct ThemedSearchBarView: View {
-    public enum Theme: CaseIterable {
+    public enum Style: CaseIterable, ThemeReading {
         case light
-        case dark
         case soft
+        case softMedium
         case softLarge
 
         // swiftlint:disable vertical_whitespace_between_cases
-        var focusedBackgroundColor: Color {
-            switch self {
-            case .soft,
-                .softLarge,
-                .light:
-                Colors.primary.mono050
-            case .dark:
-                Colors.primary.mono800
-            }
-        }
-
         var unfocusedBackgroundColor: Color {
             switch self {
             case .soft,
-                .softLarge,
-                .dark:
-                focusedBackgroundColor
-            case .light:
-                Colors.primary.white
-            }
-        }
-
-        var focusedBorderColor: Color {
-            switch self {
-            case .soft,
+                .softMedium,
                 .softLarge:
-                Colors.primary.mono200
+                theme.color.surfaceForegroundPrimary
             case .light:
-                Colors.primary.mono900
-            case .dark:
-                Colors.primary.mono300
+                theme.color.surfaceBackgroundPrimary
             }
         }
 
         var unfocusedBorderColor: Color {
             switch self {
             case .soft,
-                .softLarge,
-                    .dark:
-                    .clear
+                .softMedium,
+                .softLarge:
+                .clear
             case .light:
-                Colors.primary.mono900
-            }
-        }
-
-        var searchTermColor: Color {
-            switch self {
-            case .soft,
-                .softLarge,
-                .light:
-                Colors.primary.mono900
-            case .dark:
-                Colors.primary.mono050
-            }
-        }
-
-        var placeholderColor: Color {
-            switch self {
-            case .soft,
-                .softLarge,
-                .light:
-                Colors.primary.mono500
-            case .dark:
-                Colors.primary.mono200
-            }
-        }
-
-        var cursorColor: Color {
-            searchTermColor
-        }
-
-        var iconColor: Color {
-            switch self {
-            case .soft,
-                .softLarge,
-                .light:
-                Colors.primary.mono900
-            case .dark:
-                Colors.primary.mono200
+                theme.color.contentContentPrimary
             }
         }
 
@@ -97,10 +38,32 @@ public struct ThemedSearchBarView: View {
             case .soft,
                 .light:
                 32
-            case .dark:
-                38
+            case .softMedium:
+                40
             case .softLarge:
                 44
+            }
+        }
+
+        var cornerRadius: CGFloat {
+            switch self {
+            case .soft,
+                .softMedium:
+                theme.sizing.radiusSoft
+            case .light,
+                .softLarge:
+                theme.sizing.radiusRounded
+            }
+        }
+
+        var horizontalContentPadding: CGFloat {
+            switch self {
+            case .soft,
+                .softMedium:
+                theme.sizing.spacingSpacingXs
+            case .light,
+                .softLarge:
+                theme.sizing.spacingSpacingMd
             }
         }
         // swiftlint:enable vertical_whitespace_between_cases
@@ -123,7 +86,7 @@ public struct ThemedSearchBarView: View {
 
         public init(type: DismissType = .back, accessibilityId: String? = nil) {
             self.type = type
-            self.accessibilityId = accessibilityId ?? AccessibilityId.cancelAccessibilityId
+            self.accessibilityId = accessibilityId ?? AccessibilityID.SearchBar.dismissButton
         }
 
         var isCancelType: Bool {
@@ -142,13 +105,41 @@ public struct ThemedSearchBarView: View {
     private let defaultPlaceholder: String
     private let focusedPlaceholder: String
     private let dismissConfiguration: DismissConfiguration
-    private let theme: Theme
+    private let style: Style
     private let keyboardType: UIKeyboardType
     private let submitLabel: SubmitLabel
     private let autocorrectionDisabled: Bool
     private let autoFocusWhenAppearing: AutoFocusSetting
     private let inputAccessibilityId: String
     private let clearAccessibilityId: String
+    /// Where the magnifying glass sits, and what — if anything — shares the bar with it.
+    ///
+    /// One choice rather than two, because it is one decision: a bar with a second control needs the
+    /// magnifier out of that control's corner, and a bar without one has nothing to make room for.
+    public enum IconLayout {
+        /// The magnifying glass overlays the trailing end of the text. The bar's default.
+        case magnifierOnly
+        /// The magnifying glass leads and the Scan glyph trails, the two bracketing the text. For a
+        /// bar with the tag scanner behind it.
+        ///
+        /// Names the one accessory there is rather than taking any view: there is exactly one second
+        /// control, and the bar already owns the glyph that draws it. A second accessory should add
+        /// a case here, where the layout it needs can be stated, rather than arrive as an opaque
+        /// view the bar cannot reason about.
+        case magnifierLeadingScanTrailing
+
+        var hasTrailingAccessory: Bool {
+            switch self {
+            case .magnifierOnly:
+                return false
+
+            case .magnifierLeadingScanTrailing:
+                return true
+            }
+        }
+    }
+
+    private let iconLayout: IconLayout
     public let onCancelTap: (() -> Void)?
     public let onClearTap: (() -> Void)?
     public let onSubmitTap: (() -> Void)?
@@ -162,7 +153,7 @@ public struct ThemedSearchBarView: View {
         searchText: Binding<String>,
         placeholder: String,
         placeholderOnFocus: String? = nil,
-        theme: Theme,
+        style: Style,
         dismissConfiguration: DismissConfiguration,
         keyboardType: UIKeyboardType = .default,
         submitLabel: SubmitLabel = .done,
@@ -170,22 +161,25 @@ public struct ThemedSearchBarView: View {
         autoFocusWhenAppearing: AutoFocusSetting = .off,
         inputAccessibilityId: String? = nil,
         clearAccessibilityId: String? = nil,
+        iconLayout: IconLayout = .magnifierOnly,
         onCancelTap: (() -> Void)? = nil,
         onClearTap: (() -> Void)? = nil,
         onSubmitTap: (() -> Void)? = nil,
         onFocusChange: ((Bool) -> Void)? = nil
     ) {
         _searchText = searchText
+        _text = State(initialValue: searchText.wrappedValue)
         defaultPlaceholder = placeholder
         focusedPlaceholder = placeholderOnFocus ?? defaultPlaceholder
-        self.theme = theme
+        self.style = style
         self.dismissConfiguration = dismissConfiguration
         self.keyboardType = keyboardType
         self.submitLabel = submitLabel
         self.autocorrectionDisabled = autocorrectionDisabled
         self.autoFocusWhenAppearing = autoFocusWhenAppearing
-        self.inputAccessibilityId = inputAccessibilityId ?? AccessibilityId.inputAccessibilityId
-        self.clearAccessibilityId = clearAccessibilityId ?? AccessibilityId.clearAccessibilityId
+        self.inputAccessibilityId = inputAccessibilityId ?? AccessibilityID.SearchBar.input
+        self.clearAccessibilityId = clearAccessibilityId ?? AccessibilityID.SearchBar.clearButton
+        self.iconLayout = iconLayout
         self.onCancelTap = onCancelTap
         self.onClearTap = onClearTap
         self.onSubmitTap = onSubmitTap
@@ -193,74 +187,81 @@ public struct ThemedSearchBarView: View {
     }
 
     private enum Constants {
-        static let autoFocusTimeDelay: CGFloat = 0
         static let borderLineWidth: CGFloat = 1
         static let trailingIconSize: CGFloat = 16
-        static let cancelIconSize: CGFloat = 16
     }
 
     public var body: some View {
         HStack {
-            if isCancelButtonVisible && dismissConfiguration.type == .back {
+            if dismissConfiguration.type == .back {
                 cancelButton
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
 
-            HStack {
+            HStack(spacing: iconLayout.hasTrailingAccessory ? style.horizontalContentPadding : 0) {
+                if iconLayout.hasTrailingAccessory {
+                    magnifyingGlassIcon
+                }
+
                 TextField(
                     "",
                     text: $text,
                     prompt: Text(currentPlaceholder)
-                        .font(Font(theme.font.paragraph.normal))
-                        .foregroundColor(theme.placeholderColor)
+                        .font(Font(theme.font.body.medium.uiFont))
+                        .foregroundColor(theme.color.contentContentTerciary)
                 )
                 .focused($isFocused)
-                .tint(theme.cursorColor)
-                .foregroundStyle(theme.searchTermColor)
+                .tint(theme.color.contentContentPrimary)
+                .foregroundStyle(theme.color.contentContentPrimary)
                 .keyboardType(keyboardType)
                 .submitLabel(submitLabel)
-                .font(Font(theme.font.paragraph.normal))
+                .font(Font(theme.font.body.medium.uiFont))
                 .autocorrectionDisabled(autocorrectionDisabled)
-                .accessibilityRepresentation {
-                    TextField(text: $text) {
-                        Text(currentPlaceholder)
-                    }
-                    .accessibilityIdentifier(inputAccessibilityId)
-                }
+                .accessibilityLabel(currentPlaceholder)
+                .accessibilityIdentifier(inputAccessibilityId)
                 // Make sure this is set before the clearButton overlay to avoid overwriting
                 .onTapGesture {
                     isFocused = true
                 }
                 .overlay(textFieldOverlayIcon, alignment: .trailing)
-                .onAppear {
+                .task {
                     guard case .on(let delay) = autoFocusWhenAppearing else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                        isFocused = true
-                    }
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
+                    isFocused = true
                 }
-                .onChange(of: isFocused) { newValue in
-                    isCancelButtonVisible = newValue && dismissConfiguration.type != .hidden
+                .onDisappear {
+                    isFocused = false
+                }
+                .onChange(of: isFocused) { _, newValue in
+                    isCancelButtonVisible = newValue && dismissConfiguration.isCancelType
                     onFocusChange?(newValue)
                 }
-                .onChange(of: text) { newValue in
+                .onChange(of: text) { _, newValue in
                     isClearButtonVisible = !newValue.isEmpty
                     searchText = newValue
+                }
+                .onChange(of: searchText) { _, newValue in
+                    guard newValue != text else { return }
+                    text = newValue
                 }
                 .onSubmit {
                     onSubmitTap?()
                 }
+
+                trailingAccessory
             }
-            .padding(Spacing.space200)
-            .frame(height: theme.searchBarHeight)
+            .padding(.horizontal, style.horizontalContentPadding)
+            .padding(.vertical, theme.sizing.spacingSpacingMd)
+            .frame(height: style.searchBarHeight)
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: CornerRadius.full)
-                        .fill(isFocused ? theme.focusedBackgroundColor : theme.unfocusedBackgroundColor)
+                    RoundedRectangle(cornerRadius: style.cornerRadius)
+                        .fill(isFocused ? theme.color.surfaceForegroundPrimary : style.unfocusedBackgroundColor)
 
-                    RoundedRectangle(cornerRadius: CornerRadius.full)
+                    RoundedRectangle(cornerRadius: style.cornerRadius)
                         .inset(by: Constants.borderLineWidth)
                         .stroke(
-                            isFocused ? theme.focusedBorderColor : theme.unfocusedBorderColor,
+                            isFocused ? theme.color.contentContentPrimary : style.unfocusedBorderColor,
                             lineWidth: Constants.borderLineWidth
                         )
                         .padding(-Constants.borderLineWidth)
@@ -272,7 +273,7 @@ public struct ThemedSearchBarView: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .frame(height: theme.searchBarHeight)
+        .frame(height: style.searchBarHeight)
         .animation(.standardDecelerate, value: isCancelButtonVisible)
         .animation(.emphasizedAccelerate, value: isClearButtonVisible)
     }
@@ -286,16 +287,27 @@ public struct ThemedSearchBarView: View {
             }
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(clearAccessibilityId)
+            .accessibilityLabel(Text(L10n.Accessibility.clearSearch))
     }
 
     private var magnifyingGlassIcon: some View {
         configured(trailingImage: Icon.search.image)
+            .accessibilityHidden(true)
+    }
+
+    /// The clear button always overlays the text. The magnifying glass only joins it here under
+    /// ``IconLayout/magnifierOnly`` — otherwise it has already been placed at the leading edge.
+    /// Matches the bar's own magnifying glass, so the pair bracketing the text reads as one set.
+    @ViewBuilder private var trailingAccessory: some View {
+        if iconLayout.hasTrailingAccessory {
+            ThemedIcon(.scanBarcode, size: .small, tint: theme.color.contentContentPrimary)
+        }
     }
 
     @ViewBuilder private var textFieldOverlayIcon: some View {
         if isClearButtonVisible {
             clearButton
-        } else {
+        } else if !iconLayout.hasTrailingAccessory {
             magnifyingGlassIcon
         }
     }
@@ -306,7 +318,7 @@ public struct ThemedSearchBarView: View {
             .resizable()
             .scaledToFit()
             .frame(width: Constants.trailingIconSize, height: Constants.trailingIconSize)
-            .foregroundStyle(theme.iconColor)
+            .foregroundStyle(theme.color.contentContentPrimary)
             .transition(.scale(scale: 0, anchor: .trailing))
     }
 
@@ -320,24 +332,14 @@ public struct ThemedSearchBarView: View {
 
         switch dismissConfiguration.type {
         case .back:
-            Button {
-                dismissBlock()
-            } label: {
-                Icon.arrowLeft.image
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .tint(Colors.primary.mono900)
-                    .frame(size: Constants.cancelIconSize)
-            }
-            .accessibilityIdentifier(dismissConfiguration.accessibilityId)
+            ThemedBackButton(accessibilityIdentifier: dismissConfiguration.accessibilityId, action: dismissBlock)
 
         case .cancel(let title):
             Button {
                 dismissBlock()
             } label: {
-                Text.build(theme.font.small.normal(title))
-                    .foregroundStyle(Colors.primary.mono900)
+                Text.build(theme.font.body.small(title))
+                    .foregroundStyle(theme.color.contentContentPrimary)
                     .accessibilityIdentifier(dismissConfiguration.accessibilityId)
             }
 
@@ -345,14 +347,6 @@ public struct ThemedSearchBarView: View {
             EmptyView()
         }
     }
-}
-
-// MARK: - Accessibility
-
-private enum AccessibilityId {
-    static let inputAccessibilityId: String = "search-input"
-    static let clearAccessibilityId: String = "close-btn"
-    static let cancelAccessibilityId: String = "back-btn"
 }
 
 // MARK: - ThemedSearchBarRightIconModifier
@@ -368,7 +362,6 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
     }
 }
 
-@available(iOS 17, *)
 #Preview {
     VStack {
         Text("Soft")
@@ -376,7 +369,7 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
             searchText: .constant(""),
             placeholder: "Search Alfie",
             placeholderOnFocus: "What are you looking for?",
-            theme: .soft,
+            style: .soft,
             dismissConfiguration: .init(type: .back)
         )
         .padding()
@@ -388,7 +381,7 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
             searchText: .constant(""),
             placeholder: "Search Alfie",
             placeholderOnFocus: "What are you looking for?",
-            theme: .softLarge,
+            style: .softLarge,
             dismissConfiguration: .init(type: .cancel(title: "Cancel"))
         )
         .padding()
@@ -400,19 +393,7 @@ struct ThemedSearchBarRightIconModifier: ViewModifier {
             searchText: .constant(""),
             placeholder: "Search Alfie",
             placeholderOnFocus: "What are you looking for?",
-            theme: .light,
-            dismissConfiguration: .init(type: .back)
-        )
-        .padding()
-
-        Spacer()
-
-        Text("Dark")
-        ThemedSearchBarView(
-            searchText: .constant(""),
-            placeholder: "Search Alfie",
-            placeholderOnFocus: "What are you looking for?",
-            theme: .dark,
+            style: .light,
             dismissConfiguration: .init(type: .back)
         )
         .padding()

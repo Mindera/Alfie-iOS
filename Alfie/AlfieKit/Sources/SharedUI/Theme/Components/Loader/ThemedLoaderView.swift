@@ -16,7 +16,7 @@ public struct ThemedLoaderView: View {
 	}
 
 	public var body: some View {
-		VStack(spacing: Spacing.space150) {
+		VStack(spacing: theme.sizing.spacingSpacingSm) {
 			if let url = Bundle.module.url(forResource: Constants.logoFileName, withExtension: "gif") {
                 AnimatedGifImage(
                     url: url,
@@ -27,8 +27,8 @@ public struct ThemedLoaderView: View {
 			}
 
 			if !labelHidden {
-				Text.build(theme.font.paragraph.normal(labelTitle))
-					.foregroundStyle(Colors.primary.black)
+				Text.build(theme.font.body.medium(labelTitle))
+					.foregroundStyle(theme.color.contentContentPrimary)
 			}
 		}
 	}

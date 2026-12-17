@@ -23,15 +23,15 @@ public struct ThemedSegmentedView<Content: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.space0) {
+        HStack(spacing: theme.sizing.spacingSpacingNone) {
             ForEach(list, id: \.id) { segment in
                 itemBuilder(segment, animation, type)
             }
         }
-        .padding(type == .compact ? Spacing.space050 : Spacing.space100)
+        .padding(type == .compact ? theme.sizing.spacingSpacing2xs : theme.sizing.spacingSpacingXs)
         .background {
-            RoundedRectangle(cornerRadius: CornerRadius.s)
-                .fill(Colors.primary.mono100)
+            RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
+                .fill(theme.color.surfaceForegroundPrimary)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityId.segmentedControl)
@@ -56,14 +56,14 @@ public struct ThemedSegmentView: View {
     public var body: some View {
         ZStack {
             if currectSelected == segment {
-                RoundedRectangle(cornerRadius: CornerRadius.xs)
-                    .fill(Colors.primary.white)
+                RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
+                    .fill(theme.color.surfaceBackgroundPrimary)
                     .matchedGeometryEffect(id: "segmentBackground", in: animation, properties: .frame)
             } else {
-                RoundedRectangle(cornerRadius: CornerRadius.xs)
+                RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
                     .fill(.clear)
             }
-            HStack(spacing: Spacing.space0) {
+            HStack(spacing: theme.sizing.spacingSpacingNone) {
                 Spacer()
                 if let icon = segment.icon {
                     icon
@@ -71,12 +71,28 @@ public struct ThemedSegmentView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: Constants.iconWidth, height: Constants.iconHeight)
-                        .padding(.trailing, type == .compact ? Spacing.space050 : Spacing.space100)
-                        .foregroundStyle(currectSelected == segment ? Colors.primary.black : Colors.primary.mono500)
+                        .padding(
+                            .trailing,
+                            type == .compact ? theme.sizing.spacingSpacing2xs : theme.sizing.spacingSpacingXs
+                        )
+                        .foregroundStyle(
+                            currectSelected == segment
+                                ? theme.color.contentContentPrimary
+                                : theme.color.contentContentTerciary
+                        )
                 }
-                Text.build(theme.font.paragraph.normal(segment.title))
-                    .foregroundStyle(currectSelected == segment ? Colors.primary.black : Colors.primary.mono500)
-                    .padding(.vertical, type == .compact ? Spacing.space100 : Spacing.space200)
+                Text.build(theme.font.body.medium(segment.title))
+                    .foregroundStyle(
+                        currectSelected == segment
+                            ? theme.color.contentContentPrimary
+                            : theme.color.contentContentTerciary
+                    )
+                    .padding(
+                        .vertical,
+                        type == .compact
+                            ? theme.sizing.spacingSpacingXs
+                            : theme.sizing.spacingSpacingMd
+                    )
                     .lineLimit(1)
                 Spacer()
             }

@@ -15,14 +15,6 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 ## iOS
 
-### ios test
-
-```sh
-[bundle exec] fastlane ios test
-```
-
-Run Tests
-
 ### ios release
 
 ```sh
@@ -30,6 +22,14 @@ Run Tests
 ```
 
 Build and deploy app release to TestFlight
+
+### ios strip_local_network_plist_keys
+
+```sh
+[bundle exec] fastlane ios strip_local_network_plist_keys
+```
+
+Remove the Info.plist keys that only development builds need to reach a BFF on the local network
 
 ----
 

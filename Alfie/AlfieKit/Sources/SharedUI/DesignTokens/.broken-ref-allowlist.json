@@ -1,0 +1,4 @@
+{
+  "missingTargets": [],
+  "fix_strategy": "Resolved: the in-house figma-plugin/ exporter includes FONT_STYLE-scoped primitives that the third-party Design Token Exporter plugin filtered out, so typography-font-weight-regular/medium are no longer missing."
+}

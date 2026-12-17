@@ -5,12 +5,12 @@ struct IconographyDemoView: View {
     var body: some View {
         ScrollView {
             DemoHelper.demoSectionHeader(title: "Iconography")
-                .padding(.horizontal, Spacing.space200)
-                .padding(.bottom, Spacing.space400)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
 
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 4),
-                spacing: Spacing.space400
+                spacing: theme.sizing.spacingSpacingXl
             ) {
                 ForEach(Icon.allCases, id: \.rawValue) { icon in
                     VStack {
@@ -18,15 +18,15 @@ struct IconographyDemoView: View {
                             .renderingMode(.template)
                             .resizable()
                             .scaledToFit()
-                            .foregroundStyle(Colors.primary.mono900)
+                            .foregroundStyle(theme.color.contentContentPrimary)
                             .frame(width: 40, height: 40)
-                        Text.build(theme.font.tiny.normal(icon.literalName))
-                            .foregroundStyle(Colors.primary.mono900)
+                        Text.build(theme.font.body.small(icon.literalName))
+                            .foregroundStyle(theme.color.contentContentPrimary)
                             .font(.caption2)
                     }
                 }
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
 
             Spacer()
         }

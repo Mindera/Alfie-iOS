@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct ThemedButton: View {
     private let text: String
+    private let accessibilityLabel: String?
     private let type: ButtonType
     private let style: ButtonTheme
     @Binding private var isDisabled: Bool
@@ -12,6 +13,8 @@ public struct ThemedButton: View {
     private let trailingAsset: Icon?
     private let action: () -> Void
     private let isFullWidth: Bool
+    private let buttonCornerRadius: CGFloat
+    private let iconSize: CGFloat
 
     public init(
         text: String,
@@ -22,9 +25,15 @@ public struct ThemedButton: View {
         isDisabled: Binding<Bool> = .constant(false),
         isLoading: Binding<Bool> = .constant(false),
         isFullWidth: Bool = false,
+        cornerRadius: CGFloat = DesignSystem.shared.sizing.radiusSoft,
+        // Defaults to the small icon every existing caller renders; an icon-only button sized from
+        // the design needs a larger glyph than a label-with-icon does.
+        iconSize: CGFloat = DesignSystem.shared.sizing.iconsIconSmall,
+        accessibilityLabel: String? = nil,
         action: @escaping () -> Void
     ) {
         self.text = text
+        self.accessibilityLabel = accessibilityLabel
         self.type = type
         self.style = style
         self.leadingAsset = leadingAsset
@@ -32,6 +41,8 @@ public struct ThemedButton: View {
         _isDisabled = isDisabled
         _isLoading = isLoading
         self.isFullWidth = isFullWidth
+        self.buttonCornerRadius = cornerRadius
+        self.iconSize = iconSize
         self.action = action
     }
 
@@ -41,31 +52,36 @@ public struct ThemedButton: View {
                 action()
             }
         } label: {
-            HStack(alignment: .center) {
-                if isFullWidth {
-                    Spacer()
-                }
-                Text.build(textFor(text))
-                    .padding(.horizontal, Constants.horizontalPadding)
-                    .padding(.vertical, Constants.verticalPadding)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                if isFullWidth {
-                    Spacer()
-                }
-            }
-        }
-        .disabled(isDisabled)
-        .buttonStyle(
-            ThemedButtonStyle(
+            ThemedButtonLabel(
                 style: style,
                 type: type,
                 isDisabled: isDisabled,
                 isLoading: isLoading,
                 leadingAsset: leadingAsset,
-                trailingAsset: trailingAsset
-            )
-        )
+                trailingAsset: trailingAsset,
+                cornerRadius: buttonCornerRadius,
+                iconSize: iconSize,
+                isIconOnly: text.isEmpty
+            ) {
+                HStack(alignment: .center) {
+                    if isFullWidth {
+                        Spacer()
+                    }
+                    Text.build(textFor(text))
+                        .padding(.horizontal, Constants.horizontalPadding)
+                        .padding(.vertical, Constants.verticalPadding)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                    if isFullWidth {
+                        Spacer()
+                    }
+                }
+            }
+        }
+        .disabled(isDisabled)
+        .accessibilityLabel(accessibilityLabel ?? text)
+        .accessibilityValue(isLoading ? L10n.Loading.title : "")
+        .buttonStyle(.plain)
     }
 
     func textFor(_ text: String) -> AttributedString {
@@ -76,9 +92,9 @@ public struct ThemedButton: View {
             case .primary,
                 .secondary,
                 .tertiary:
-                theme.font.small.bold(text)
+                theme.font.body.small(text)
             case .underline:
-                theme.font.small.boldUnderline(text)
+                theme.font.body.small(text, underline: true)
             }
             // swiftlint:enable vertical_whitespace_between_cases
 
@@ -88,9 +104,9 @@ public struct ThemedButton: View {
             case .primary,
                 .secondary,
                 .tertiary:
-                theme.font.paragraph.bold(text)
+                theme.font.body.medium(text)
             case .underline:
-                theme.font.paragraph.boldUnderline(text)
+                theme.font.body.medium(text, underline: true)
             }
             // swiftlint:enable vertical_whitespace_between_cases
 
@@ -100,9 +116,9 @@ public struct ThemedButton: View {
             case .primary,
                 .secondary,
                 .tertiary:
-                theme.font.header.h3(text)
+                theme.font.heading.small(text)
             case .underline:
-                theme.font.header.h3Underline(text)
+                theme.font.heading.small(text, underline: true)
             }
             // swiftlint:enable vertical_whitespace_between_cases
         }
@@ -132,87 +148,84 @@ public enum ButtonType {
 
 // MARK: - Constants
 
-private enum Constants {
+private enum Constants: ThemeReading {
     static let horizontalPadding: CGFloat = 0
-    static let verticalPadding: CGFloat = -Spacing.space100
-    static let cornerRadius: CGFloat = CornerRadius.s
-    static let iconSize: CGFloat = 16
-    static let smallHeight: CGFloat = 36
-    static let mediumHeight: CGFloat = 44
-    static let bigHeight: CGFloat = 52
+    static var verticalPadding: CGFloat { -theme.sizing.spacingSpacingXs }
+    static var smallHeight: CGFloat { theme.sizing.spacingSpacingXl }
+    static var mediumHeight: CGFloat { theme.sizing.spacingSpacing2xl }
+    static var bigHeight: CGFloat { theme.sizing.spacingSpacing3xl }
 }
 
-// MARK: - ThemedButtonStyle
+// MARK: - ThemedButtonLabel
 
-private struct ThemedButtonStyle: ButtonStyle {
+private struct ThemedButtonLabel<Label: View>: View {
     let style: ButtonTheme
     let type: ButtonType
     let isDisabled: Bool
     let isLoading: Bool
     let leadingAsset: Icon?
     let trailingAsset: Icon?
+    let cornerRadius: CGFloat
+    let iconSize: CGFloat
+    /// An empty label still occupies the stack and its default spacing, which makes an icon-only
+    /// button wider than it is tall. Dropping it lets the button size to icon + padding.
+    let isIconOnly: Bool
+    @ViewBuilder let label: Label
 
-    func makeBody(configuration: Self.Configuration) -> some View {
-        HStack {
+    var body: some View {
+        HStack(spacing: isIconOnly ? theme.sizing.spacingSpacingNone : nil) {
             if let leadingAsset {
                 leadingAsset.image
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: Constants.iconSize, height: Constants.iconSize)
-                    .foregroundStyle(textColor(configuration))
+                    .frame(width: iconSize, height: iconSize)
+                    .foregroundStyle(textColor)
             }
-            configuration.label
-                .padding(.vertical, Spacing.space200)
+            if !isIconOnly {
+                label
+                    .padding(.vertical, theme.sizing.spacingSpacingMd)
+            }
             if let trailingAsset {
                 trailingAsset.image
                     .renderingMode(.template)
                     .resizable()
-                    .tint(textColor(configuration))
+                    .tint(textColor)
                     .scaledToFit()
-                    .frame(width: Constants.iconSize, height: Constants.iconSize)
+                    .frame(width: iconSize, height: iconSize)
             }
         }
+        .opacity(isLoading ? 0 : 1)
         .frame(height: type.height)
-        .padding(.horizontal, Spacing.space100)
-        .foregroundStyle(textColor(configuration))
-        .background(background(configuration))
-        .cornerRadius(Constants.cornerRadius)
+        .padding(.horizontal, theme.sizing.spacingSpacingXs)
+        .foregroundStyle(textColor)
+        .background(backgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
             ZStack {
-                RoundedRectangle(cornerRadius: Constants.cornerRadius)
-                    .stroke(borderColor(configuration), lineWidth: 1)
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(borderColor, lineWidth: theme.sizing.borderBorderWeightDefault)
 
                 if isLoading {
                     LoaderView(circleDiameter: .defaultSmall, style: styleLoading)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(background(configuration))
-                        .cornerRadius(Constants.cornerRadius)
+                        .background(backgroundColor)
+                        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
                 }
             }
         )
     }
 
-    private func background(_ configuration: Self.Configuration) -> Color {
-        let backgroundDisabledColor = style.spec.backgroundDisabledColor
-        let backgroundPressedColor = style.spec.backgroundPressedColor
-        let backgroundColor = style.spec.backgroundColor
-
-        return isDisabled ? backgroundDisabledColor : configuration.isPressed ? backgroundPressedColor : backgroundColor
+    private var backgroundColor: Color {
+        isDisabled ? style.spec.backgroundDisabledColor : style.spec.backgroundColor
     }
 
-    private func textColor(_ configuration: Self.Configuration) -> Color {
-        let textDisabledColor = style.spec.textDisabledColor
-        let textPressedColor = style.spec.textPressedColor
-
-        return isDisabled ? textDisabledColor : configuration.isPressed ? textPressedColor : style.spec.textColor
+    private var textColor: Color {
+        isDisabled ? style.spec.textDisabledColor : style.spec.textColor
     }
 
-    private func borderColor(_ configuration: Self.Configuration) -> Color {
-        let borderDisabledColor = style.spec.borderDisabledColor
-        let borderPressedColor = style.spec.borderPressedColor
-
-        return isDisabled ? borderDisabledColor : configuration.isPressed ? borderPressedColor : style.spec.borderColor
+    private var borderColor: Color {
+        isDisabled ? style.spec.borderDisabledColor : style.spec.borderColor
     }
 
     private var styleLoading: LoaderView.CircleStyle {
@@ -285,32 +298,11 @@ extension ThemedButton: CustomShimmerable {
         switch style {
         case .primary,
              .secondary: // swiftlint:disable:this indentation_width
-            return Constants.cornerRadius
+            // Follows the instance radius so a square button does not shimmer with rounded corners.
+            return buttonCornerRadius
         case .tertiary,
              .underline: // swiftlint:disable:this indentation_width
             return 0
-        }
-    }
-
-    public var customLighterShimmerColor: Color? {
-        switch style {
-        case .primary:
-            return Colors.primary.mono600
-        case .secondary,
-             .tertiary, // swiftlint:disable:this indentation_width
-             .underline:
-            return nil
-        }
-    }
-
-    public var customDarkerShimmerColor: Color? {
-        switch style {
-        case .primary:
-            return Colors.primary.mono900
-        case .secondary,
-             .tertiary, // swiftlint:disable:this indentation_width
-             .underline:
-            return nil
         }
     }
 }

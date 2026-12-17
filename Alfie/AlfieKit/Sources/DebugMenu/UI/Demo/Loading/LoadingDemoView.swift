@@ -7,7 +7,7 @@ struct LoadingDemoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space250) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 componentPreview(
                     LoaderView(circleDiameter: .defaultSmall, labelHidden: !showLabel),
                     title: "Loading - Default",
@@ -20,42 +20,42 @@ struct LoadingDemoView: View {
                     showStepper: true
                 )
 
-                VStack(spacing: Spacing.space200) {
+                VStack(spacing: theme.sizing.spacingSpacingMd) {
                     DemoHelper.demoSectionHeader(title: "Loading - Logo")
                     ThemedLoaderView(labelHidden: !showLabel)
                 }
 
                 DemoHelper.demoSectionHeader(title: "Options")
-                    .padding(.top, Spacing.space250)
-                ThemedToggleView(isOn: $showLabel) { Text.build(theme.font.paragraph.normal("Show loading label")) }
+                    .padding(.top, theme.sizing.spacingSpacingMd)
+                ThemedToggleView(isOn: $showLabel) { Text.build(theme.font.body.medium("Show loading label")) }
 
                 Stepper(value: $number, in: 1...100, step: 4) {
-                    Text.build(theme.font.small.bold("Custom size"))
+                    Text.build(theme.font.body.small("Custom size"))
                 }
             }
-            .padding(Spacing.space200)
+            .padding(theme.sizing.spacingSpacingMd)
         }
         .navigationTitle("Loading")
     }
 
     private func componentPreview(_ component: some View, title: String, description: String = "", showStepper: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.space0) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingNone) {
             HStack {
-                Text.build(theme.font.paragraph.bold(title))
+                Text.build(theme.font.body.medium(title))
                 Spacer()
 
                 if showStepper {
-                    Text.build(theme.font.tiny.normal("Size: \(Int(number))"))
+                    Text.build(theme.font.body.small("Size: \(Int(number))"))
                 } else {
-                    Text.build(theme.font.tiny.normal(description))
+                    Text.build(theme.font.body.small(description))
                 }
             }
 
             ThemedDivider.horizontalThick
-                .padding(.top, Spacing.space025)
+                .padding(.top, theme.sizing.spacingSpacing3xs)
 
             component
-                .padding(.vertical, Spacing.space250)
+                .padding(.vertical, theme.sizing.spacingSpacingMd)
                 .frame(maxWidth: .infinity)
         }
     }

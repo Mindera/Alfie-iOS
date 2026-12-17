@@ -2,6 +2,7 @@ import AlicerceLogging
 import Bag
 import CategorySelector
 import Combine
+import CombineSchedulers
 import Core
 import Foundation
 import Home
@@ -10,12 +11,16 @@ import MyAccount
 import OrderedCollections
 import ProductDetails
 import ProductListing
+import Scanner
 import Search
+import SwiftUI
 import Utils
 import Web
 import Wishlist
 
 public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
+    public typealias Spawn = (@escaping () async -> Void) -> Void
+
     private let configurationService: ConfigurationServiceProtocol
 
     @Published public private(set) var currentScreen: AppStartupScreen = .loading
@@ -28,25 +33,29 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
     public let appUpdateInfoConfiguration: AppUpdateInfo?
     // CurrentValueSubject because if using @Published, the publisher will emit a new value a bit before the property is updated, leading to some nasty bugs on appStartupScreenCondition
     private var isLoading: CurrentValueSubject<Bool, Never> = .init(true)
-    private var didFindError: CurrentValueSubject<Bool, Never> = .init(false)
     private var subscriptions = Set<AnyCancellable>()
     private var appStartupScreenCondition: OrderedDictionary<AppStartupScreen, Bool> {
         [
             .loading: self.isLoading.value,
-            .error: self.didFindError.value,
             .forceUpdate: self.configurationService.isForceAppUpdateAvailable,
             .landing: true,
         ]
     }
 
     private var prioritisedScreen: AppStartupScreen {
-        appStartupScreenCondition.first { $0.value }?.key ?? .error
+        appStartupScreenCondition.first { $0.value }?.key ?? .landing
     }
+
+    public static let defaultStartupCompletionDelay: CGFloat = 2
 
     public init(
         serviceProvider: ServiceProviderProtocol,
         log: Logger,
-        startupCompletionDelay: CGFloat = 2
+        startupCompletionDelay: CGFloat = AppFeatureViewModel.defaultStartupCompletionDelay,
+        scheduler: AnySchedulerOf<DispatchQueue> = .main,
+        spawn: @escaping Spawn = { operation in
+            Task { await operation() }
+        }
     ) {
         self.configurationService = serviceProvider.configurationService
 
@@ -56,19 +65,36 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
             tabs.insert(.wishlist, at: 2)
         }
 
+        tabs.append(.account)
+
         let bagDependencyContainer = BagDependencyContainer(
-            bagService: serviceProvider.bagService,
-            configurationService: serviceProvider.configurationService,
-            analytics: serviceProvider.analytics
+            cartService: serviceProvider.cartService,
+            analytics: serviceProvider.analytics,
+            log: log
         )
+        let makeSignInView: (@escaping PresentCover) -> AnyView = { present in
+            SignInViewFactory.make(
+                dependencies: SignInDependencyContainer(sessionService: serviceProvider.sessionService),
+                present: present
+            )
+        }
         let myAccountDependencyContainer = MyAccountDependencyContainer(
             configurationService: serviceProvider.configurationService,
-            sessionService: serviceProvider.sessionService
+            sessionService: serviceProvider.sessionService,
+            makeSettingsView: { present in
+                SettingsViewFactory.make(
+                    configurationService: serviceProvider.configurationService,
+                    apiEndpointService: serviceProvider.apiEndpointService,
+                    bffApiKeyService: serviceProvider.bffApiKeyService,
+                    present: present
+                )
+            },
+            makeSignInView: makeSignInView
         )
         let productDetailsDependencyContainer = ProductDetailsDependencyContainer(
             productService: serviceProvider.productService,
             webUrlProvider: serviceProvider.webUrlProvider,
-            bagService: serviceProvider.bagService,
+            cartService: serviceProvider.cartService,
             wishlistService: serviceProvider.wishlistService,
             configurationService: serviceProvider.configurationService,
             analytics: serviceProvider.analytics,
@@ -85,18 +111,29 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
         )
         let categorySelectorDependencyContainer = CategorySelectorDependencyContainer(
             navigationService: serviceProvider.navigationService,
-            brandsService: serviceProvider.brandsService,
             configurationService: serviceProvider.configurationService
         )
         let productListingDependencyContainer = ProductListingDependencyContainer(
             productListingService: ProductListingService(
                 productService: serviceProvider.productService,
+                searchService: serviceProvider.searchService,
                 configuration: .init(type: .plp)
             ),
             plpStyleListProvider: ProductListingStyleProvider(userDefaults: serviceProvider.userDefaults),
             wishlistService: serviceProvider.wishlistService,
             analytics: serviceProvider.analytics,
             configurationService: serviceProvider.configurationService,
+            log: log
+        )
+        // The scanner routes through the deep-link service rather than a route of its own, so that
+        // service plus a camera is the whole of its wiring. A fresh scan service per presentation:
+        // each one owns a camera session that is released with the screen that opened it.
+        let scannerDependencyContainer = ScannerDependencyContainer(
+            deepLinkService: serviceProvider.deepLinkService,
+            productService: serviceProvider.productService,
+            makeScanService: { CameraScanService(log: log) },
+            analytics: serviceProvider.analytics,
+            haptics: serviceProvider.hapticsService,
             log: log
         )
         let searchDependencyContainer = SearchDependencyContainer(
@@ -108,16 +145,14 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
         let homeDependencyContainer = HomeDependencyContainer(
             configurationService: serviceProvider.configurationService,
             apiEndpointService: serviceProvider.apiEndpointService,
-            sessionService: serviceProvider.sessionService
+            bffApiKeyService: serviceProvider.bffApiKeyService
         )
 
         let bagFlowViewModel = BagFlowViewModel(
             dependencies: .init(
                 bagDependencyContainer: bagDependencyContainer,
-                myAccountDependencyContainer: myAccountDependencyContainer,
                 productDetailsDependencyContainer: productDetailsDependencyContainer,
-                webDependencyContainer: webDependencyContainer,
-                wishlistDependencyContainer: wishlistDependencyContainer
+                webDependencyContainer: webDependencyContainer
             )
         )
         let categorySelectorFlowViewModel = CategorySelectorFlowViewModel(
@@ -129,6 +164,7 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
                 productListingDependencyContainer: productListingDependencyContainer,
                 wishlistDependencyContainer: wishlistDependencyContainer,
                 searchDependencyContainer: searchDependencyContainer,
+                scannerDependencyContainer: scannerDependencyContainer,
                 log: log
             )
         )
@@ -140,17 +176,27 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
                 productDetailsDependencyContainer: productDetailsDependencyContainer,
                 webDependencyContainer: webDependencyContainer,
                 wishlistDependencyContainer: wishlistDependencyContainer,
-                searchDependencyContainer: searchDependencyContainer
+                searchDependencyContainer: searchDependencyContainer,
+                scannerDependencyContainer: scannerDependencyContainer
             )
         )
         let wishlistFlowViewModel = WishlistFlowViewModel(
             dependencies: .init(
                 wishlistDependencyContainer: wishlistDependencyContainer,
-                myAccountDependencyContainer: myAccountDependencyContainer,
                 productDetailsDependencyContainer: productDetailsDependencyContainer,
                 webDependencyContainer: webDependencyContainer
             )
         )
+        // Account tab reuses the existing MyAccount flow. Tapping Wishlist routes to the dedicated
+        // Wishlist tab (wired via onSelectWishlist below), so the intent view is never rendered here.
+        let myAccountFlowViewModel = MyAccountFlowViewModel(
+            dependencies: MyAccountFlowDependencyContainer(myAccountDependencyContainer: myAccountDependencyContainer)
+        ) { intent in
+            switch intent {
+            case .wishlist:
+                return AnyView(EmptyView())
+            }
+        }
 
         self.rootTabViewModel = RootTabViewModel(
             tabs: tabs,
@@ -159,12 +205,25 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
             bagFlowViewModel: bagFlowViewModel,
             categorySelectorFlowViewModel: categorySelectorFlowViewModel,
             homeFlowViewModel: homeFlowViewModel,
-            wishlistFlowViewModel: wishlistFlowViewModel
+            wishlistFlowViewModel: wishlistFlowViewModel,
+            myAccountFlowViewModel: myAccountFlowViewModel,
+            makeSignInView: makeSignInView,
+            scheduler: scheduler
         )
 
         self.appUpdateInfoConfiguration = serviceProvider.configurationService.forceAppUpdateInfo
 
+        myAccountFlowViewModel.onSelectWishlist = { [weak self] in
+            self?.rootTabViewModel.navigate(.wishlist(.wishlist))
+        }
+
         setupSubscriptions()
+        discardCartOnSignOut(
+            sessionService: serviceProvider.sessionService,
+            cartService: serviceProvider.cartService,
+            spawn: spawn
+        )
+        loadStoredCartAtLaunch(cartService: serviceProvider.cartService, spawn: spawn)
         WebViewPreload.preloadWebView {
             log.debug("Preloaded WebView")
         }
@@ -174,8 +233,43 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
         }
     }
 
+    /// A shared device must not hand the next shopper the previous one's bag. Wired once here rather
+    /// than at each sign-out button so a third one cannot forget to do it.
+    ///
+    /// `dropFirst` because the publisher replays its current value on subscribe: without it the
+    /// "signed out" every cold launch begins with would empty the bag before it was ever shown.
+    private func discardCartOnSignOut(
+        sessionService: SessionServiceProtocol,
+        cartService: CartServiceProtocol,
+        spawn: @escaping Spawn
+    ) {
+        sessionService.isSignedInPublisher
+            .removeDuplicates()
+            .dropFirst()
+            .filter { !$0 }
+            .sink { _ in
+                spawn { await cartService.discardCart() }
+            }
+            .store(in: &subscriptions)
+    }
+
+    /// Reads the cart the last session left behind, so the bag tab's badge is right before the
+    /// shopper goes looking. The cart id outlives the process in `UserDefaults` but the cart it
+    /// names does not, so without this a shopper who adds items, kills the app and comes back sees
+    /// no badge until they open the Bag tab — the one screen that already shows them the count.
+    ///
+    /// Costs nothing when there is no stored id: `fetch()` publishes `nil` without asking the
+    /// server. A failure is dropped rather than surfaced — startup is the wrong moment to raise it,
+    /// and the bag screen's own fetch reports it when the shopper actually goes to the bag.
+    private func loadStoredCartAtLaunch(
+        cartService: CartServiceProtocol,
+        spawn: Spawn
+    ) {
+        spawn { try? await cartService.fetch() }
+    }
+
     private func setupSubscriptions() {
-        Publishers.Merge(didFindError, isLoading)
+        isLoading
             .sink { [weak self] _ in
                 guard let self else {
                     return
@@ -185,55 +279,13 @@ public final class AppFeatureViewModel: AppFeatureViewModelProtocol {
             .store(in: &subscriptions)
     }
 
+    /// A link that names no destination is ignored, leaving the app where it stands. Which link
+    /// leads where is `TabRoute.init(deepLinkType:)`.
     public func navigate(for deepLinkType: DeepLink.LinkType) {
-        switch deepLinkType {
-        case .home:
-            rootTabViewModel.navigate(.home(.home))
-
-        case .shop(let route):
-            switch route {
-            case ThemedURL.brands.path:
-                rootTabViewModel.navigate(.shop(.categorySelector(.brands)))
-
-            case ThemedURL.services.path:
-                rootTabViewModel.navigate(.shop(.categorySelector(.services)))
-
-            default:
-                rootTabViewModel.navigate(.shop(.categorySelector(.categories)))
-            }
-
-        case .bag:
-            rootTabViewModel.navigate(.bag(.bag))
-
-        case .wishlist:
-            rootTabViewModel.navigate(.wishlist(.wishlist))
-
-        case .account:
-            rootTabViewModel.navigate(.home(.myAccount(.myAccount)))
-
-        case .productList(let paths, let searchText, let urlQueryParameters):
-            rootTabViewModel.navigate(
-                .shop(
-                    .productListing(
-                        .productListing(.init(
-                            category: paths,
-                            searchText: searchText,
-                            urlQueryParameters: urlQueryParameters,
-                            mode: .listing
-                        ))
-                    )
-                )
-            )
-
-        case .productDetail(let productId, _, _, _):
-            // TODO: currently the API does not support fetching a product by the StyleNumber (that is parsed from the URL), just by ProductID, so all requests will return "not found"
-            rootTabViewModel.navigate(.shop(.productDetails(.productDetails(.id(productId)))))
-
-        case .webView(let url):
-            rootTabViewModel.navigate(.shop(.web(url: url, title: "")))
-
-        case .unknown:
+        guard let route = TabRoute(deepLinkType: deepLinkType) else {
             return
         }
+
+        rootTabViewModel.navigate(route)
     }
 }

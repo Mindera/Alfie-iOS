@@ -2,25 +2,27 @@ import Foundation
 
 public enum ApiEndpointOption: CaseIterable, Hashable, RawRepresentable {
     case dev
-    case preProd
-    case prod
     case custom(url: URL?)
 
     public var label: String {
         switch self {
         case .dev:
             "Development"
-        case .preProd:
-            "Pre-production"
-        case .prod:
-            "Production"
         case .custom:
             "Custom"
         }
     }
 
+    public var customUrl: URL? {
+        guard case .custom(let url) = self else {
+            return nil
+        }
+
+        return url
+    }
+
     public static var allCases: [ApiEndpointOption] {
-        [.dev, .preProd, .prod, .custom(url: nil)]
+        [.dev, .custom(url: nil)]
     }
 
     public var rawValue: String {
@@ -40,7 +42,8 @@ public enum ApiEndpointOption: CaseIterable, Hashable, RawRepresentable {
 
 public protocol ApiEndpointServiceProtocol {
     var currentApiEndpoint: ApiEndpointOption { get }
+    var lastCustomApiEndpoint: URL? { get }
 
-    func updateApiEndpointAndReboot(_ option: ApiEndpointOption)
+    func saveApiEndpointAndCloseApp(_ option: ApiEndpointOption)
     func apiEndpoint(for option: ApiEndpointOption) -> URL
 }

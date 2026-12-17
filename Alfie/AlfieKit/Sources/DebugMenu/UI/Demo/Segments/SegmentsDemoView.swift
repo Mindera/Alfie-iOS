@@ -27,13 +27,12 @@ struct SegmentsDemoView: View {
 
     private enum CategoryPages {
         case categories
-        case brands
         case services
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.space250) {
+            VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
                 // Section 1
                 DemoHelper.demoSectionHeader(title: "3 segments with standard padding")
 
@@ -118,32 +117,30 @@ struct SegmentsDemoView: View {
         .onAppear {
             self.segmentsSection1 = [
                 selectedSegmentSection1,
-                Segment(title: "Brands", CategoryPages.brands),
                 Segment(title: "Services", CategoryPages.services),
             ]
 
             self.segmentsSection2 = [
                 selectedSegmentSection2,
-                Segment(title: "Brands", CategoryPages.brands),
+                Segment(title: "Services", CategoryPages.services),
             ]
 
             self.segmentsSection3 = [
                 selectedSegmentSection3,
-                Segment(title: "Brands", CategoryPages.brands),
                 Segment(title: "Services", CategoryPages.services),
             ]
 
             self.segmentsSection4 = [
                 selectedSegmentSection4,
-                Segment(title: "Brands", CategoryPages.brands),
+                Segment(title: "Services", CategoryPages.services),
             ]
 
             self.segmentsSection5 = [
                 selectedSegmentSection5,
-                Segment(title: "Brands", icon: Icon.heart.image, CategoryPages.brands),
+                Segment(title: "Services", icon: Icon.heart.image, CategoryPages.services),
             ]
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 
     @ViewBuilder
@@ -151,11 +148,9 @@ struct SegmentsDemoView: View {
         // swiftlint:disable vertical_whitespace_between_cases
         switch segment.object as? CategoryPages {
         case .categories:
-            segmentContentView(title: "Categories", color: Colors.secondary.green300)
-        case .brands:
-            segmentContentView(title: "Brands", color: Colors.secondary.blue300)
+            segmentContentView(title: "Categories", color: theme.color.surfaceBackgroundPositive)
         case .services:
-            segmentContentView(title: "Services", color: Colors.secondary.red300)
+            segmentContentView(title: "Services", color: theme.color.surfaceBackgroundNegative)
         case .none:
             EmptyView()
         }
@@ -166,7 +161,7 @@ struct SegmentsDemoView: View {
         ZStack {
             Rectangle()
                 .fill(color)
-            Text.build(theme.font.paragraph.normal(title))
+            Text.build(theme.font.body.medium(title))
         }
         .frame(height: 150)
     }

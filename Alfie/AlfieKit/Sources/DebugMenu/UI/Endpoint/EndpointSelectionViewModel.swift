@@ -1,14 +1,25 @@
 import Foundation
 import Model
+import Utils
+
+public enum EndpointUrlError {
+    case invalid
+    case matchesPreset
+}
 
 public final class EndpointSelectionViewModel: ObservableObject {
     private let apiEndpointService: ApiEndpointServiceProtocol
+    private let apiKeyService: BFFApiKeyServiceProtocol
     @Published public var selectedEndpointOption: ApiEndpointOption?
     @Published public var customEndpointUrl: String
-    @Published public private(set) var shouldShowUrlError = false
+    @Published public var bffApiKey: String
+    @Published public private(set) var urlError: EndpointUrlError?
     @Published public private(set) var shouldShowSuccess = false
     private var isSaving = false
-    let closeEndpointSelection: () -> Void
+
+    public var shouldShowUrlError: Bool {
+        urlError != nil
+    }
 
     public var isInputDisabled: Bool {
         guard !isSaving else {
@@ -23,64 +34,87 @@ public final class EndpointSelectionViewModel: ObservableObject {
             return true
         }
 
-        if case .custom = selectedEndpointOption {
-            if case .custom(let url) = apiEndpointService.currentApiEndpoint, let url {
-                return url.absoluteString == customEndpointUrl
-            } else {
-                return false
-            }
-        }
-        return selectedEndpointOption == apiEndpointService.currentApiEndpoint
+        return !hasEndpointChange && !hasApiKeyChange
     }
 
     public var availableEndpointOptions = ApiEndpointOption.allCases
 
     public var disabledEndpointOptions: [ApiEndpointOption] {
-        guard !isSaving else {
-            return ApiEndpointOption.allCases
-        }
-
-        return [.preProd, .prod]
+        isSaving ? ApiEndpointOption.allCases : []
     }
 
     public init(
         apiEndpointService: ApiEndpointServiceProtocol,
-        closeEndpointSelection: @escaping () -> Void
+        apiKeyService: BFFApiKeyServiceProtocol
     ) {
         self.apiEndpointService = apiEndpointService
-        self.closeEndpointSelection = closeEndpointSelection
+        self.apiKeyService = apiKeyService
         selectedEndpointOption = apiEndpointService.currentApiEndpoint
+        bffApiKey = apiKeyService.storedApiKey ?? ""
         if case .custom(let url) = apiEndpointService.currentApiEndpoint {
             customEndpointUrl = url?.absoluteString ?? ""
         } else {
-            customEndpointUrl = apiEndpointService.apiEndpoint(for: .custom(url: nil)).absoluteString
+            let customUrl = apiEndpointService.lastCustomApiEndpoint
+                ?? apiEndpointService.apiEndpoint(for: .custom(url: nil))
+            customEndpointUrl = customUrl.absoluteString
         }
     }
 
     public func didTapSave() {
-        shouldShowUrlError = false
+        urlError = nil
 
         guard let selectedEndpointOption else {
             return
         }
 
+        var customUrl: URL?
+
         if case .custom = selectedEndpointOption {
             guard !customEndpointUrl.isEmpty, let url = URL(string: customEndpointUrl) else {
-                shouldShowUrlError = true
+                urlError = .invalid
                 return
             }
-
-            isSaving = true
-            apiEndpointService.updateApiEndpointAndReboot(.custom(url: url))
-        } else {
-            isSaving = true
-            apiEndpointService.updateApiEndpointAndReboot(selectedEndpointOption)
+            guard !presetUrls.contains(url.absoluteString) else {
+                urlError = .matchesPreset
+                return
+            }
+            customUrl = url
+            apiKeyService.updateApiKey(bffApiKey)
         }
 
+        isSaving = true
         shouldShowSuccess = true
+        apiEndpointService.saveApiEndpointAndCloseApp(customUrl.map { .custom(url: $0) } ?? selectedEndpointOption)
     }
 
     public func didDismissError() {
-        shouldShowUrlError = false
+        urlError = nil
+    }
+
+    private var presetUrls: [String] {
+        [apiEndpointService.apiEndpoint(for: .dev).absoluteString]
+    }
+
+    private var hasApiKeyChange: Bool {
+        guard case .custom = selectedEndpointOption else {
+            return false
+        }
+
+        return bffApiKey.trim() != (apiKeyService.storedApiKey ?? "")
+    }
+
+    private var hasEndpointChange: Bool {
+        guard let selectedEndpointOption else {
+            return false
+        }
+
+        if case .custom = selectedEndpointOption {
+            if case .custom(let url) = apiEndpointService.currentApiEndpoint, let url {
+                return url.absoluteString != customEndpointUrl
+            }
+            return true
+        }
+
+        return selectedEndpointOption != apiEndpointService.currentApiEndpoint
     }
 }

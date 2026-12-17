@@ -66,7 +66,7 @@ struct PriceComponentDemoView: View {
                 )
             }
             .frame(height: 60)
-            .padding(.vertical, Spacing.space400)
+            .padding(.vertical, theme.sizing.spacingSpacingXl)
 
             DemoHelper.demoSectionHeader(title: "Options")
             priceTypeOption
@@ -77,12 +77,12 @@ struct PriceComponentDemoView: View {
                 .disabled(!isTextAlignmentAvailable)
             currencyOption
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
     }
 
     private var priceSizeOption: some View {
         HStack {
-            Text.build(theme.font.small.bold("Size"))
+            Text.build(theme.font.body.small("Size"))
             Spacer()
             Menu {
                 Picker(selection: $priceSize) {
@@ -92,16 +92,16 @@ struct PriceComponentDemoView: View {
                 } label: {
                 }
             } label: {
-                Text.build(theme.font.small.normal(priceSize.title))
-                    .tint(Colors.secondary.blue500)
+                Text.build(theme.font.body.small(priceSize.title))
+                    .tint(theme.color.borderStrong)
             }
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
     }
 
     private var priceTypeOption: some View {
         HStack {
-            Text.build(theme.font.small.bold("Type"))
+            Text.build(theme.font.body.small("Type"))
             Spacer()
             Menu {
                 Picker(selection: $priceType) {
@@ -111,16 +111,16 @@ struct PriceComponentDemoView: View {
                 } label: {
                 }
             } label: {
-                Text.build(theme.font.small.normal(priceType.rawValue))
-                    .tint(Colors.secondary.blue500)
+                Text.build(theme.font.body.small(priceType.rawValue))
+                    .tint(theme.color.borderStrong)
             }
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
     }
 
     private var priceLayoutOption: some View {
         HStack {
-            Text.build(theme.font.small.bold("Layout"))
+            Text.build(theme.font.body.small("Layout"))
             Spacer()
             Menu {
                 Picker(selection: $priceDistribution) {
@@ -130,16 +130,16 @@ struct PriceComponentDemoView: View {
                 } label: {
                 }
             } label: {
-                Text.build(theme.font.small.normal(priceDistribution.title))
-                    .tint(Colors.secondary.blue500)
+                Text.build(theme.font.body.small(priceDistribution.title))
+                    .tint(theme.color.borderStrong)
             }
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
     }
 
     private var priceAlignmentOption: some View {
         HStack {
-            Text.build(theme.font.small.bold("Alignment"))
+            Text.build(theme.font.body.small("Alignment"))
             Spacer()
             Menu {
                 Picker(selection: $textAlignment) {
@@ -149,16 +149,16 @@ struct PriceComponentDemoView: View {
                 } label: {
                 }
             } label: {
-                Text.build(theme.font.small.normal(textAlignment.title))
-                    .tint(Colors.secondary.blue500)
+                Text.build(theme.font.body.small(textAlignment.title))
+                    .tint(theme.color.borderStrong)
             }
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
     }
 
     private var currencyOption: some View {
         HStack {
-            Text.build(theme.font.small.bold("Currency"))
+            Text.build(theme.font.body.small("Currency"))
             Spacer()
             Menu {
                 Picker(selection: $currencyCode) {
@@ -168,11 +168,11 @@ struct PriceComponentDemoView: View {
                 } label: {
                 }
             } label: {
-                Text.build(theme.font.small.normal(currencyCode))
-                    .tint(Colors.secondary.blue500)
+                Text.build(theme.font.body.small(currencyCode))
+                    .tint(theme.color.borderStrong)
             }
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
     }
 }
 

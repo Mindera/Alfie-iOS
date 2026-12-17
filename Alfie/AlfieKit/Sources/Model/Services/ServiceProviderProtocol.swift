@@ -6,6 +6,7 @@ public protocol ServiceProviderProtocol: AnyObject {
     var configurationService: ConfigurationServiceProtocol { get }
     var deepLinkService: DeepLinkServiceProtocol { get }
     var apiEndpointService: ApiEndpointServiceProtocol { get }
+    var bffApiKeyService: BFFApiKeyServiceProtocol { get }
     var hapticsService: HapticsServiceProtocol { get }
     var recentsService: RecentsServiceProtocol? { get }
     var reachabilityService: ReachabilityServiceProtocol { get }
@@ -18,12 +19,8 @@ public protocol ServiceProviderProtocol: AnyObject {
     // API
     var navigationService: NavigationServiceProtocol { get }
     var productService: ProductServiceProtocol { get }
-    var brandsService: BrandsServiceProtocol { get }
     var searchService: SearchServiceProtocol { get }
-    var bagService: BagServiceProtocol { get }
+    var cartService: CartServiceProtocol { get }
     var wishlistService: WishlistServiceProtocol { get }
     var sessionService: SessionServiceProtocol { get }
-
-    // Reset services before the app itself is reset, to allow them to cleanup gracefully if necessary
-    func resetServices()
 }

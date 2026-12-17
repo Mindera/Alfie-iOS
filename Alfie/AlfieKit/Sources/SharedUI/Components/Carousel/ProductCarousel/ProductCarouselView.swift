@@ -17,22 +17,22 @@ public struct ProductCarouselView<Header: View, Content: View, DataType: Identif
     }
 
     public var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             header()
-                .padding(.horizontal, Spacing.space200)
-                .padding(.bottom, Spacing.space200)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                .padding(.bottom, theme.sizing.spacingSpacingMd)
             ProgressableHorizontalScrollView(
-                scrollViewConfiguration: .init(horizontalPadding: Spacing.space200),
-                progressBarConfiguration: .init(horizontalPadding: Spacing.space200)
+                scrollViewConfiguration: .init(horizontalPadding: theme.sizing.spacingSpacingMd),
+                progressBarConfiguration: .init(horizontalPadding: theme.sizing.spacingSpacingMd)
             ) {
-                HStack(alignment: .top, spacing: Spacing.space150) {
+                HStack(alignment: .top, spacing: theme.sizing.spacingSpacingSm) {
                     ForEach(data, id: \.id) { item in
                         content(item)
                     }
                 }
             }
         }
-        .padding(.vertical, Spacing.space200)
+        .padding(.vertical, theme.sizing.spacingSpacingMd)
     }
 }
 

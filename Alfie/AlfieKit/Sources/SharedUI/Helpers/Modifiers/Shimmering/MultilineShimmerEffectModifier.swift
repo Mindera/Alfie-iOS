@@ -29,11 +29,11 @@ struct MultilineShimmerEffectModifier: ViewModifier {
         animateOnStateTransition: Bool = true
     ) {
         self._isLoading = isLoading
-        self.shouldShowShimmer = isLoading.wrappedValue
+        self._shouldShowShimmer = State(initialValue: isLoading.wrappedValue)
         self.cornerRadius = cornerRadius
         self.blurRadius = blurRadius
-        self.lighterShimmerColor = customLighterShimmerColor ?? Colors.primary.mono200
-        self.darkerShimmerColor = customDarkerShimmerColor ?? Colors.primary.mono300
+        self.lighterShimmerColor = customLighterShimmerColor ?? Self.theme.color.borderSoft
+        self.darkerShimmerColor = customDarkerShimmerColor ?? Self.theme.color.borderStrong
         self.lines = lines > 0 ? Array(0..<lines) : []
         self.font = font
         self.lineSpacing = lineSpacing
@@ -62,7 +62,7 @@ struct MultilineShimmerEffectModifier: ViewModifier {
                     }
                 }
                 .frame(height: CGFloat(lines.count) * font.lineHeight)
-                .onChange(of: isLoading) { newValue in
+                .onChange(of: isLoading) { _, newValue in
                     withAnimation(animateOnStateTransition ? .easeIn(duration: 1) : .none) {
                         shouldShowShimmer = newValue
                     }
@@ -76,8 +76,8 @@ struct MultilineShimmerEffectModifier: ViewModifier {
 
 #Preview(body: {
     Text.build(
-        ThemeProvider.shared.font.small.bold(Array(repeating: "Hello, world!", count: 24).joined(separator: " "))
+        DesignSystem.shared.font.body.small(Array(repeating: "Hello, world!", count: 24).joined(separator: " "))
     )
-    .shimmeringMultiline(while: .constant(true), lines: 8, font: ThemeProvider.shared.font.small.bold)
-    .padding(.horizontal, Spacing.space300)
+    .shimmeringMultiline(while: .constant(true), lines: 8, font: DesignSystem.shared.font.body.small.uiFont)
+    .padding(.horizontal, DesignSystem.shared.sizing.spacingSpacingLg)
 })

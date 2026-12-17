@@ -7,20 +7,17 @@ struct ButtonThemeSpec {
     // Background specs
     var backgroundColor: Color
     var backgroundDisabledColor: Color
-    var backgroundPressedColor: Color
     // Text specs
     var textColor: Color
     var textDisabledColor: Color
-    var textPressedColor: Color
     // Border specs
     var borderColor: Color
     var borderDisabledColor: Color
-    var borderPressedColor: Color
 }
 
 // MARK: - ButtonTheme
 
-public enum ButtonTheme: String, CaseIterable {
+public enum ButtonTheme: String, CaseIterable, ThemeReading {
     case primary
     case secondary
     case tertiary
@@ -30,54 +27,42 @@ public enum ButtonTheme: String, CaseIterable {
         switch self {
         case .primary:
             return .init(
-                backgroundColor: Colors.primary.mono900,
-                backgroundDisabledColor: Colors.primary.mono050,
-                backgroundPressedColor: Colors.primary.mono500,
-                textColor: .white,
-                textDisabledColor: Colors.primary.mono300,
-                textPressedColor: .white,
-                borderColor: Colors.primary.mono900,
-                borderDisabledColor: Colors.primary.mono050,
-                borderPressedColor: Colors.primary.mono500
+                backgroundColor: theme.color.buttonPrimaryBackgroundPrimaryDefault,
+                backgroundDisabledColor: theme.color.buttonPrimaryBackgroundPrimaryDisabled,
+                textColor: theme.color.buttonPrimaryContentPrimaryDefault,
+                textDisabledColor: theme.color.buttonPrimaryContentPrimaryDisabled,
+                borderColor: theme.color.buttonPrimaryStrokePrimaryDefault,
+                borderDisabledColor: theme.color.buttonPrimaryStrokePrimaryDisabled
             )
 
         case .secondary:
             return .init(
-                backgroundColor: .white,
-                backgroundDisabledColor: .white,
-                backgroundPressedColor: Colors.primary.mono100,
-                textColor: Colors.primary.mono900,
-                textDisabledColor: Colors.primary.mono300,
-                textPressedColor: Colors.primary.mono500,
-                borderColor: Colors.primary.mono900,
-                borderDisabledColor: Colors.primary.mono300,
-                borderPressedColor: Colors.primary.mono500
+                backgroundColor: theme.color.buttonSecondaryBackgroundSecondaryDefault,
+                backgroundDisabledColor: theme.color.buttonSecondaryBackgroundSecondaryDisabled,
+                textColor: theme.color.buttonSecondaryContentSecondaryDefault,
+                textDisabledColor: theme.color.buttonSecondaryContentSecondaryDisabled,
+                borderColor: theme.color.buttonSecondaryStrokeSecondaryDefault,
+                borderDisabledColor: theme.color.buttonSecondaryStrokeSecondaryDisabled
             )
 
         case .tertiary:
             return .init(
-                backgroundColor: .white,
-                backgroundDisabledColor: .white,
-                backgroundPressedColor: Colors.primary.mono100,
-                textColor: Colors.primary.mono900,
-                textDisabledColor: Colors.primary.mono300,
-                textPressedColor: Colors.primary.mono500,
-                borderColor: .white,
-                borderDisabledColor: .white,
-                borderPressedColor: Colors.primary.mono100
+                backgroundColor: theme.color.buttonTerciaryBackgroundTerciaryDefault,
+                backgroundDisabledColor: theme.color.buttonTerciaryBackgroundTerciaryDisabled,
+                textColor: theme.color.buttonTerciaryContentTerciaryDefault,
+                textDisabledColor: theme.color.buttonTerciaryContentTerciaryDisabled,
+                borderColor: theme.color.buttonTerciaryStrokeTerciaryDefault,
+                borderDisabledColor: theme.color.buttonTerciaryStrokeTerciaryDisabled
             )
 
         case .underline:
             return .init(
-                backgroundColor: .white,
-                backgroundDisabledColor: .white,
-                backgroundPressedColor: .white,
-                textColor: Colors.primary.mono900,
-                textDisabledColor: Colors.primary.mono300,
-                textPressedColor: Colors.primary.mono500,
-                borderColor: .white,
-                borderDisabledColor: .white,
-                borderPressedColor: .white
+                backgroundColor: theme.color.buttonTerciaryBackgroundTerciaryDefault,
+                backgroundDisabledColor: theme.color.buttonTerciaryBackgroundTerciaryDisabled,
+                textColor: theme.color.linkLinkPrimaryDefault,
+                textDisabledColor: theme.color.linkLinkPrimaryDisabled,
+                borderColor: theme.color.buttonTerciaryStrokeTerciaryDefault,
+                borderDisabledColor: theme.color.buttonTerciaryStrokeTerciaryDisabled
             )
         }
     }

@@ -9,7 +9,9 @@
     }
   ],
   "defaultOptions" : {
-
+    "codeCoverage" : true,
+    "language" : "en",
+    "region" : "US"
   },
   "testTargets" : [
     {
@@ -22,8 +24,22 @@
     {
       "target" : {
         "containerPath" : "container:AlfieKit",
+        "identifier" : "TabFlowTests",
+        "name" : "TabFlowTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
         "identifier" : "CategorySelectorTests",
         "name" : "CategorySelectorTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
+        "identifier" : "ScannerTests",
+        "name" : "ScannerTests"
       }
     },
     {
@@ -108,6 +124,34 @@
         "containerPath" : "container:AlfieKit",
         "identifier" : "WishlistTests",
         "name" : "WishlistTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
+        "identifier" : "HomeTests",
+        "name" : "HomeTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
+        "identifier" : "ModelTests",
+        "name" : "ModelTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
+        "identifier" : "MyAccountTests",
+        "name" : "MyAccountTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:AlfieKit",
+        "identifier" : "UtilsTests",
+        "name" : "UtilsTests"
       }
     }
   ],

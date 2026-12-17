@@ -28,17 +28,13 @@ public enum SwatchType: Equatable {
 public struct ColorSwatch: ColorAndSizingSwatchProtocol {
     public let id: String
     public let name: String
-    public let type: SwatchType
+    public let type: SwatchType?
     public let isDisabled: Bool
 
-    public init(id: String, name: String, type: SwatchType, isDisabled: Bool = false) {
+    public init(id: String, name: String, type: SwatchType?, isDisabled: Bool = false) {
         self.id = id
         self.name = name
         self.type = type
         self.isDisabled = isDisabled
-    }
-
-    public static func == (lhs: ColorSwatch, rhs: ColorSwatch) -> Bool {
-        lhs.id == rhs.id
     }
 }

@@ -4,69 +4,46 @@ import SwiftUI
 struct CornerRadiusDemoView: View {
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space250) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 DemoHelper.demoSectionHeader(title: "Rounded Corners")
 
-                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: Spacing.space400) {
-                    cornerRadiusView(label: "None", radius: CornerRadius.none)
-                    cornerRadiusView(label: "XXS", radius: CornerRadius.xxs)
-                    cornerRadiusView(label: "XS", radius: CornerRadius.xs)
-                    cornerRadiusView(label: "S", radius: CornerRadius.s)
-                    cornerRadiusView(label: "M", radius: CornerRadius.m)
-                    cornerRadiusView(label: "L", radius: CornerRadius.l)
-                    cornerRadiusView(label: "XL", radius: CornerRadius.xl)
-                    cornerRadiusView(label: "Full", radius: CornerRadius.full)
+                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: theme.sizing.spacingSpacingXl) {
+                    cornerRadiusView(label: "Soft", radius: theme.sizing.radiusSoft)
+                    cornerRadiusView(label: "Strong", radius: theme.sizing.radiusStrong)
+                    cornerRadiusView(label: "Rounded", radius: theme.sizing.radiusRounded)
                 }
-                .padding(.bottom, Spacing.space400)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
 
-                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: Spacing.space400) {
-                    cornerRadiusView(label: "None", radius: CornerRadius.none, isSquare: true)
-                    cornerRadiusView(label: "XXS", radius: CornerRadius.xxs, isSquare: true)
-                    cornerRadiusView(label: "XS", radius: CornerRadius.xs, isSquare: true)
-                    cornerRadiusView(label: "S", radius: CornerRadius.s, isSquare: true)
-                    cornerRadiusView(label: "M", radius: CornerRadius.m, isSquare: true)
-                    cornerRadiusView(label: "L", radius: CornerRadius.l, isSquare: true)
-                    cornerRadiusView(label: "XL", radius: CornerRadius.xl, isSquare: true)
-                    cornerRadiusView(label: "Full", radius: CornerRadius.full, isSquare: true)
+                LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: theme.sizing.spacingSpacingXl) {
+                    cornerRadiusView(label: "Soft", radius: theme.sizing.radiusSoft, isSquare: true)
+                    cornerRadiusView(label: "Strong", radius: theme.sizing.radiusStrong, isSquare: true)
+                    cornerRadiusView(label: "Rounded", radius: theme.sizing.radiusRounded, isSquare: true)
                 }
-                .padding(.bottom, Spacing.space400)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
 
                 DemoHelper.demoSectionHeader(title: "Nested Corners")
 
-                Text.build(theme.font.small.normal("Inner: M, Outer: L"))
+                Text.build(theme.font.body.small("Inner: Soft, Outer: Strong"))
                     .padding()
                     .overlay(
-                        RoundedRectangle(cornerRadius: CornerRadius.m)
+                        RoundedRectangle(cornerRadius: theme.sizing.radiusSoft)
                             .stroke(.black, lineWidth: 2)
                             .frame(width: 200, height: 40)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: CornerRadius.l)
-                            .stroke(.black, lineWidth: 2)
-                            .frame(width: 220, height: 60)
-                    )
-
-                Text.build(theme.font.small.normal("Inner: XS, Outer: S"))
-                    .padding()
-                    .overlay(
-                        RoundedRectangle(cornerRadius: CornerRadius.xs)
-                            .stroke(.black, lineWidth: 2)
-                            .frame(width: 200, height: 40)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: CornerRadius.s)
+                        RoundedRectangle(cornerRadius: theme.sizing.radiusStrong)
                             .stroke(.black, lineWidth: 2)
                             .frame(width: 220, height: 60)
                     )
 
                 Spacer()
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
     }
 
     private func cornerRadiusView(label: String, radius: CGFloat, isSquare: Bool = false) -> some View {
-        Text.build(theme.font.small.normal(label))
+        Text.build(theme.font.body.small(label))
             .padding()
             .overlay(
                 RoundedRectangle(cornerRadius: radius)

@@ -9,10 +9,10 @@ struct ChipsDemoView: View {
     @State private var counterValue: Int? = 1
 
     var body: some View {
-        VStack(spacing: Spacing.space250) {
+        VStack(spacing: theme.sizing.spacingSpacingMd) {
             DemoHelper.demoSectionHeader(title: "Chips")
-                .padding(.bottom, Spacing.space400)
-            VStack(spacing: Spacing.space0) {
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
+            VStack(spacing: theme.sizing.spacingSpacingNone) {
                 Spacer()
                 Chip(
                     configuration: .init(
@@ -27,12 +27,12 @@ struct ChipsDemoView: View {
                 Spacer()
             }
             .frame(height: 50)
-            .padding(.bottom, Spacing.space400)
+            .padding(.bottom, theme.sizing.spacingSpacingXl)
             DemoHelper.demoSectionHeader(title: "Options")
-            ThemedToggleView(isOn: $isLarge) { Text.build(theme.font.small.bold("Large")) }
-            ThemedToggleView(isOn: $isCloseable) { Text.build(theme.font.small.bold("Closeable")) }
-            ThemedToggleView(isOn: $isDisabled) { Text.build(theme.font.small.bold("Disabled")) }
-            ThemedToggleView(isOn: $isSelected) { Text.build(theme.font.small.bold("Selected")) }
+            ThemedToggleView(isOn: $isLarge) { Text.build(theme.font.body.small("Large")) }
+            ThemedToggleView(isOn: $isCloseable) { Text.build(theme.font.body.small("Closeable")) }
+            ThemedToggleView(isOn: $isDisabled) { Text.build(theme.font.body.small("Disabled")) }
+            ThemedToggleView(isOn: $isSelected) { Text.build(theme.font.body.small("Selected")) }
 
             DemoHelper.demoSectionHeader(title: "Counter")
                 .padding(.top, 20)
@@ -75,13 +75,13 @@ struct ChipsDemoView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.space200)
-        .onChange(of: isSelected) { newValue in
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
+        .onChange(of: isSelected) { _, newValue in
             if newValue {
                 isDisabled = false
             }
         }
-        .onChange(of: isDisabled) { newValue in
+        .onChange(of: isDisabled) { _, newValue in
             if newValue {
                 isSelected = false
             }

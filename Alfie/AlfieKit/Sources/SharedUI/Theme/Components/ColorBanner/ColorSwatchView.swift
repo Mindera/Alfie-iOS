@@ -27,10 +27,13 @@ public struct ColorSwatchView: View {
     public var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size / 2)
-                .stroke(isSelected ? Colors.primary.black : .clear, lineWidth: Constants.borderLineWidth)
+                .stroke(isSelected ? theme.color.contentContentPrimary : .clear, lineWidth: Constants.borderLineWidth)
             RoundedRectangle(cornerRadius: size - (Constants.borderLineWidth * 2) / 2)
                 .inset(by: Constants.borderLineWidth)
-                .stroke(isSelected ? Colors.primary.white : .clear, lineWidth: Constants.borderLineWidth)
+                .stroke(
+                    isSelected ? theme.color.surfaceBackgroundPrimary : .clear,
+                    lineWidth: Constants.borderLineWidth
+                )
         }
         .background {
             ZStack {
@@ -58,17 +61,21 @@ public struct ColorSwatchView: View {
                                 .aspectRatio(contentMode: .fill)
                                 .frame(width: size, height: size)
                         },
-                        placeholder: { Colors.primary.mono050 },
-                        failure: { _ in Colors.primary.black }
+                        placeholder: { theme.color.surfaceForegroundPrimary },
+                        failure: { _ in theme.color.surfaceBackgroundInvertedPrimary }
                     )
+
+                case nil:
+                    RoundedRectangle(cornerRadius: size / 2)
+                        .fill(theme.color.surfaceBackgroundInvertedPrimary)
                 }
 
                 if item.isDisabled {
                     RoundedRectangle(cornerRadius: size / 2)
-                        .fill(Color.white)
+                        .fill(theme.color.surfaceBackgroundPrimary)
                         .opacity(Constants.disabledOpacity)
-                    theme.shape.unavailableCrossedOutShape()
-                        .stroke(Color.white, lineWidth: 1)
+                    UnavailableCrossedOutShape()
+                        .stroke(theme.color.surfaceBackgroundPrimary, lineWidth: 1)
                         .frame(width: size, height: size)
                 }
             }
@@ -99,7 +106,6 @@ private enum Constants {
     static let disabledOpacity: CGFloat = 0.75
 }
 
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     VStack {
         ColorSwatchView(

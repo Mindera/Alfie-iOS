@@ -18,15 +18,15 @@ public struct ForceAppUpdateView: View {
 
     public var body: some View {
         HStack {
-            VStack(spacing: Spacing.space0) {
+            VStack(spacing: theme.sizing.spacingSpacingNone) {
                 ThemedImage.logoBackground.image
                     .resizable(resizingMode: .tile)
             }
             .frame(width: Constants.logoWidth)
 
-            VStack(spacing: Spacing.space400) {
-                Text.build(theme.font.header.h1(configuration.title))
-                Text.build(theme.font.paragraph.bold(configuration.message))
+            VStack(spacing: theme.sizing.spacingSpacingXl) {
+                Text.build(theme.font.heading.large(configuration.title))
+                Text.build(theme.font.body.medium(configuration.message))
                     .multilineTextAlignment(.center)
 
                 ThemedButton(
@@ -38,9 +38,9 @@ public struct ForceAppUpdateView: View {
                         UIApplication.shared.open(url)
                     }
                 }
-                .padding(.top, Spacing.space200)
+                .padding(.top, theme.sizing.spacingSpacingMd)
             }
-            .padding(.horizontal, Spacing.space400)
+            .padding(.horizontal, theme.sizing.spacingSpacingXl)
 
             Spacer()
         }

@@ -8,6 +8,11 @@ final class ResponseLogInterceptor: ApolloInterceptor {
         case notYetReceived
     }
 
+    static let customerDataOperations: Set<String> = [
+        BFFGraphAPI.CustomerLoginWithPasswordMutation.operationName,
+        BFFGraphAPI.MeQuery.operationName,
+    ]
+
     public var id: String = UUID().uuidString
     private let log: Logger
 
@@ -42,6 +47,11 @@ final class ResponseLogInterceptor: ApolloInterceptor {
         }
 
         log.debug("[GraphQL] HTTP Response: \(receivedResponse.httpResponse)")
+
+        guard !Self.customerDataOperations.contains(Operation.operationName) else {
+            log.verbose("[GraphQL] Response Data: <redacted>")
+            return
+        }
 
         guard let stringData = String(bytes: receivedResponse.rawData, encoding: .utf8) else {
             log.error("[GraphQL] Could not convert response data to string")

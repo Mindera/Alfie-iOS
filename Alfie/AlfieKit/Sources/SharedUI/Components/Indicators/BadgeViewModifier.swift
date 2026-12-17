@@ -7,14 +7,13 @@ import SwiftUI
 /// To show an indicator, set the value to `0` and `hideOnZero` to `false`
 /// If the value is set to higher than `maxValue`, the badge will show `maxValue+`
 public struct BadgeViewModifier: ViewModifier {
-    private enum Constants {
-        static let badgeHeight = 16.0
-        static let badgePadding = 4.0
-        static let textPadding = 4.0
-        static let indicatorHeight = 12.0
-        static let indicatorWidth = 12.0
-        static let capsuleOffsetXFactor = 3
-        static let borderLineWidth = 1.0
+    private enum Constants: ThemeReading {
+        static var badgeHeight: CGFloat { theme.sizing.spacingSpacingMd }
+        static var textPadding: CGFloat { theme.sizing.spacingSpacing2xs }
+        static var indicatorHeight: CGFloat { theme.sizing.spacingSpacingSm }
+        static var indicatorWidth: CGFloat { theme.sizing.spacingSpacingSm }
+        static let capsuleOffsetXFactor = 3 // layout multiplier, no design token
+        static var borderLineWidth: CGFloat { CGFloat(theme.sizing.borderBorderWeightDefault) }
     }
 
     private var helper: BadgeHelper
@@ -33,14 +32,14 @@ public struct BadgeViewModifier: ViewModifier {
                     if !helper.isIndicator {
                         let badgeLabelsOffsetX = CGFloat(helper.badgeLabel.count * Constants.capsuleOffsetXFactor)
                         ZStack(alignment: .center) {
-                            RoundedRectangle(cornerRadius: CornerRadius.full)
-                                .fill(Colors.secondary.red700)
+                            RoundedRectangle(cornerRadius: theme.sizing.radiusRounded)
+                                .fill(theme.color.surfaceBackgroundDestructive)
                                 .frame(height: Constants.badgeHeight)
-                            RoundedRectangle(cornerRadius: CornerRadius.full)
-                                .stroke(Colors.primary.white, lineWidth: Constants.borderLineWidth)
+                            RoundedRectangle(cornerRadius: theme.sizing.radiusRounded)
+                                .stroke(theme.color.surfaceBackgroundPrimary, lineWidth: Constants.borderLineWidth)
                                 .frame(height: Constants.badgeHeight)
-                            Text.build(theme.font.tiny.normal(helper.badgeLabel))
-                                .foregroundStyle(Colors.primary.white)
+                            Text.build(theme.font.body.small(helper.badgeLabel))
+                                .foregroundStyle(theme.color.contentContentInvertedPrimary)
                                 .padding(.all, Constants.textPadding)
                         }
                         .frame(height: Constants.badgeHeight)
@@ -50,10 +49,10 @@ public struct BadgeViewModifier: ViewModifier {
                     } else {
                         ZStack(alignment: .center) {
                             Circle()
-                                .fill(Colors.secondary.red700)
+                                .fill(theme.color.surfaceBackgroundDestructive)
                                 .frame(width: Constants.indicatorWidth, height: Constants.indicatorHeight)
-                            RoundedRectangle(cornerRadius: CornerRadius.full)
-                                .stroke(Colors.primary.white, lineWidth: Constants.borderLineWidth)
+                            RoundedRectangle(cornerRadius: theme.sizing.radiusRounded)
+                                .stroke(theme.color.surfaceBackgroundPrimary, lineWidth: Constants.borderLineWidth)
                                 .frame(width: Constants.indicatorWidth, height: Constants.indicatorHeight)
                         }
                         .offset(x: (Constants.indicatorWidth / 2), y: -((Constants.indicatorHeight / 2)))

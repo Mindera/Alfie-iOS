@@ -10,10 +10,10 @@ private enum BFFEndpoint: String {
 }
 
 public final class BFFClientService: BFFClientServiceProtocol {
-    private let apolloClient: ApolloClient
+    let executor: BFFOperationExecutor
     private let dependencies: BFFClientDependencyContainer
     private let baseUrl: Foundation.URL
-    private let log: Logger
+    let log: Logger
 
     public init(
         url: Foundation.URL,
@@ -26,13 +26,16 @@ public final class BFFClientService: BFFClientServiceProtocol {
         self.baseUrl = url
         self.log = log
 
+        // Enforce explicit timeouts so BFF calls can't hang the UI. `.default` inherits
+        // a 60s request / 7-day resource budget, which is far too lax for mobile.
+        sessionConfiguration.timeoutIntervalForRequest = 30
+        sessionConfiguration.timeoutIntervalForResource = 60
+
         let client = URLSessionClient(sessionConfiguration: sessionConfiguration)
-        let cache = InMemoryNormalizedCache()
-        let store = ApolloStore(cache: cache)
         let provider = NetworkInterceptorProvider(
             client: client,
-            store: store,
             reachabilityService: dependencies.reachabilityService,
+            credential: { [dependencies] in dependencies.authorizationCredential },
             logRequests: logRequests,
             log: log
         )
@@ -40,50 +43,97 @@ public final class BFFClientService: BFFClientServiceProtocol {
             interceptorProvider: provider,
             endpointURL: url.appending(path: BFFEndpoint.graphQL.rawValue)
         )
-        self.apolloClient = ApolloClient(networkTransport: transport, store: store)
+        self.executor = BFFOperationExecutor(
+            apolloClient: ApolloClient(networkTransport: transport, store: ApolloStore()),
+            errorReporter: dependencies.errorReporter,
+            expiredCustomerToken: { [dependencies] in dependencies.expiredCustomerToken }
+        )
+    }
+
+    public func onSignInExpiry(_ handler: @escaping (_ customerToken: String) async -> Void) {
+        executor.onSignInExpiry(handler)
     }
 
     // MARK: - BFFClientServiceProtocol
 
-    public func getHeaderNav(
-        handle: NavigationHandle,
-        includeSubItems: Bool,
-        includeMedia: Bool
-    ) async throws -> [NavigationItem] {
-        // ALFMOB-331: BFF schema migration in progress. Header nav query is gone from the
-        // new schema; this stub keeps the build green until a follow-up ticket rewires it.
-        throw BFFRequestError(type: .generic)
+    public func getHeaderNav(handle: NavigationHandle) async throws -> [NavigationItem] {
+        let menuHandle = handle.bffMenuHandle
+        log.info("menu → handle=\(menuHandle)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.MainMenuQuery(handle: menuHandle)
+            )
+            let items = response.menu.convertToNavigationItems()
+            if items.isEmpty {
+                // Menu returned but nothing was actionable — no recognizable collection links.
+                // Surfaces an otherwise-silent empty Shop screen.
+                log.error("menu ← 0 actionable categories (no recognizable collection links)")
+            } else {
+                log.info("menu ← items=\(items.count)")
+            }
+            return items
+        } catch {
+            log.error("menu failed: \(error)")
+            throw error
+        }
     }
 
-    public func getProduct(id: String) async throws -> Product {
-        // ALFMOB-331: BFF schema migration. PDP migration is tracked by ALFMOB-332.
-        throw BFFRequestError(type: .generic)
+    public func getProduct(handle: String) async throws -> Product {
+        log.info("productDetails → handle=\(handle)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.ProductDetailsQuery(handle: handle)
+            )
+            let product = response.productDetails
+
+            guard let product else {
+                log.error("productDetails ← null for handle=\(handle)")
+                throw BFFRequestError(type: .product(.noProduct))
+            }
+
+            return product.fragments.productDetailsFragment.convertToProduct()
+        } catch {
+            log.error("productDetails failed: \(error)")
+            throw error
+        }
     }
 
-    public func productListing(
+    public func productByBarcode(_ barcode: String) async throws -> BarcodeMatch? {
+        log.info("productByBarcode → barcode=\(barcode)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.ProductByBarcodeQuery(barcode: barcode)
+            )
+            let match = response.productByBarcode
+
+            log.info(
+                "productByBarcode ← productId=\(match?.id ?? "nil") handle=\(match?.slug ?? "nil") "
+                    + "variantId=\(match?.variantId ?? "nil")"
+            )
+
+            return match.map { BarcodeMatch(handle: $0.slug, variantId: $0.variantId) }
+        } catch {
+            log.error("productByBarcode failed: \(error)")
+            throw error
+        }
+    }
+
+    public func productList(
+        collectionHandle: String,
         after: String?,
         limit: Int,
-        categoryId: String?,
-        query: String?,
         sort: String?,
         filters: ProductFilterInput?
     ) async throws -> ProductListing {
-        // `productList` requires a `collectionHandle`. The PLP screen can be entered in
-        // `.searchResults` mode with `categoryId == nil` — that path needs to call the
-        // BFF's `searchProducts` query instead, which is owned by ALFMOB-333. Until that
-        // lands we surface a typed "no products" error rather than firing a request the
-        // BFF will reject.
-        guard let collectionHandle = categoryId, !collectionHandle.isEmpty else {
-            log.error("productList called without a collectionHandle (search-mode wiring pending ALFMOB-333); returning noProducts.")
-            throw BFFRequestError(type: .product(.noProducts(category: categoryId, query: query, sort: sort)))
-        }
-
         let resolvedSort = BFFGraphAPI.ProductSortEnum.from(sortOption: sort)
         let resolvedFilters = BFFGraphAPI.ProductFilterInput.from(domain: filters)
         log.info("productList → collectionHandle=\(collectionHandle) after=\(after ?? "nil") limit=\(limit) sort=\(resolvedSort.rawValue) filters=\(filters.map(String.init(describing:)) ?? "nil")")
 
         do {
-            let response = try await executeFetch(
+            let response = try await executor.fetch(
                 BFFGraphAPI.ProductListQuery(
                     collectionHandle: collectionHandle,
                     after: after.map { .some($0) } ?? .none,
@@ -91,94 +141,231 @@ public final class BFFClientService: BFFClientServiceProtocol {
                     filters: resolvedFilters,
                     sort: .some(.case(resolvedSort))
                 )
-            ).productList
+            )
+            let listing = response.productList
 
-            log.info("productList ← totalCount=\(response.totalCount ?? -1) products=\(response.products.count) hasNextPage=\(response.pageInfo?.hasNextPage == true) endCursor=\(response.pageInfo?.endCursor ?? "nil")")
+            log.info("productList ← totalCount=\(listing.totalCount ?? -1) products=\(listing.products.count) hasNextPage=\(listing.pageInfo?.hasNextPage == true) endCursor=\(listing.pageInfo?.endCursor ?? "nil")")
 
-            return response.convertToProductListing()
+            return listing.convertToProductListing()
         } catch {
             log.error("productList failed: \(error)")
             throw error
         }
     }
 
-    public func getBrands() async throws -> [Brand] {
-        // ALFMOB-331: BFF schema migration. The new schema removed the brands query;
-        // a follow-up will reintroduce/replace it.
-        throw BFFRequestError(type: .generic)
+    public func searchProducts(
+        searchTerm: String,
+        after: String?,
+        limit: Int,
+        sort: String?,
+        filters: ProductFilterInput?
+    ) async throws -> ProductListing {
+        let resolvedSort = BFFGraphAPI.ProductSortEnum.from(sortOption: sort)
+        let resolvedFilters = BFFGraphAPI.ProductFilterInput.from(domain: filters)
+        log.info("searchProducts → searchTerm=\(searchTerm) after=\(after ?? "nil") limit=\(limit) sort=\(resolvedSort.rawValue) filters=\(filters.map(String.init(describing:)) ?? "nil")")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.SearchProductsQuery(
+                    searchTerm: searchTerm,
+                    after: after.map { .some($0) } ?? .none,
+                    limit: limit,
+                    filters: resolvedFilters,
+                    sort: .some(.case(resolvedSort))
+                )
+            )
+            let listing = response.searchProducts
+
+            log.info("searchProducts ← totalCount=\(listing.totalCount ?? -1) products=\(listing.products.count) hasNextPage=\(listing.pageInfo?.hasNextPage == true) endCursor=\(listing.pageInfo?.endCursor ?? "nil")")
+
+            return listing.convertToProductListing()
+        } catch {
+            log.error("searchProducts failed: \(error)")
+            throw error
+        }
     }
 
-    public func getSearchSuggestion(term: String) async throws -> SearchSuggestion {
-        // ALFMOB-331: BFF schema migration. Search migration is tracked by ALFMOB-333.
-        throw BFFRequestError(type: .generic)
+    public func suggestions(searchTerm: String, limit: Int) async throws -> SearchSuggestions {
+        log.info("suggestion → searchTerm=\(searchTerm) limit=\(limit)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.SuggestionsQuery(searchTerm: searchTerm, limit: limit)
+            )
+            let suggestions = response.suggestion.fragments.suggestionFragment.convertToSearchSuggestions()
+
+            log.info("suggestion ← keywords=\(suggestions.keywords.count) brands=\(suggestions.brands.count) products=\(suggestions.products.count)")
+
+            return suggestions
+        } catch {
+            log.error("suggestion failed: \(error)")
+            throw error
+        }
+    }
+
+    public func categoryPriceRange(collectionHandle: String) async throws -> PriceRange? {
+        log.info("categoryPriceRange → collectionHandle=\(collectionHandle)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.CategoryPriceRangeQuery(collectionHandle: collectionHandle)
+            )
+            let priceRange = response.categoryPriceRange
+
+            log.info("categoryPriceRange ← \(priceRange == nil ? "nil" : "range")")
+
+            return priceRange?.convertToPriceRange()
+        } catch {
+            log.error("categoryPriceRange failed: \(error)")
+            throw error
+        }
+    }
+
+    public func relatedProducts(handle: String, limit: Int) async throws -> [Product] {
+        log.info("relatedProducts → handle=\(handle) limit=\(limit)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.RelatedProductsQuery(handle: handle, limit: limit)
+            )
+            let products = response.relatedProducts
+
+            log.info("relatedProducts ← products=\(products.count)")
+
+            return products.map { $0.fragments.productListItemFragment.convertToProduct() }
+        } catch {
+            log.error("relatedProducts failed: \(error)")
+            throw error
+        }
     }
 
     public func getWebViewConfig() async throws -> WebViewConfiguration {
         let url = baseUrl.appending(path: BFFEndpoint.webviewConfig.rawValue)
         do {
-            return try await dependencies.restNetworkClient.getData(from: url, authenticationToken: nil)
+            return try await dependencies.restNetworkClient.getData(
+                from: url,
+                authenticationToken: dependencies.apiKeyService.currentApiKey
+            )
         } catch {
             throw BFFRequestError(type: .generic)
         }
     }
 
+    /// Alone among the cart operations this does not map a not-found to `.cart(.cartNotFound)`: it
+    /// names no cart, so a 404 from it cannot mean "that cart is gone" and would send `CartService`
+    /// into a recovery that has nothing to recover.
+    public func createCart(lines: [CartLineInput]) async throws -> Cart {
+        log.info("createCart → lines=\(lines.count)")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.CreateCartMutation(
+                    input: BFFGraphAPI.CreateCartInput(lines: .some(lines.map(BFFGraphAPI.CartLineInput.init(domain:))))
+                )
+            )
+            return received(response.createCart.fragments.cartFragment, from: "createCart")
+        } catch {
+            log.error("createCart failed: \(error)")
+            throw error
+        }
+    }
+
+    public func addToCart(cartId: String, lines: [CartLineInput]) async throws -> Cart {
+        log.info("addToCart → cartId=\(cartId) lines=\(lines.count)")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.AddToCartMutation(
+                    input: BFFGraphAPI.AddToCartInput(
+                        cartId: cartId,
+                        lines: lines.map(BFFGraphAPI.CartLineInput.init(domain:))
+                    )
+                ),
+                mapError: { $0.mappingCartNotFound() }
+            )
+            return received(response.addToCart.fragments.cartFragment, from: "addToCart")
+        } catch {
+            log.error("addToCart failed: \(error)")
+            throw error
+        }
+    }
+
+    public func removeFromCart(cartId: String, lineId: String) async throws -> Cart {
+        log.info("removeFromCart → cartId=\(cartId) lineId=\(lineId)")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.RemoveFromCartMutation(cartId: cartId, lineId: lineId),
+                mapError: { $0.mappingCartNotFound() }
+            )
+            return received(response.removeFromCart.fragments.cartFragment, from: "removeFromCart")
+        } catch {
+            log.error("removeFromCart failed: \(error)")
+            throw error
+        }
+    }
+
+    public func updateCart(cartId: String, lines: [CartLineUpdate]) async throws -> Cart {
+        log.info("updateCart → cartId=\(cartId) lines=\(lines.count)")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.UpdateCartMutation(
+                    input: BFFGraphAPI.UpdateCartInput(
+                        cartId: cartId,
+                        lines: lines.map(BFFGraphAPI.UpdateCartLineInput.init(domain:))
+                    )
+                ),
+                mapError: { $0.mappingCartNotFound() }
+            )
+            return received(response.updateCart.fragments.cartFragment, from: "updateCart")
+        } catch {
+            log.error("updateCart failed: \(error)")
+            throw error
+        }
+    }
+
+    public func getCart(cartId: String) async throws -> Cart {
+        log.info("getCart → cartId=\(cartId)")
+
+        do {
+            let response = try await executor.fetch(
+                BFFGraphAPI.CartQuery(cartId: cartId),
+                mapError: { $0.mappingCartNotFound() }
+            )
+            return received(response.cart.fragments.cartFragment, from: "getCart")
+        } catch {
+            log.error("getCart failed: \(error)")
+            throw error
+        }
+    }
+
     // MARK: - Private
 
-    private func executeFetch<Query: GraphQLQuery>(_ query: Query) async throws -> Query.Data {
-        try Task.checkCancellation()
-
-        // Capture Apollo's `Cancellable` in a thread-safe box so the cancellation
-        // handler can abort the in-flight request if the caller's task is cancelled
-        // (e.g. user backs out of PLP mid-fetch). Without this we'd leak a network
-        // round-trip and silently drop the response.
-        let box = CancellableBox()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Query.Data, Error>) in
-                let cancellable = apolloClient.fetch(query: query) { result in
-                    if let failure = Self.resultAsFailure(result) {
-                        continuation.resume(throwing: failure)
-                        return
-                    }
-                    guard let data = Self.resultAsSuccess(result)?.data else {
-                        continuation.resume(throwing: BFFRequestError(type: .generic))
-                        return
-                    }
-                    continuation.resume(returning: data)
-                }
-                box.set(cancellable)
-            }
-        } onCancel: {
-            box.cancel()
+    /// Converts the fragment to a `Cart` and logs the success summary. Any amount the BFF sent in a
+    /// form this app cannot represent is logged at `error`, because it means the BFF has a defect:
+    /// the shopper only sees a `—` in place of the price, which nobody reports, so this log is the
+    /// only way we find out.
+    private func received(_ fragment: BFFGraphAPI.CartFragment, from operation: String) -> Cart {
+        let cart = fragment.convertToCart()
+        log.info("\(operation) ← id=\(cart.id) lines=\(cart.lines.count) quantity=\(cart.totalQuantity)")
+        let fields = cart.unrepresentableAmountFields
+        if !fields.isEmpty {
+            log.error("\(operation) ← unrepresentable amount(s) cartId=\(cart.id) fields=\(fields.joined(separator: ","))")
         }
-    }
-
-    private static func resultAsFailure<Data: RootSelectionSet>(_ result: Result<GraphQLResult<Data>, Error>) -> BFFRequestError? {
-        switch result {
-        case .success(let result):
-            guard
-                let errors = result.errors,
-                !errors.isEmpty
-            else {
-                return nil
-            }
-
-            return BFFRequestError(type: .generic, message: errors.first?.message)
-
-        case .failure(let error):
-            guard let bffError = error as? BFFRequestError else { return BFFRequestError(type: .generic, error: error) }
-            return bffError
-        }
-    }
-
-    private static func resultAsSuccess<Data: RootSelectionSet>(_ result: Result<GraphQLResult<Data>, Error>) -> GraphQLResult<Data>? {
-        guard
-            case .success(let success) = result,
-            success.errors == nil || success.errors?.isEmpty == true
-        else {
-            return nil
-        }
-
-        return success
+        return cart
     }
 }
 
+extension NavigationHandle {
+    // The Shop Categories screen maps to the curated "product-category" menu (collections-only);
+    // other slots fall back to their raw name.
+    var bffMenuHandle: String {
+        switch self {
+        case .header:
+            return "product-category"
+        case .footer, .social, .topbar:
+            return rawValue
+        }
+    }
+}

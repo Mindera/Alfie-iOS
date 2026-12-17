@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Core
 import Model
 import SwiftUI
@@ -10,25 +11,25 @@ public struct HorizontalProductCard: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: Spacing.space200) {
+        HStack(alignment: .top, spacing: theme.sizing.spacingSpacingMd) {
             productImageView
-                .accessibilityIdentifier(AccessibilityId.productImage)
-            VStack(alignment: .leading, spacing: Spacing.space0) {
+                .accessibilityIdentifier(AccessibilityID.ProductCard.image)
+            VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingNone) {
                 productDesignerView
-                    .padding(.bottom, Spacing.space075)
+                    .padding(.bottom, theme.sizing.spacingSpacingXs)
                 productNameView
-                    .padding(.bottom, Spacing.space075)
+                    .padding(.bottom, theme.sizing.spacingSpacingXs)
                 productColorView
-                    .padding(.bottom, Spacing.space075)
+                    .padding(.bottom, theme.sizing.spacingSpacingXs)
                 productSizeView
-                    .padding(.bottom, Spacing.space100)
+                    .padding(.bottom, theme.sizing.spacingSpacingXs)
                 productPriceView
             }
 
             Spacer()
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productCard)
+        .accessibilityIdentifier(AccessibilityID.ProductCard.card)
     }
 
     @ViewBuilder private var productImageView: some View {
@@ -40,56 +41,56 @@ public struct HorizontalProductCard: View {
                         .resizable()
                         .scaledToFit()
                 },
-                placeholder: { Colors.primary.mono050 },
-                failure: { _ in Colors.primary.mono050 }
+                placeholder: { theme.color.surfaceForegroundPrimary },
+                failure: { _ in theme.color.surfaceForegroundPrimary }
             )
         }
         .frame(width: Constants.productImageWidth, height: Constants.productImageHeight)
     }
 
     private var productDesignerView: some View {
-        Text.build(theme.font.small.normal(viewModel.designer))
+        Text.build(theme.font.body.small(viewModel.designer))
             .lineLimit(Constants.productDesignerLineLimit)
-            .accessibilityIdentifier(AccessibilityId.productDesigner)
+            .accessibilityIdentifier(AccessibilityID.ProductCard.designer)
     }
 
     private var productNameView: some View {
-        Text.build(theme.font.small.normal(viewModel.name))
+        Text.build(theme.font.body.small(viewModel.name))
             .lineLimit(Constants.productNameLineLimit)
-            .foregroundStyle(Colors.primary.mono500)
-            .accessibilityIdentifier(AccessibilityId.productName)
+            .foregroundStyle(theme.color.contentContentTerciary)
+            .accessibilityIdentifier(AccessibilityID.ProductCard.name)
     }
 
     private var productColorView: some View {
-        HStack(spacing: Spacing.space100) {
+        HStack(spacing: theme.sizing.spacingSpacingXs) {
             if let colorTitle = viewModel.colorTitle {
-                Text.build(theme.font.tiny.normal(colorTitle))
-                    .foregroundStyle(Colors.primary.mono500)
+                Text.build(theme.font.body.small(colorTitle))
+                    .foregroundStyle(theme.color.contentContentTerciary)
             }
             if let color = viewModel.color {
-                Text.build(theme.font.tiny.normal(color))
-                    .foregroundStyle(Colors.primary.mono700)
+                Text.build(theme.font.body.small(color))
+                    .foregroundStyle(theme.color.contentContentSecondary)
             }
         }
         .lineLimit(Constants.productColorLineLimit)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productColor)
+        .accessibilityIdentifier(AccessibilityID.ProductCard.colour)
     }
 
     private var productSizeView: some View {
-        HStack(spacing: Spacing.space100) {
+        HStack(spacing: theme.sizing.spacingSpacingXs) {
             if let sizeTitle = viewModel.sizeTitle {
-                Text.build(theme.font.tiny.normal(sizeTitle))
-                    .foregroundStyle(Colors.primary.mono500)
+                Text.build(theme.font.body.small(sizeTitle))
+                    .foregroundStyle(theme.color.contentContentTerciary)
             }
             if let size = viewModel.size {
-                Text.build(theme.font.tiny.normal(size))
-                    .foregroundStyle(Colors.primary.mono700)
+                Text.build(theme.font.body.small(size))
+                    .foregroundStyle(theme.color.contentContentSecondary)
             }
         }
         .lineLimit(Constants.productSizeLineLimit)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productSize)
+        .accessibilityIdentifier(AccessibilityID.ProductCard.size)
     }
 
     private var productPriceView: some View {
@@ -98,18 +99,8 @@ public struct HorizontalProductCard: View {
             configuration: .init(preferredDistribution: .horizontal, size: .small, textAlignment: .leading)
         )
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityId.productPrice)
+        .accessibilityIdentifier(AccessibilityID.ProductCard.price)
     }
-}
-
-private enum AccessibilityId {
-    static let productCard = "product-card"
-    static let productImage = "product-image"
-    static let productDesigner = "product-designer"
-    static let productName = "product-name"
-    static let productColor = "product-color"
-    static let productSize = "product-size"
-    static let productPrice = "product-price-component"
 }
 
 private enum Constants {

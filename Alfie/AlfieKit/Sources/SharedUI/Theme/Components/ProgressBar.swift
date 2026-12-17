@@ -23,12 +23,12 @@ public struct ProgressBar: View {
         HStack {
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(Colors.primary.mono200)
-                    .cornerRadius(CornerRadius.xl)
+                    .fill(theme.color.borderSoft)
+                    .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusStrong))
                     .frame(height: Constants.height)
                 Rectangle()
-                    .fill(Colors.primary.mono700)
-                    .cornerRadius(CornerRadius.xl)
+                    .fill(theme.color.contentContentSecondary)
+                    .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusStrong))
                     .frame(width: Constants.indicatorWidth, height: Constants.height)
                     .offset(x: xOffset(for: progress), y: 0)
                     .animation(.easeOut, value: progress)
@@ -40,7 +40,7 @@ public struct ProgressBar: View {
                     .onAppear {
                         width = geometry.size.width
                     }
-                    .onChange(of: geometry.size) { size in
+                    .onChange(of: geometry.size) { _, size in
                         width = size.width
                     }
             }

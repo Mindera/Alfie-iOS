@@ -13,22 +13,34 @@ struct EndpointSelectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space250) {
+        VStack(alignment: .leading, spacing: theme.sizing.spacingSpacingMd) {
             DemoHelper.demoSectionHeader(title: "Choose Environment")
 
             RadioButtonList(
                 values: viewModel.availableEndpointOptions,
                 disabledValues: .constant(viewModel.disabledEndpointOptions),
                 selectedValue: $viewModel.selectedEndpointOption,
-                verticalSpacing: Spacing.space300
+                verticalSpacing: theme.sizing.spacingSpacingLg
             )
 
-            ThemedInput($viewModel.customEndpointUrl, isDisabled: .constant(viewModel.isInputDisabled))
+            TextInput(configuration: .init(text: $viewModel.customEndpointUrl))
+                .disabled(viewModel.isInputDisabled)
+
+            TextInput(
+                configuration: .init(
+                    text: $viewModel.bffApiKey,
+                    placeholder: L10n.DebugMenu.Endpoint.ApiKey.placeholder,
+                    isSecure: true
+                )
+            )
+            .disabled(viewModel.isInputDisabled)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
 
             HStack {
                 Spacer()
                 ThemedButton(
-                    text: "Save and Restart",
+                    text: L10n.DebugMenu.Endpoint.SaveAndClose.title,
                     isDisabled: .constant(viewModel.isSaveDisabled)
                 ) { viewModel.didTapSave() }
                 Spacer()
@@ -36,14 +48,13 @@ struct EndpointSelectionView: View {
 
             Spacer()
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
         .snackbarView(configuration: $snackbarConfig)
-        .onChange(of: viewModel.shouldShowUrlError) { shouldShowUrlError in
-            if shouldShowUrlError {
-                // swiftlint:disable:next trailing_closure
+        .onChange(of: viewModel.urlError) { _, urlError in
+            if let urlError {
                 snackbarConfig = .init(
                     type: .error,
-                    text: "Invalid endpoint URL",
+                    text: urlError.message,
                     showCloseButton: true,
                     icon: Icon.warning.image,
                     onDismiss: { viewModel.didDismissError() }
@@ -52,16 +63,14 @@ struct EndpointSelectionView: View {
                 snackbarConfig = nil
             }
         }
-        .onChange(of: viewModel.shouldShowSuccess) { shouldShowSuccess in
+        .onChange(of: viewModel.shouldShowSuccess) { _, shouldShowSuccess in
             if shouldShowSuccess {
-                // swiftlint:disable:next trailing_closure
                 snackbarConfig = .init(
                     type: .success,
-                    text: "Done. The app will now restart automatically.",
+                    text: L10n.DebugMenu.Endpoint.Saved.message,
                     showCloseButton: false,
                     showFromTop: true,
-                    autoDismissTime: 4,
-                    onDismiss: { viewModel.closeEndpointSelection() }
+                    autoDismissTime: nil
                 )
             } else {
                 snackbarConfig = nil
@@ -70,12 +79,25 @@ struct EndpointSelectionView: View {
     }
 }
 
+private extension EndpointUrlError {
+    var message: String {
+        switch self {
+        case .invalid:
+            "Invalid endpoint URL"
+
+        case .matchesPreset:
+            L10n.DebugMenu.Endpoint.UrlError.matchesPreset
+        }
+    }
+}
+
 #if DEBUG
 #Preview {
     EndpointSelectionView(
         viewModel: EndpointSelectionViewModel(
-            apiEndpointService: MockApiEndpointService()
-        ) { }
+            apiEndpointService: MockApiEndpointService(),
+            apiKeyService: MockBFFApiKeyService()
+        )
     )
 }
 #endif

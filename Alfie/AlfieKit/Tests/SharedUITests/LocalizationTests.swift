@@ -26,11 +26,109 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func test_localizable_search_suggestions_with_args() {
+        localizations.forEach { localization in
+            let resources: [String] = [
+                L10n.Search.Screen.Suggestions.NoResults.title("test"),
+                L10n.Search.Screen.Suggestions.Error.message("test")
+            ]
+            XCTAssertTrue(validateLocalizedStrings(resources, for: localization))
+        }
+    }
+
+    func test_search_suggestions_no_results_title_quotes_the_search_term() {
+        XCTAssertEqual(L10n.Search.Screen.Suggestions.NoResults.title("zzz"), "No results found for \"zzz\"")
+    }
+
+    func test_search_suggestions_error_message_quotes_the_search_term() {
+        XCTAssertEqual(
+            L10n.Search.Screen.Suggestions.Error.message("shirt"),
+            "We couldn't load suggestions. You can still search for \"shirt\"."
+        )
+    }
+
     func testLocalizableProductListingResultsWithArgs() {
         localizations.forEach { localization in
             let resources = [0, 1, 2].map { L10n.Plp.NumberOfResults.message($0) }
             XCTAssertTrue(validateLocalizedStrings(resources, for: localization))
         }
+    }
+
+    func test_localizable_bag_quantity_with_args() {
+        localizations.forEach { localization in
+            let resources = [1, 2].map { L10n.Bag.Quantity.label($0) }
+            XCTAssertTrue(validateLocalizedStrings(resources, for: localization))
+        }
+    }
+
+    func test_bag_quantity_label_spells_out_quantity() {
+        XCTAssertEqual(L10n.Bag.Quantity.label(2), "Quantity: 2")
+    }
+
+    func test_bag_empty_title_resolves_its_copy() {
+        XCTAssertEqual(L10n.Bag.Empty.title, "Your bag is empty.")
+    }
+
+    func test_wishlist_empty_title_resolves_its_copy() {
+        XCTAssertEqual(L10n.Wishlist.Empty.title, "Your wishlist is empty.")
+    }
+
+    func test_wishlist_empty_message_resolves_its_copy() {
+        XCTAssertEqual(L10n.Wishlist.Empty.message, "Tap this icon in the products you like to see them here.")
+    }
+
+    func test_wishlist_removed_message_resolves_its_copy() {
+        XCTAssertEqual(L10n.Wishlist.Removed.message, "Removed.")
+    }
+
+    func test_wishlist_removed_undo_resolves_its_copy() {
+        XCTAssertEqual(L10n.Wishlist.Removed.Undo.cta, "Undo")
+    }
+
+    func test_wishlist_empty_accessibility_label_resolves_its_copy() {
+        XCTAssertEqual(
+            L10n.Accessibility.wishlistEmpty,
+            "Your wishlist is empty. Tap the heart on products you like to see them here."
+        )
+    }
+
+    func test_localizable_product_quantity_with_args() {
+        localizations.forEach { localization in
+            let resources = [1, 2].map { L10n.Product.Quantity.accessibilityLabel($0) }
+            XCTAssertTrue(validateLocalizedStrings(resources, for: localization))
+        }
+    }
+
+    func test_localizable_bagBadgeWithArgs() {
+        localizations.forEach { localization in
+            let resources = [1, 2].map { L10n.Accessibility.bagBadge($0) }
+            XCTAssertTrue(validateLocalizedStrings(resources, for: localization))
+        }
+    }
+
+    /// The badge count only ever reaches a shopper through VoiceOver, so a plural bound to the wrong
+    /// branch would go unheard by everyone reviewing the screen. Pin the resolved text.
+    func test_bagBadge_pluralSelectsOnTheCount() {
+        XCTAssertEqual(L10n.Accessibility.bagBadge(1), "1 item")
+        XCTAssertEqual(L10n.Accessibility.bagBadge(2), "2 items")
+    }
+
+    func testLocalizableColourSummaryWithArgs() {
+        // Two positional arguments across a plural — the singular branch is the two-colour product,
+        // which is the commonest case.
+        localizations.forEach { localization in
+            let labels = [1, 3].map { L10n.Pdp.ColourSummary.accessibilityLabel("Black", $0) }
+            let counts = [1, 3].map { L10n.Pdp.ColourSummary.count($0) }
+            XCTAssertTrue(validateLocalizedStrings(labels + counts, for: localization))
+        }
+    }
+
+    /// `validateLocalizedStrings` only proves no specifier was left unresolved — it would pass just
+    /// as happily if the plural selected on the colour name instead of the count. These pin the
+    /// resolved text, so a plural bound to the wrong argument fails here.
+    func test_colourSummaryAccessibilityLabel_pluralSelectsOnTheCount() {
+        XCTAssertEqual(L10n.Pdp.ColourSummary.accessibilityLabel("Black", 1), "Black, 1 other colour")
+        XCTAssertEqual(L10n.Pdp.ColourSummary.accessibilityLabel("Black", 3), "Black, 3 other colours")
     }
 
     // MARK: - Test String Replacer Regex private helper

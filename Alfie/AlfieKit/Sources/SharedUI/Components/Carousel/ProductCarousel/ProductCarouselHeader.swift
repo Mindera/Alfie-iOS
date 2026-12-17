@@ -23,14 +23,14 @@ public struct ProductCarouselHeader: View {
 
     public var body: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: Spacing.space050) {
+            VStack(alignment: .leading, spacing: theme.sizing.spacingSpacing2xs) {
                 if let title {
-                    Text.build(theme.font.paragraph.bold(title))
-                        .foregroundStyle(Colors.primary.black)
+                    Text.build(theme.font.body.medium(title))
+                        .foregroundStyle(theme.color.contentContentPrimary)
                 }
                 if let subtitle {
-                    Text.build(theme.font.paragraph.normal(subtitle))
-                        .foregroundStyle(Colors.primary.black)
+                    Text.build(theme.font.body.medium(subtitle))
+                        .foregroundStyle(theme.color.contentContentPrimary)
                 }
             }
 

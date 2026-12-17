@@ -42,95 +42,115 @@ public struct ChipConfiguration {
 }
 
 public struct Chip: View {
-    private enum Constants {
-        static let heightSmall = 36.0
-        static let heightLarge = 44.0
-        static let closeWidth = 12.0
-        static let closeHeight = 12.0
-        static let borderNormal = 1.0
-        static let borderSelected = 2.0
-        static let maxCounter: Int = 99
-    }
-
     private let configuration: ChipConfiguration
 
     public init(configuration: ChipConfiguration) {
         self.configuration = configuration
     }
 
+    private var style: ChipStyle {
+        ChipStyle(
+            type: configuration.type,
+            isSelected: configuration.isSelected,
+            isDisabled: configuration.isDisabled,
+            counter: configuration.counter
+        )
+    }
+
     public var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: CornerRadius.full)
-                .stroke(borderColor, lineWidth: borderWidth)
-                .background(RoundedRectangle(cornerRadius: CornerRadius.full).fill(backgroundColor))
-            HStack(spacing: Spacing.space100) {
-                Text.build(theme.font.small.normal(configuration.label))
-                    .foregroundStyle(textColor)
-                if let counterLabel {
-                    Text.build(theme.font.small.normal(counterLabel))
-                        .foregroundStyle(textColor)
+        let style = self.style
+        return ZStack {
+            RoundedRectangle(cornerRadius: theme.sizing.radiusRounded)
+                .strokeBorder(style.borderColor, lineWidth: style.borderWidth)
+                .background(RoundedRectangle(cornerRadius: theme.sizing.radiusRounded).fill(style.backgroundColor))
+            HStack(spacing: theme.sizing.spacingSpacingXs) {
+                Text.build(theme.font.body.small(configuration.label))
+                    .foregroundStyle(style.textColor)
+                if let counterLabel = style.counterLabel {
+                    Text.build(theme.font.body.small(counterLabel))
+                        .foregroundStyle(style.textColor)
                 }
                 if configuration.showCloseButton {
                     Button(action: {
                         configuration.onCloseTap?()
                     }, label: {
-                        HStack(spacing: Spacing.space0) {
+                        HStack(spacing: theme.sizing.spacingSpacingNone) {
                             Icon.close.image
                                 .renderingMode(.template)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: Constants.closeWidth, height: Constants.closeHeight)
-                                .foregroundStyle(textColor)
+                                .frame(width: ChipStyle.closeWidth, height: ChipStyle.closeHeight)
+                                .foregroundStyle(style.textColor)
                         }
                         .frame(maxHeight: .infinity)
                     })
                     .disabled(configuration.isDisabled)
+                    .accessibilityLabel(Text(L10n.Accessibility.close))
                 }
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
         .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, Spacing.space200)
-        .frame(height: chipHeight)
+        .frame(height: style.height)
+    }
+}
+
+/// Resolves a `Chip`'s visual styling from its state, sourced from design tokens.
+/// Extracted from `Chip` so the state→token mapping is unit-testable without snapshots.
+struct ChipStyle: ThemeReading {
+    private enum Constants {
+        static let heightSmall = 36.0
+        static let heightLarge = 44.0
+        static let borderSelected = 2.0
+        static let maxCounter: Int = 99
     }
 
-    private var borderColor: Color {
-        if configuration.isDisabled {
-            return Colors.primary.mono100
-        } else if configuration.isSelected {
-            return Colors.primary.mono900
+    static var closeWidth: CGFloat { theme.sizing.spacingSpacingSm }
+    static var closeHeight: CGFloat { theme.sizing.spacingSpacingSm }
+
+    let type: ChipConfiguration.ChipType
+    let isSelected: Bool
+    let isDisabled: Bool
+    let counter: Int?
+
+    var borderColor: Color {
+        if isDisabled {
+            // surfaceForegroundPrimary is the only semantic Theme alias resolving to the disabled neutrals100 value.
+            return theme.color.surfaceForegroundPrimary
+        } else if isSelected {
+            return theme.color.contentContentPrimary
         } else {
-            return Colors.primary.mono200
+            return theme.color.borderSoft
         }
     }
 
-    private var textColor: Color {
-        if configuration.isDisabled {
-            return Colors.primary.mono300
+    var textColor: Color {
+        if isDisabled {
+            return theme.color.contentContentPrimaryDisabled
         } else {
-            return Colors.primary.mono700
+            return theme.color.contentContentSecondary
         }
     }
 
-    private var backgroundColor: Color {
-        if configuration.isDisabled {
-            return Colors.primary.mono050
+    var backgroundColor: Color {
+        if isDisabled {
+            return theme.color.surfaceForegroundPrimary
         } else {
-            return Colors.primary.white
+            return theme.color.surfaceBackgroundPrimary
         }
     }
 
-    private var borderWidth: CGFloat {
-        if configuration.isSelected {
+    var borderWidth: CGFloat {
+        if isSelected {
             return Constants.borderSelected
         } else {
-            return Constants.borderNormal
+            return theme.sizing.borderBorderWeightDefault
         }
     }
 
-    private var chipHeight: CGFloat {
+    var height: CGFloat {
         // swiftlint:disable vertical_whitespace_between_cases
-        switch configuration.type {
+        switch type {
         case .small:
             return Constants.heightSmall
         case .large:
@@ -139,8 +159,8 @@ public struct Chip: View {
         // swiftlint:enable vertical_whitespace_between_cases
     }
 
-    private var counterLabel: String? {
-        guard let counter = configuration.counter else {
+    var counterLabel: String? {
+        guard let counter else {
             return nil
         }
         return counter > Constants.maxCounter ? "\(Constants.maxCounter)+" : "\(counter)"

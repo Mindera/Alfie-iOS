@@ -7,20 +7,26 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
 
     public var productId: String = ""
     public var productTitle: String = ""
-    public var productHasStock: Bool = true
-    public var productHasAnyStock: Bool = true
-    public var isAddToBagEnabled: Bool = true
-    public var canShowSizeSelector: Bool = true
+    public var addToBagState: AddToBagState = .ready
+    public var isAddingToBag: Bool = false
+    public var addToBagFeedback: AddToBagFeedback?
+    public var bagQuantity: Int = 0
+    public var maxBagQuantity: Int = 100
+    public var isUpdatingBagQuantity: Bool = false
+    public var isInWishlist = false
     public var productName: String = ""
     public var productImageUrls: [URL] = []
-    public var colorSelectionConfiguration: ColorAndSizingSelectorConfiguration<ColorSwatch>
-    public var sizingSelectionConfiguration: ColorAndSizingSelectorConfiguration<SizingSwatch>
+    public var variantSelection: VariantSelectionState
     public var complementaryInfoToShow: [ProductDetailsComplementaryInfoType] = []
     public var productDescription: String = ""
     public var shareConfiguration: ShareConfiguration?
     public var shouldShowMediaPaginatedControl = true
-    public var hasSingleImage: Bool = false
     public var priceType: PriceType? = nil
+    public var selectedColourName: String?
+    public var productReference: String?
+    public var relatedProductsState: ViewState<[Product], ProductDetailsViewErrorType> = .loading
+    public var relatedProducts: [Product] { relatedProductsState.value ?? [] }
+    public var isWishlistEnabled = true
 
     public init(state: ViewState<ProductDetailsViewStateModel, ProductDetailsViewErrorType> = .loading,
                 productId: String = "",
@@ -28,8 +34,9 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
                 productName: String = "",
                 productImageUrls: [URL] = [],
                 productDescription: String = "",
-                colorSelectionConfiguration: ColorAndSizingSelectorConfiguration<ColorSwatch> = .init(items: []),
-                sizingSelectionConfiguration: ColorAndSizingSelectorConfiguration<SizingSwatch> = .init(items: []),
+                selectedColourName: String? = nil,
+                productReference: String? = nil,
+                variantSelection: VariantSelectionState = .init(),
                 complementaryInfoToShow: [ProductDetailsComplementaryInfoType] = [],
                 onShouldShowLoadingForSectionCalled: ((ProductDetailsSection) -> Bool)? = nil,
                 onShouldShowSectionCalled: ((ProductDetailsSection) -> Bool)? = nil) {
@@ -39,8 +46,9 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
         self.productName = productName
         self.productImageUrls = productImageUrls
         self.productDescription = productDescription
-        self.colorSelectionConfiguration = colorSelectionConfiguration
-        self.sizingSelectionConfiguration = sizingSelectionConfiguration
+        self.selectedColourName = selectedColourName
+        self.productReference = productReference
+        self.variantSelection = variantSelection
         self.complementaryInfoToShow = complementaryInfoToShow
         self.onShouldShowLoadingForSectionCalled = onShouldShowLoadingForSectionCalled
         self.onShouldShowSectionCalled = onShouldShowSectionCalled
@@ -49,6 +57,16 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
     public var onViewDidAppearCalled: (() -> Void)?
     public func viewDidAppear() {
         onViewDidAppearCalled?()
+    }
+
+    public var onViewDidDisappearCalled: (() -> Void)?
+    public func viewDidDisappear() {
+        onViewDidDisappearCalled?()
+    }
+
+    public var onDidTapRetryCalled: (() -> Void)?
+    public func didTapRetry() {
+        onDidTapRetryCalled?()
     }
 
     public var onShouldShowLoadingForSectionCalled: ((ProductDetailsSection) -> Bool)?
@@ -71,6 +89,21 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
         onDidTapAddToBagCalled?()
     }
 
+    public var onDidTapIncreaseBagQuantityCalled: (() -> Void)?
+    public func didTapIncreaseBagQuantity() {
+        onDidTapIncreaseBagQuantityCalled?()
+    }
+
+    public var onDidTapDecreaseBagQuantityCalled: (() -> Void)?
+    public func didTapDecreaseBagQuantity() {
+        onDidTapDecreaseBagQuantityCalled?()
+    }
+
+    public var onDidDismissAddToBagFeedbackCalled: (() -> Void)?
+    public func didDismissAddToBagFeedback() {
+        onDidDismissAddToBagFeedbackCalled?()
+    }
+
     public var onDidTapAddToWishlistCalled: (() -> Void)?
     public func didTapAddToWishlist() {
         onDidTapAddToWishlistCalled?()
@@ -86,8 +119,28 @@ public class MockProductDetailsViewModel: ProductDetailsViewModelProtocol {
         onOpenWebFeatureCalled?(feature)
     }
 
-    public var onColorSwatchesFilteredByCalled: ((String) -> [ColorSwatch])?
-    public func colorSwatches(filteredBy searchTerm: String) -> [ColorSwatch] {
-        onColorSwatchesFilteredByCalled?(searchTerm) ?? colorSelectionConfiguration.items
+    public var onDidSelectColourCalled: ((ColorSwatch) -> Void)?
+    public func didSelectColour(_ swatch: ColorSwatch) {
+        onDidSelectColourCalled?(swatch)
+    }
+
+    public var onDidSelectSizeCalled: ((SizingSwatch) -> Void)?
+    public func didSelectSize(_ swatch: SizingSwatch) {
+        onDidSelectSizeCalled?(swatch)
+    }
+
+    public var onDidSelectRelatedProductCalled: ((Product) -> Void)?
+    public func didSelectRelatedProduct(_ product: Product) {
+        onDidSelectRelatedProductCalled?(product)
+    }
+
+    public var onIsFavoriteStateCalled: ((Product) -> Bool)?
+    public func isFavoriteState(for product: Product) -> Bool {
+        onIsFavoriteStateCalled?(product) ?? false
+    }
+
+    public var onDidTapWishlistCalled: ((Product, Bool) -> Void)?
+    public func didTapWishlist(for product: Product, isFavorite: Bool) {
+        onDidTapWishlistCalled?(product, isFavorite)
     }
 }

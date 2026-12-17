@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Model
 import SharedUI
 import SwiftUI
@@ -21,42 +22,65 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var viewModel: ViewModel
     @State private var orientation = UIDeviceOrientation.unknown
+    @State private var transientErrorSnackbarConfig: SnackbarViewConfiguration?
 
     public init(viewModel: ViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     public var body: some View {
-        VStack(spacing: Spacing.space0) {
+        ScrollView(.vertical) {
             if viewModel.state.didFail {
-                errorView
+                // A non-empty view so the error overlay on top of the scroll view has a layout base.
+                Rectangle()
+                    .fill(.clear)
             } else {
-                ScrollView(.vertical) {
-                    infoFilterBarView
-                    productCardList
-                        .animation(.standardDecelerate, value: viewModel.style)
-                }
-                .animation(.standardDecelerate, value: viewModel.style)
-                .disabled(viewModel.state.isLoadingFirstPage)
+                infoFilterBarView
+                productCardList
+                    .animation(.standardDecelerate, value: viewModel.style)
             }
         }
-        .toolbarView(
-            configuration: .init(
-                category: viewModel.title,
-                searchText: nil,
-                urlQueryParameters: nil,
-                mode: .listing
-            ),
-            showSearchButton: viewModel.showSearchButton,
-            openSearchAction: viewModel.didTapSearch
-        )
+        .animation(.standardDecelerate, value: viewModel.style)
+        .disabled(viewModel.state.isLoadingFirstPage)
+        // Keep the scroll view (and its pull-to-refresh) in the tree even on error, and render the
+        // error as an overlay — so the error state still has a recovery path (the Retry button).
+        .refreshable {
+            await viewModel.refresh()
+        }
+        .overlay(alignment: .center) {
+            if viewModel.state.didFail {
+                errorView
+            }
+        }
+        .overlay(alignment: .top) {
+            if viewModel.isRetryingRefresh {
+                LoaderView(circleDiameter: .defaultSmall, style: .dark, labelHidden: false)
+                    .padding(theme.sizing.spacingSpacingMd)
+                    .background(theme.color.surfaceBackgroundPrimary)
+                    .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusSoft))
+                    .padding(.top, theme.sizing.spacingSpacingXs)
+            }
+        }
+        .snackbarView(configuration: $transientErrorSnackbarConfig)
+        .onChange(of: viewModel.transientError) { _, transientError in
+            guard let transientError else {
+                transientErrorSnackbarConfig = nil
+                return
+            }
+            transientErrorSnackbarConfig = .transientError(
+                transientError,
+                onRetry: { Task { await viewModel.retryTransientError() } },
+                onDismiss: { viewModel.didDismissTransientError() }
+            )
+        }
+        .toolbarView(for: viewModel)
         .onAppear {
             viewModel.viewDidAppear()
         }
     }
 
     @ViewBuilder private var productCardList: some View {
-        LazyVGrid(columns: gridStruct, spacing: Spacing.space200) {
+        LazyVGrid(columns: gridStruct, spacing: theme.sizing.spacingSpacingMd) {
             ForEach(viewModel.products) { product in
                 VerticalProductCard(
                     viewModel: .init(
@@ -83,35 +107,46 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
                 }
             }
         }
-        .padding(Spacing.space200)
+        .padding(theme.sizing.spacingSpacingMd)
 
         if viewModel.state.isLoadingNextPage {
             LoaderView(circleDiameter: .defaultSmall, style: .dark, labelHidden: false)
-                .padding(.bottom, Spacing.space400)
+                .padding(.bottom, theme.sizing.spacingSpacingXl)
         }
     }
 
     @ViewBuilder private var infoFilterBarView: some View {
-        ProductListingFilterBar(
-            style: $viewModel.style,
-            total: viewModel.totalNumberOfProducts,
-            isLoading: viewModel.state.isLoadingFirstPage
-        ) {
-            viewModel.showRefine.toggle()
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
+            ProductListingFilterBar(
+                style: $viewModel.style,
+                total: viewModel.totalNumberOfProducts,
+                isLoading: viewModel.state.isLoadingFirstPage
+            ) {
+                viewModel.showRefine.toggle()
+            }
         }
-        .onChange(of: viewModel.style, perform: viewModel.setListStyle)
+        .padding(.bottom, theme.sizing.spacingSpacingXs)
+        .onChange(of: viewModel.style) { _, style in viewModel.setListStyle(style) }
         .sheet(isPresented: $viewModel.showRefine) {
             ProductListingFilter(
                 isVisible: $viewModel.showRefine,
                 listStyle: $viewModel.style,
-                sortOption: $viewModel.sortOption,
-                onFilter: viewModel.didApplyFilters
-            )
+                priceBounds: viewModel.priceBounds,
+                appliedFilters: viewModel.filters,
+                isBrandListing: viewModel.isBrandListing,
+                appliedSort: viewModel.sortOption.flatMap(SortByType.init(rawValue:))
+            ) { filters, sort in
+                viewModel.didApplyFilters(filters, sort: sort?.rawValue)
+            }
         }
     }
 
     private var gridStruct: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.space200, alignment: .top), count: numberOfCardsPerRow)
+        // Figma product grid gap is `16px 8px` (row 16, column 8); GridItem spacing is the column gap.
+        Array(
+            repeating: GridItem(.flexible(), spacing: theme.sizing.spacingSpacingXs, alignment: .top),
+            count: numberOfCardsPerRow
+        )
     }
 
     private var numberOfCardsPerRow: Int {
@@ -139,17 +174,64 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
     }
 
     private var errorView: some View {
-        ErrorView(
-            title: L10n.Plp.ErrorView.title,
-            message: L10n.Plp.ErrorView.message
+        let failure = viewModel.state.failure ?? .generic
+        return ErrorView(
+            title: failure.title,
+            message: failure.message,
+            buttons: [
+                .init(cta: L10n.Plp.ErrorView.Button.cta, accessibilityId: AccessibilityID.ProductListing.retryButton) {
+                    Task { await viewModel.retry() }
+                },
+            ]
         )
     }
 }
 
-// MARK: - AccessibilityId
+// MARK: - Transient error Snackbar
 
-private enum AccessibilityID {
-    static let searchBtn = "search-btn"
+extension SnackbarViewConfiguration {
+    static func transientError(
+        _ transientError: ProductListingTransientError,
+        onRetry: @escaping () -> Void,
+        onDismiss: @escaping () -> Void
+    ) -> Self {
+        .init(
+            type: .error,
+            text: transientError.message,
+            showCloseButton: true,
+            icon: Icon.warning.image,
+            actionButtonLabel: L10n.Plp.ErrorView.Button.cta,
+            autoDismissTime: nil,
+            onActionTap: onRetry,
+            onDismiss: onDismiss
+        )
+    }
+}
+
+// MARK: - Toolbar
+
+private extension View {
+    @ViewBuilder
+    func toolbarView(for viewModel: some ProductListingViewModelProtocol) -> some View {
+        if let searchTerm = viewModel.searchTerm {
+            searchResultsToolbarView(
+                searchTerm: searchTerm,
+                backAction: viewModel.didTapBack,
+                searchBarAction: viewModel.didTapSearchBar
+            )
+        } else {
+            toolbarView(
+                configuration: .init(
+                    category: viewModel.title,
+                    searchText: nil,
+                    urlQueryParameters: nil,
+                    mode: .listing
+                ),
+                showSearchButton: viewModel.showSearchButton,
+                openSearchAction: viewModel.didTapSearch
+            )
+        }
+    }
 }
 
 // MARK: - Private Methods

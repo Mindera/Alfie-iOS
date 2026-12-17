@@ -56,7 +56,7 @@ public struct Carousel<Content: View>: View {
             actualCurrentIndex = infiniteScrollingEnabled ? 1 : 0
             currentIndex = 0
         }
-        .onChange(of: currentIndex) { newValue in
+        .onChange(of: currentIndex) { _, newValue in
             if infiniteScrollingEnabled {
                 actualCurrentIndex = newValue + 1
                 checkForIndexLimitIfNeeded()

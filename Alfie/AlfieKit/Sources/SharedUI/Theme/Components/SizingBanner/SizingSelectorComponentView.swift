@@ -2,17 +2,17 @@ import Model
 import SwiftUI
 
 public struct SizingSelectorComponentView: View {
-    @ObservedObject private var configuration: ColorAndSizingSelectorConfiguration<SizingSwatch>
-    private let layoutConfiguration: SwatchLayoutConfiguration
+    private let configuration: SwatchSelectorConfiguration<SizingSwatch>
+    private let arrangement: SwatchArrangement
 
-    public init(configuration: ColorAndSizingSelectorConfiguration<SizingSwatch>, layoutConfiguration: SwatchLayoutConfiguration) {
+    public init(configuration: SwatchSelectorConfiguration<SizingSwatch>, arrangement: SwatchArrangement) {
         self.configuration = configuration
-        self.layoutConfiguration = layoutConfiguration
+        self.arrangement = arrangement
     }
 
     public var body: some View {
         // swiftlint:disable vertical_whitespace_between_cases
-        switch layoutConfiguration.arrangement {
+        switch arrangement {
         case .horizontal(let itemSpacing, let scrollable):
             horizontalSwatches(itemSpacing: itemSpacing, scrollable: scrollable)
         case .chips(let horizontalSpacing, let verticalSpacing):
@@ -24,7 +24,10 @@ public struct SizingSelectorComponentView: View {
     }
 
     private func gridSwatches(columns: Int) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns)) {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: theme.sizing.spacingSpacingXs), count: columns),
+            spacing: theme.sizing.spacingSpacingXs
+        ) {
             swatches()
         }
     }
@@ -41,7 +44,7 @@ public struct SizingSelectorComponentView: View {
             HStack(spacing: itemSpacing) {
                 swatches()
             }
-            .padding(.bottom, Spacing.space150)
+            .padding(.bottom, theme.sizing.spacingSpacingSm)
         }
         .scrollDisabled(!scrollable)
     }
@@ -49,53 +52,63 @@ public struct SizingSelectorComponentView: View {
     @ViewBuilder
     private func swatches() -> some View {
         ForEach(configuration.items) { item in
-            Group {
-                SizingSwatchView(item: item, isSelected: configuration.selectedItem == item)
-                    .onTapGesture {
-                        configuration.selectedItem = item
-                    }
+            // A `Button`, not a tap gesture: the swatch is the only way to choose a size, and only a
+            // button carries the trait, VoiceOver activation and Voice/Switch/keyboard reachability.
+            Button {
+                configuration.onSelect(item)
+            } label: {
+                SizingSwatchView(item: item, isSelected: configuration.isSelected(item))
+                    // The design draws a 40pt chip, 4pt under the minimum target. Outset the hit
+                    // region rather than the frame, so the drawn box and the row gaps stay put.
+                    .contentShape(Rectangle().inset(by: -theme.sizing.spacingSpacing3xs))
             }
+            .buttonStyle(SizingSwatchButtonStyle())
             .disabled(item.state != .available)
         }
+    }
+}
+
+/// Renders the label and nothing else. The built-in styles dim a disabled label, which would stack
+/// on top of the dimming the design already specifies for unavailable sizes.
+private struct SizingSwatchButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
 
 #Preview("Grid") {
     SizingSelectorComponentView(
         configuration: .init(
-            selectedTitle: "Size:",
             items: [
                 .init(id: "1", name: "XS", state: .available),
                 .init(id: "2", name: "S", state: .outOfStock),
                 .init(id: "3", name: "M", state: .available),
                 .init(id: "4", name: "L", state: .available),
-                .init(id: "5", name: "XL", state: .unavailable),
-                .init(id: "6", name: "XXL", state: .outOfStock),
-                .init(id: "7", name: "XXXL", state: .unavailable),
-                .init(id: "8", name: "XXXXL", state: .available),
-            ]
+                .init(id: "5", name: "XL", state: .outOfStock),
+                .init(id: "6", name: "XXL", state: .available),
+            ],
+            onSelect: { _ in }
         ),
-        layoutConfiguration: .init(arrangement: .grid(columns: 4))
+        arrangement: .grid(columns: 4)
     )
 }
 
 #Preview("Chips") {
     SizingSelectorComponentView(
         configuration: .init(
-            selectedTitle: "Size:",
             items: [
                 .init(id: "1", name: "XS", state: .available),
                 .init(id: "2", name: "S", state: .outOfStock),
                 .init(id: "3", name: "M", state: .available),
                 .init(id: "4", name: "L", state: .available),
-                .init(id: "5", name: "XL", state: .unavailable),
-                .init(id: "6", name: "XXL", state: .outOfStock),
-                .init(id: "7", name: "XXXL", state: .unavailable),
-                .init(id: "8", name: "XXXXL", state: .available),
-            ]
+                .init(id: "5", name: "XL", state: .outOfStock),
+                .init(id: "6", name: "XXL", state: .available),
+            ],
+            onSelect: { _ in }
         ),
-        layoutConfiguration: .init(
-            arrangement: .chips(itemHorizontalSpacing: Spacing.space200, itemVerticalSpacing: Spacing.space200)
+        arrangement: .chips(
+            itemHorizontalSpacing: DesignSystem.shared.sizing.spacingSpacingMd,
+            itemVerticalSpacing: DesignSystem.shared.sizing.spacingSpacingMd
         )
     )
 }
@@ -103,18 +116,16 @@ public struct SizingSelectorComponentView: View {
 #Preview("Scrollable Single Row") {
     SizingSelectorComponentView(
         configuration: .init(
-            selectedTitle: "Size:",
             items: [
                 .init(id: "1", name: "XS", state: .available),
                 .init(id: "2", name: "S", state: .outOfStock),
                 .init(id: "3", name: "M", state: .available),
                 .init(id: "4", name: "L", state: .available),
-                .init(id: "5", name: "XL", state: .unavailable),
-                .init(id: "6", name: "XXL", state: .outOfStock),
-                .init(id: "7", name: "XXXL", state: .unavailable),
-                .init(id: "8", name: "XXXXL", state: .available),
-            ]
+                .init(id: "5", name: "XL", state: .outOfStock),
+                .init(id: "6", name: "XXL", state: .available),
+            ],
+            onSelect: { _ in }
         ),
-        layoutConfiguration: .init(arrangement: .horizontal(itemSpacing: Spacing.space200))
+        arrangement: .horizontal(itemSpacing: DesignSystem.shared.sizing.spacingSpacingMd)
     )
 }

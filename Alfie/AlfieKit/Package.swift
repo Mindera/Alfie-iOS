@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "AlfieKit",
     platforms: [
-        .iOS(.v16)
+        .iOS("17.4")
     ],
     products: [
         .library(
@@ -65,12 +65,24 @@ let package = Package(
             targets: ["ProductListing"]
         ),
         .library(
+            name: "Scanner",
+            targets: ["Scanner"]
+        ),
+        .library(
             name: "Search",
             targets: ["Search"]
         ),
         .library(
             name: "SharedUI",
             targets: ["SharedUI"]
+        ),
+        .library(
+            name: "TabFlow",
+            targets: ["TabFlow"]
+        ),
+        .library(
+            name: "TestSeed",
+            targets: ["TestSeed"]
         ),
         .library(
             name: "TestUtils",
@@ -97,7 +109,7 @@ let package = Package(
         .package(url: "https://github.com/firebase/firebase-ios-sdk.git", exact: "11.11.0"),
         .package(url: "https://github.com/kean/Nuke.git", exact: "12.8.0"),
         .package(url: "https://github.com/Mindera/Alicerce.git", exact: "0.18.0"),
-        .package(url: "https://github.com/Mindera/SwiftGenPlugin", exact: "6.6.4-mindera"),
+        .package(url: "https://github.com/Mindera/SwiftGenPlugin", exact: "6.6.4-mindera.1"),
         .package(url: "https://github.com/onmyway133/EasyStash.git", exact: "1.1.9"),
         .package(url: "https://github.com/pointfreeco/combine-schedulers", exact: "1.0.3"),
     ],
@@ -109,16 +121,19 @@ let package = Package(
         .target(
             name: "AppFeature",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Bag",
                 "CategorySelector",
                 "Core",
                 "Home",
                 "Mocks",
                 "Model",
+                "Scanner",
                 "Search",
                 "SharedUI",
                 "Utils",
                 "Wishlist",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
             ]
         ),
@@ -127,10 +142,10 @@ let package = Package(
             name: "Bag",
             dependencies: [
                 "Model",
-                "MyAccount",
                 "ProductDetails",
                 "SharedUI",
-                "Wishlist",
+                "Web",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
@@ -152,8 +167,10 @@ let package = Package(
                 "MyAccount",
                 "ProductDetails",
                 "ProductListing",
+                "Scanner",
                 "Search",
                 "SharedUI",
+                "TabFlow",
                 "Utils",
                 "Web",
                 "Wishlist",
@@ -174,6 +191,7 @@ let package = Package(
                 .product(name: "FirebaseAnalytics", package: "firebase-ios-sdk"),
                 .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk"),
                 .product(name: "FirebaseRemoteConfig",package: "firebase-ios-sdk"),
+                .product(name: "Nuke", package: "nuke"),
                 .product(name: "NukeUI", package: "nuke"),
             ]
         ),
@@ -181,10 +199,12 @@ let package = Package(
         .target(
             name: "DebugMenu",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Core",
                 "Mocks",
                 "Model",
                 "SharedUI",
+                "Utils",
             ]
         ),
 
@@ -202,24 +222,34 @@ let package = Package(
         .target(
             name: "Home",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Core",
                 "DebugMenu",
                 "Model",
                 "MyAccount",
                 "ProductDetails",
                 "ProductListing",
+                "Scanner",
                 "Search",
                 "SharedUI",
+                "TabFlow",
+                "Utils",
                 "Web",
                 "Wishlist",
+            ],
+            resources: [
+                .process("Resources/HomeAssets.xcassets")
             ]
         ),
 
         .target(
             name: "Mocks",
             dependencies: [
+                "Core",
                 "Model",
                 "Utils",
+                .product(name: "AlicerceLogging", package: "Alicerce"),
+                .product(name: "Nuke", package: "nuke"),
             ]
         ),
         
@@ -237,6 +267,8 @@ let package = Package(
         .target(
             name: "MyAccount",
             dependencies: [
+                "AccessibilityIdentifiers",
+                "DebugMenu",
                 "Model",
                 "SharedUI",
             ]
@@ -262,48 +294,87 @@ let package = Package(
                 "ProductDetails",
                 "Search",
                 "SharedUI",
+                "Utils",
+            ]
+        ),
+
+        .target(
+            name: "Scanner",
+            dependencies: [
+                "AccessibilityIdentifiers",
+                "Core",
+                "Mocks",
+                "Model",
+                "SharedUI",
+                "Utils",
+                .product(name: "AlicerceLogging", package: "Alicerce"),
             ]
         ),
 
         .target(
             name: "Search",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Model",
                 "SharedUI",
                 "Utils",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
         .target(
             name: "SharedUI",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Core",
                 "Mocks",
                 "Model",
                 "Utils",
                 .product(name: "AlicerceLogging", package: "Alicerce"),
             ],
+            // Committed DTCG JSON (input to Tools/DesignTokenGen) is not compiled/bundled —
+            // only the generated Swift under GeneratedTokens/ is a normal source.
+            exclude: ["DesignTokens"],
             resources: [
-                .copy("Theme/Typography/Resources/SF-Pro-Display-Medium.otf"),
+                .copy("Theme/Typography/Resources/LibreBaskerville-OFL.txt"),
                 .copy("Theme/Components/Loader/spin.gif"),
-                .process("Theme/Color/Colors.xcassets"),
                 .process("Theme/Images/ThemedImages.xcassets"),
-                .process("Theme/Toggle/ToggleColor.xcassets"),
+                .process("Theme/Icons/Icons.xcassets"),
                 .process("Theme/Typography/Resources/Fonts.xcassets"),
                 .process("Resources/Localization/L10n.xcstrings")
             ]
         ),
         
         .target(
+            name: "TabFlow",
+            dependencies: [
+                "Model",
+                "ProductDetails",
+                "ProductListing",
+                "Scanner",
+                "Search",
+                "Web",
+            ]
+        ),
+
+        .target(
+            name: "TestSeed"
+        ),
+
+        .target(
             name: "TestUtils",
             dependencies: [
+                "Model",
                 .product(name: "CombineSchedulers", package: "combine-schedulers"),
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ]
         ),
 
         .target(
-            name: "Utils"
+            name: "Utils",
+            dependencies: [
+                "AccessibilityIdentifiers",
+            ]
         ),
 
         .target(
@@ -318,9 +389,9 @@ let package = Package(
         .target(
             name: "Wishlist",
             dependencies: [
+                "AccessibilityIdentifiers",
                 "Core",
                 "Model",
-                "MyAccount",
                 "ProductDetails",
                 "SharedUI",
                 "Web",
@@ -333,6 +404,7 @@ let package = Package(
                 "AppFeature",
                 "Mocks",
                 "TestUtils",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
@@ -341,6 +413,11 @@ let package = Package(
             dependencies: [
                 "Bag",
                 "Mocks",
+                // The bag's routes are `ProductDetails` types, so asserting where a row navigates
+                // names them directly rather than relying on `Bag` re-exporting them.
+                "ProductDetails",
+                "TestUtils",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
@@ -357,7 +434,14 @@ let package = Package(
             dependencies: [
                 "CategorySelector",
                 "Mocks",
+                "MyAccount",
+                "ProductDetails",
+                "ProductListing",
+                "Scanner",
+                "Search",
                 "TestUtils",
+                "Web",
+                "Wishlist",
             ]
         ),
 
@@ -388,6 +472,28 @@ let package = Package(
         ),
 
         .testTarget(
+            name: "BFFIntegrationTests",
+            dependencies: [
+                "AppFeature",
+                "Bag",
+                "Core",
+                "Model",
+                "Mocks",
+                "TestSeed",
+                "TestUtils",
+            ]
+        ),
+
+        .testTarget(
+            name: "ModelTests",
+            dependencies: [
+                "Model",
+                "Mocks",
+                "TestUtils",
+            ]
+        ),
+
+        .testTarget(
             name: "ProductDetailsTests",
             dependencies: [
                 "ProductDetails",
@@ -399,8 +505,21 @@ let package = Package(
         .testTarget(
             name: "ProductListingTests",
             dependencies: [
+                "Core",
                 "ProductListing",
                 "Mocks",
+                "TestUtils",
+            ]
+        ),
+
+        .testTarget(
+            name: "ScannerTests",
+            dependencies: [
+                "Core",
+                "DeepLink",
+                "Mocks",
+                "Scanner",
+                "SharedUI",
                 "TestUtils",
             ]
         ),
@@ -412,16 +531,34 @@ let package = Package(
                 "Mocks",
                 "Search",
                 "TestUtils",
+                .product(name: "CombineSchedulers", package: "combine-schedulers"),
             ]
         ),
 
         .testTarget(
             name: "SharedUITests",
             dependencies: [
+                "Mocks",
                 "SharedUI",
+                "TestUtils",
             ],
             swiftSettings: [
                 .unsafeFlags(["-enable-bare-slash-regex"])
+            ]
+        ),
+
+        .testTarget(
+            name: "TabFlowTests",
+            dependencies: [
+                "Mocks",
+                "Model",
+                "ProductDetails",
+                "ProductListing",
+                "Scanner",
+                "Search",
+                "TabFlow",
+                "TestUtils",
+                "Web",
             ]
         ),
 
@@ -439,7 +576,14 @@ let package = Package(
             dependencies: [
                 "Home",
                 "Mocks",
+                "MyAccount",
+                "ProductDetails",
+                "ProductListing",
+                "Scanner",
+                "Search",
                 "TestUtils",
+                "Web",
+                "Wishlist",
             ]
         ),
 

@@ -1,17 +1,23 @@
+import AlicerceLogging
+import CombineSchedulers
+import Foundation
 import Model
 
 public final class BagDependencyContainer {
-    let bagService: BagServiceProtocol
-    let configurationService: ConfigurationServiceProtocol
+    let cartService: CartServiceProtocol
     let analytics: AlfieAnalyticsTracker
+    let log: Logger
+    let scheduler: AnySchedulerOf<DispatchQueue>
 
     public init(
-        bagService: BagServiceProtocol,
-        configurationService: ConfigurationServiceProtocol,
-        analytics: AlfieAnalyticsTracker
+        cartService: CartServiceProtocol,
+        analytics: AlfieAnalyticsTracker,
+        log: Logger,
+        scheduler: AnySchedulerOf<DispatchQueue> = .main
     ) {
-        self.bagService = bagService
-        self.configurationService = configurationService
+        self.cartService = cartService
         self.analytics = analytics
+        self.log = log
+        self.scheduler = scheduler
     }
 }

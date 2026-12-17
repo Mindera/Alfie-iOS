@@ -27,26 +27,42 @@ public struct ThemedDivider: View {
         static let thickThickness = 2.0
     }
 
-    public static var horizontalThin = ThemedDivider(
-        configuration: .init(
-            orientation: .horizontal,
-            thickness: Constants.thinThickness,
-            color: Colors.primary.mono100
+    public static var horizontalThin: ThemedDivider {
+        ThemedDivider(
+            configuration: .init(
+                orientation: .horizontal,
+                thickness: Constants.thinThickness,
+                color: theme.color.borderSoft
+            )
         )
-    )
-    public static var verticalThin = ThemedDivider(
-        configuration: .init(orientation: .vertical, thickness: Constants.thinThickness, color: Colors.primary.mono100)
-    )
-    public static var horizontalThick = ThemedDivider(
-        configuration: .init(
-            orientation: .horizontal,
-            thickness: Constants.thickThickness,
-            color: Colors.primary.mono100
+    }
+    public static var verticalThin: ThemedDivider {
+        ThemedDivider(
+            configuration: .init(
+                orientation: .vertical,
+                thickness: Constants.thinThickness,
+                color: theme.color.borderSoft
+            )
         )
-    )
-    public static var verticalThick = ThemedDivider(
-        configuration: .init(orientation: .vertical, thickness: Constants.thickThickness, color: Colors.primary.mono100)
-    )
+    }
+    public static var horizontalThick: ThemedDivider {
+        ThemedDivider(
+            configuration: .init(
+                orientation: .horizontal,
+                thickness: Constants.thickThickness,
+                color: theme.color.borderSoft
+            )
+        )
+    }
+    public static var verticalThick: ThemedDivider {
+        ThemedDivider(
+            configuration: .init(
+                orientation: .vertical,
+                thickness: Constants.thickThickness,
+                color: theme.color.borderSoft
+            )
+        )
+    }
     private let configuration: ThemedDividerConfiguration
 
     public init(configuration: ThemedDividerConfiguration) {
@@ -86,11 +102,19 @@ public struct ThemedDivider: View {
         Spacer()
         HStack {
             ThemedDivider(
-                configuration: .init(orientation: .horizontal, thickness: 5.0, color: Colors.secondary.orange400)
+                configuration: .init(
+                    orientation: .horizontal,
+                    thickness: 5.0,
+                    color: DesignSystem.shared.color.contentContentNegative
+                )
             )
             Spacer()
             ThemedDivider(
-                configuration: .init(orientation: .vertical, thickness: 5.0, color: Colors.secondary.orange400)
+                configuration: .init(
+                    orientation: .vertical,
+                    thickness: 5.0,
+                    color: DesignSystem.shared.color.contentContentNegative
+                )
             )
         }
         .frame(height: 50)

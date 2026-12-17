@@ -35,11 +35,11 @@ struct MotionDemoView: View {
     @State private var showRectangle = false
 
     var body: some View {
-        VStack(spacing: Spacing.space250) {
+        VStack(spacing: theme.sizing.spacingSpacingMd) {
             DemoHelper.demoSectionHeader(title: "Motion")
 
             HStack {
-                Text.build(theme.font.small.bold("Type"))
+                Text.build(theme.font.body.small("Type"))
                 Spacer()
                 Menu {
                     Picker(selection: $motionType) {
@@ -49,8 +49,8 @@ struct MotionDemoView: View {
                     } label: {
                     }
                 } label: {
-                    Text.build(theme.font.small.normal(motionType.rawValue))
-                        .tint(Colors.secondary.blue500)
+                    Text.build(theme.font.body.small(motionType.rawValue))
+                        .tint(theme.color.borderStrong)
                 }
             }
 
@@ -67,26 +67,23 @@ struct MotionDemoView: View {
             HStack {
                 if showRectangle {
                     Circle()
-                        .cornerRadius(10)
                         .transition(circleTransition(from: .leading))
-                        .foregroundStyle(Colors.secondary.blue300)
+                        .foregroundStyle(theme.color.borderMedium)
 
                     Circle()
-                        .cornerRadius(10)
                         .transition(circleTransition(from: .bottom))
-                        .foregroundStyle(Colors.secondary.blue500)
+                        .foregroundStyle(theme.color.borderStrong)
 
                     Circle()
-                        .cornerRadius(10)
                         .transition(circleTransition(from: .trailing))
-                        .foregroundStyle(Colors.secondary.blue700)
+                        .foregroundStyle(theme.color.contentContentTerciary)
                 }
             }
-            .padding(Spacing.space200)
+            .padding(theme.sizing.spacingSpacingMd)
             .frame(maxWidth: showRectangle ? .infinity : 0, maxHeight: showRectangle ? 300 : 0)
             Spacer()
         }
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
         .edgesIgnoringSafeArea(.bottom)
     }
 

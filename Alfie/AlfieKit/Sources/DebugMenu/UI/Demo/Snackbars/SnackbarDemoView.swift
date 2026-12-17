@@ -10,22 +10,19 @@ struct SnackbarDemoView: View {
 
     @State private var snackbarConfig: SnackbarViewConfiguration?
 
-    // TODO: replace usage of dismiss with a coordinator, here and in other demo views (not possible for now, as we have a crash due to a missing env obj, to be fixed later)
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        VStack(spacing: Spacing.space250) {
+        VStack(spacing: theme.sizing.spacingSpacingMd) {
             DemoHelper.demoHeader(title: "Catalogue App")
-                .padding(.vertical, Spacing.space050)
+                .padding(.vertical, theme.sizing.spacingSpacing2xs)
             ScrollView {
-                VStack(spacing: Spacing.space250) {
+                VStack(spacing: theme.sizing.spacingSpacingMd) {
                     DemoHelper.demoSectionHeader(title: "Snackbars")
 
-                    ThemedToggleView(isOn: $showIcon) { Text.build(theme.font.small.bold("Show icon")) }
-                    ThemedToggleView(isOn: $showAction) { Text.build(theme.font.small.bold("Show action button")) }
-                    ThemedToggleView(isOn: $showClose) { Text.build(theme.font.small.bold("Show close button")) }
-                    ThemedToggleView(isOn: $autoDismiss) { Text.build(theme.font.small.bold("Auto dismiss")) }
-                    ThemedToggleView(isOn: $showFromTop) { Text.build(theme.font.small.bold("Show on top")) }
+                    ThemedToggleView(isOn: $showIcon) { Text.build(theme.font.body.small("Show icon")) }
+                    ThemedToggleView(isOn: $showAction) { Text.build(theme.font.body.small("Show action button")) }
+                    ThemedToggleView(isOn: $showClose) { Text.build(theme.font.body.small("Show close button")) }
+                    ThemedToggleView(isOn: $autoDismiss) { Text.build(theme.font.body.small("Auto dismiss")) }
+                    ThemedToggleView(isOn: $showFromTop) { Text.build(theme.font.body.small("Show on top")) }
 
                     Button(action: {
                         buildConfig(type: .info, text: "Text messsage")
@@ -53,7 +50,7 @@ struct SnackbarDemoView: View {
 
                     Spacer()
                 }
-                .padding(.horizontal, Spacing.space200)
+                .padding(.horizontal, theme.sizing.spacingSpacingMd)
             }
         }
         .snackbarView(configuration: $snackbarConfig)
@@ -67,11 +64,11 @@ struct SnackbarDemoView: View {
 
     private func button(label: String) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: CornerRadius.m)
+            RoundedRectangle(cornerRadius: theme.sizing.radiusStrong)
                 .fill(.black)
-            Text.build(theme.font.paragraph.bold(label))
+            Text.build(theme.font.body.medium(label))
                 .padding()
-                .foregroundStyle(Colors.primary.white)
+                .foregroundStyle(theme.color.contentContentInvertedPrimary)
         }
         .frame(width: 180, height: 36)
     }

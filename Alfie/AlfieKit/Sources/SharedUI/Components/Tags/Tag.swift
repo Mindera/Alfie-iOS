@@ -12,7 +12,7 @@ public struct TagConfiguration {
         label: String,
         showCloseButton: Bool = false,
         icon: Image? = nil,
-        color: Color = Colors.primary.mono800,
+        color: Color = DesignSystem.shared.color.contentContentSecondary,
         onCloseTap: (() -> Void)? = nil
     ) {
         self.label = label
@@ -41,18 +41,18 @@ public struct Tag: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.space0) {
+        HStack(spacing: theme.sizing.spacingSpacingNone) {
             Rectangle()
                 .fill(configuration.color)
                 .frame(width: Constants.strokeWidth)
-            HStack(spacing: Spacing.space100) {
+            HStack(spacing: theme.sizing.spacingSpacingXs) {
                 if let icon = configuration.icon {
                     icon
                         .resizable()
                         .scaledToFit()
                         .frame(width: Constants.iconWidth, height: Constants.iconHeight)
                 }
-                Text.build(theme.font.paragraph.normal(configuration.label))
+                Text.build(theme.font.body.medium(configuration.label))
                 if configuration.showCloseButton {
                     Button(action: {
                         configuration.onCloseTap?()
@@ -61,16 +61,17 @@ public struct Tag: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: Constants.closeWidth, height: Constants.closeHeight)
-                            .foregroundStyle(Colors.primary.black)
+                            .foregroundStyle(theme.color.contentContentPrimary)
                     })
+                    .accessibilityLabel(Text(L10n.Accessibility.close))
                 }
             }
-            .padding(.horizontal, Spacing.space150)
+            .padding(.horizontal, theme.sizing.spacingSpacingSm)
         }
-        .background(Colors.primary.mono100)
-        .cornerRadius(Constants.cornerRadius)
+        .background(theme.color.surfaceForegroundPrimary)
+        .clipShape(RoundedRectangle(cornerRadius: Constants.cornerRadius))
         .frame(height: Constants.height)
-        .shadow(color: Colors.primary.black.opacity(0.1), radius: 4, x: 2, y: 2)
+        .shadow(color: .black.opacity(0.1), radius: 4, x: 2, y: 2)
     }
 }
 

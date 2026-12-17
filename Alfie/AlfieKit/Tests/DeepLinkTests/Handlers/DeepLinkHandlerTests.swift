@@ -1,5 +1,6 @@
 import AlicerceLogging
 import CombineSchedulers
+import Core
 import Mocks
 import Model
 import TestUtils
@@ -47,11 +48,7 @@ final class DeepLinkHandlerTests: XCTestCase {
         var result = sut.canHandleDeepLink(deepLink)
         XCTAssertEqual(result, true)
 
-        deepLink = DeepLink(type: .shop(route: ThemedURL.brands.path), fullUrl: testUrl)
-        result = sut.canHandleDeepLink(deepLink)
-        XCTAssertEqual(result, true)
-
-        deepLink = DeepLink(type: .shop(route: ThemedURL.services.path), fullUrl: testUrl)
+        deepLink = DeepLink(type: .shop(route: ThemedURL.shop.path), fullUrl: testUrl)
         result = sut.canHandleDeepLink(deepLink)
         XCTAssertEqual(result, true)
     }
@@ -183,40 +180,6 @@ final class DeepLinkHandlerTests: XCTestCase {
         XCTAssertEqual(receivedLinkType, .shop(route: ThemedURL.shop.path))
     }
 
-    func test_handles_shop_links_with_brands_route() {
-        var receivedLinkType: DeepLink.LinkType?
-        let expectation = expectation(description: "navigation closure called")
-
-        sut = sutWithNavigation { linkType in
-            receivedLinkType = linkType
-            expectation.fulfill()
-        }
-        sut.isReadyToHandleLinks = true
-
-        let deepLink = DeepLink(type: .shop(route: ThemedURL.brands.path), fullUrl: testUrl)
-        sut.handleDeepLink(deepLink)
-
-        wait(for: [expectation], timeout: .default)
-        XCTAssertEqual(receivedLinkType, .shop(route: ThemedURL.brands.path))
-    }
-
-    func test_handles_shop_links_with_services_route() {
-        var receivedLinkType: DeepLink.LinkType?
-        let expectation = expectation(description: "navigation closure called")
-
-        sut = sutWithNavigation { linkType in
-            receivedLinkType = linkType
-            expectation.fulfill()
-        }
-        sut.isReadyToHandleLinks = true
-
-        let deepLink = DeepLink(type: .shop(route: ThemedURL.services.path), fullUrl: testUrl)
-        sut.handleDeepLink(deepLink)
-
-        wait(for: [expectation], timeout: .default)
-        XCTAssertEqual(receivedLinkType, .shop(route: ThemedURL.services.path))
-    }
-
     func test_handles_product_listing_links() {
         var receivedLinkType: DeepLink.LinkType?
         let expectation = expectation(description: "navigation closure called")
@@ -250,15 +213,15 @@ final class DeepLinkHandlerTests: XCTestCase {
         }
         sut.isReadyToHandleLinks = true
 
-        let productId = "123456"
+        let handle = "123456"
         let deepLink = DeepLink(
-            type: .productDetail(id: productId, description: "", route: nil, query: nil),
+            type: .productDetail(handle: handle, route: nil, query: nil),
             fullUrl: testUrl
         )
         sut.handleDeepLink(deepLink)
 
         wait(for: [expectation], timeout: .default)
-        XCTAssertEqual(receivedLinkType, .productDetail(id: productId, description: "", route: nil, query: nil))
+        XCTAssertEqual(receivedLinkType, .productDetail(handle: handle, route: nil, query: nil))
     }
 
     func test_handles_bag_links() {
@@ -392,6 +355,19 @@ final class DeepLinkHandlerTests: XCTestCase {
         testScheduler.advance()
 
         wait(for: [expectation], timeout: .default)
+    }
+
+    func test_pending_link_is_delivered_when_the_handler_is_installed_after_availability_was_turned_on() {
+        var receivedLinkTypes: [DeepLink.LinkType] = []
+        sut = sutWithNavigationAndTestScheduler { receivedLinkTypes.append($0) }
+        sut.handleDeepLink(DeepLink(type: .home, fullUrl: testUrl))
+        let service = DeepLinkService(parsers: [], configuration: MockLinkConfiguration(), log: Log.DummyLogger())
+        service.updateAvailabilityOfHandlers(to: true)
+
+        service.update(handlers: [sut])
+        testScheduler.advance()
+
+        XCTAssertEqual(receivedLinkTypes, [.home])
     }
 
     // MARK: - Private

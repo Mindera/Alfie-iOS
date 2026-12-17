@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Model
 import SharedUI
 import SwiftUI
@@ -7,54 +8,184 @@ import Mocks
 
 struct BagView<ViewModel: BagViewModelProtocol>: View {
     @StateObject private var viewModel: ViewModel
+    @State private var snackbarConfiguration: SnackbarViewConfiguration?
 
     init(viewModel: ViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     var body: some View {
-        List {
-            ForEach(viewModel.products) { product in
-                Button(
-                    action: { viewModel.didTapProduct(product) },
-                    label: {
-                        HorizontalProductCard(viewModel: viewModel.productCardViewModel(for: product))
-                            .contentShape(Rectangle())
-                    }
-                )
-                .buttonStyle(.plain)
-                .listRowInsets(EdgeInsets())
+        content
+            .toolbarView()
+            .onAppear {
+                viewModel.viewDidAppear()
             }
-            .onDelete { offsets in
-                for index in offsets.makeIterator() {
-                    viewModel.didSelectDelete(for: viewModel.products[index])
+            // A Transient error never replaces the Lines. Dismissing the Snackbar clears the outcome
+            // so an identical later one re-presents cleanly.
+            .onChange(of: viewModel.transientFailure) { _, failure in
+                guard let failure else {
+                    snackbarConfiguration = nil
+                    return
                 }
+                snackbarConfiguration = .init(
+                    type: .error,
+                    text: Self.errorMessage(for: failure),
+                    showCloseButton: true,
+                    icon: Icon.warning.image,
+                    onDismiss: viewModel.didDismissTransientFailure
+                )
             }
-            .listRowSeparator(.hidden)
-            .padding(.horizontal, Spacing.space200)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch viewModel.state {
+        case .loading:
+            BagLoadingView()
+
+        case .success(let cart):
+            // A shopper with no cart and a cart with nothing left in it are the same empty bag.
+            if let cart, cart.hasLines {
+                VStack(spacing: 0) {
+                    // The Snackbar belongs to the list, so it rises above the summary, not over it.
+                    BagLineList(
+                        lines: cart.lines,
+                        onSelect: viewModel.didSelectLine,
+                        onDelete: viewModel.didSelectDelete
+                    )
+                    .snackbarView(configuration: $snackbarConfiguration)
+                    BagPurchaseSummary(total: cart.grandTotal.amountFormattedOrUnavailable)
+                }
+                // The Snackbar goes with the list, so a failure cannot outlive it and re-present later.
+                .onDisappear {
+                    snackbarConfiguration = nil
+                    viewModel.didDismissTransientFailure()
+                }
+            } else {
+                EmptyStateView(icon: .bag, title: L10n.Bag.Empty.title)
+                    .accessibilityIdentifier(AccessibilityID.Bag.emptyState)
+            }
+
+        case .error(let error):
+            ErrorView(
+                title: L10n.Bag.ErrorView.title,
+                message: Self.errorMessage(for: error.type),
+                buttons: [
+                    .init(
+                        cta: L10n.Bag.ErrorView.Retry.cta,
+                        accessibilityId: AccessibilityID.Bag.errorRetryButton,
+                        action: viewModel.didTapRetry
+                    ),
+                ]
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Bag.errorView)
         }
-        .listStyle(.plain)
-        .listRowSpacing(Spacing.space200)
-        .padding(.vertical, Spacing.space200)
-        .toolbarView(
-            isWishlistEnabled: viewModel.isWishlistEnabled,
-            openWishlistAction: viewModel.didTapWishlist,
-            myAccountAction: viewModel.didTapMyAccount
-        )
-        .onAppear {
-            viewModel.viewDidAppear()
+    }
+
+    /// The title is the same for every error, so only the message varies. Switched exhaustively
+    /// rather than with a `default`, so a new `BFFRequestErrorType` has to come here and choose its
+    /// copy instead of silently inheriting the generic message.
+    ///
+    /// Shared with the Transient error Snackbar, so a Blocking error, a failed re-read and a failed
+    /// removal tell the shopper the same thing about the same cause.
+    static func errorMessage(for type: BFFRequestError.BFFRequestErrorType) -> String {
+        switch type {
+        case .noInternet:
+            return L10n.Bag.ErrorView.NoInternet.message
+
+        // A read recovers from `.cart(.cartNotFound)` before it reaches here, so this is the
+        // removal path: the shopper swiped a row on a cart the server has since forgotten. The
+        // generic message fits — the next read shows them the empty bag.
+        case .generic, .emptyResponse, .product, .cart, .customer, .rateLimited, .timeout, .serverError:
+            return L10n.Bag.ErrorView.Generic.message
         }
     }
 }
 
+private struct BagLineList: View {
+    let lines: [CartLine]
+    let onSelect: (CartLine) -> Void
+    let onDelete: (CartLine) -> Void
+
+    var body: some View {
+        List {
+            ForEach(lines) { line in
+                // The divider sits outside the row's `Button`, so it is not part of the tap target.
+                VStack(spacing: Constants.lineSpacing) {
+                    BagLineRow(line: line) { onSelect(line) }
+                    if line.id != lines.last?.id {
+                        BagDivider()
+                            .padding(.horizontal, theme.sizing.spacingSpacingMd)
+                    }
+                }
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets())
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    // A `Button` rather than `.onDelete` so it can carry an accessibility
+                    // identifier, and no full swipe: the removal is a server write, so it takes
+                    // a deliberate tap on Remove rather than firing off the end of a gesture.
+                    Button(role: .destructive) {
+                        onDelete(line)
+                    } label: {
+                        Label {
+                            Text(L10n.Bag.Remove.cta)
+                        } icon: {
+                            Icon.close.image
+                        }
+                    }
+                    .tint(theme.color.surfaceBackgroundDestructive)
+                    .accessibilityIdentifier(AccessibilityID.Bag.lineItemRemoveButton(id: line.id))
+                }
+            }
+        }
+        .listStyle(.plain)
+        .listRowSpacing(Constants.lineSpacing)
+        .padding(.top, theme.sizing.spacingSpacingMd)
+        .accessibilityIdentifier(AccessibilityID.Bag.bagView)
+    }
+}
+
+/// Skeleton rows rather than a spinner, so the wait is shaped like the bag that follows it.
+/// The shimmer is applied per row: it hides what it covers and overlays a single rectangle, so
+/// wrapping the stack instead would wash the whole screen grey.
+private struct BagLoadingView: View {
+    var body: some View {
+        VStack(spacing: Constants.skeletonRowSpacing) {
+            ForEach(0 ..< Constants.skeletonRowCount, id: \.self) { _ in
+                Color.clear
+                    .frame(height: BagLineRow.minHeight)
+                    .shimmering(while: .constant(true), cornerRadius: theme.sizing.radiusSoft)
+            }
+            Spacer()
+        }
+        .padding(theme.sizing.spacingSpacingMd)
+        // The skeleton is decorative. VoiceOver gets one element announcing the fetch rather than
+        // four unlabelled shapes it would otherwise read as blank.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.Loading.title)
+    }
+}
+
+private enum Constants: ThemeReading {
+    static let skeletonRowCount = 4
+    static var lineSpacing: CGFloat { theme.sizing.spacingSpacingXs }
+    static var skeletonRowSpacing: CGFloat { lineSpacing * 2 + theme.sizing.borderBorderWeightDefault }
+}
+
 #if DEBUG
-#Preview {
-    BagView(
-        viewModel: MockBagViewModel(
-            products: [
-                .init(product: Product.fixture())
-            ]
-        )
-    )
+#Preview("Success") {
+    BagView(viewModel: MockBagViewModel(state: .success(.fixture(lines: [.fixture()]))))
+}
+
+#Preview("Empty") {
+    BagView(viewModel: MockBagViewModel(state: .success(nil)))
+}
+
+#Preview("Loading") {
+    BagView(viewModel: MockBagViewModel(state: .loading))
+}
+
+#Preview("Error") {
+    BagView(viewModel: MockBagViewModel(state: .error(.init(type: .generic))))
 }
 #endif

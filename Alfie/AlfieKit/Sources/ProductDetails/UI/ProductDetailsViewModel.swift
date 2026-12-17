@@ -6,24 +6,42 @@ import SharedUI
 
 public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
     private let dependencies: ProductDetailsDependencyContainer
-    // In case we already have a full or partial product to show while fetching
+    private let bag: BagLineEditor
+    private var bagSubscription: AnyCancellable?
     private let baseProduct: Product?
-    private var colorSelectionSubscription: AnyCancellable?
-    private var sizingSelectionSubscription: AnyCancellable?
     private let goBackAction: () -> Void
     private let openWebfeatureAction: (WebFeature) -> Void
+    private let openProductAction: (Product) -> Void
+    private var hasRequestedRelatedProducts = false
+    private var isFetchingProduct = false
 
     @Published public private(set) var state: ViewState<
         ProductDetailsViewStateModel, ProductDetailsViewErrorType
     > = .loading
-    public private(set) var colorSelectionConfiguration: ColorAndSizingSelectorConfiguration<ColorSwatch> = .init(
-        items: []
-    )
-    public private(set) var sizingSelectionConfiguration: ColorAndSizingSelectorConfiguration<SizingSwatch> = .init(
-        items: []
-    )
+    @Published public private(set) var relatedProductsState: ViewState<
+        [Product], ProductDetailsViewErrorType
+    > = .loading
+    @Published private(set) var wishlistContent: [SelectedProduct] = []
+    @Published public private(set) var isAddingToBag = false
+    @Published public private(set) var addToBagFeedback: AddToBagFeedback?
+    @Published public private(set) var isUpdatingBagQuantity = false
+    @Published public private(set) var isInWishlist = false
+    /// The only selection state on the PDP. Everything the shopper sees about colour, size, the
+    /// chosen variant and whether the product can be bought is derived from it.
+    private var selection = VariantSelection(variants: [])
+    /// Rebuilt when `selection` changes, not on every read: the view touches this several times per
+    /// body pass and each rebuild rescans every variant. `displayVariant` and `addToBagState` are
+    /// cached alongside it for the same reason.
+    @Published public private(set) var variantSelection = VariantSelectionState()
+    @Published public private(set) var addToBagState: AddToBagState = .outOfStock
+    private var displayVariant: Product.Variant?
     public let productId: String
+    /// The BFF `productDetails(handle:)` argument. Sourced from the product `slug` where we have a
+    /// product; for `.id` entry we only have the numeric id, which the BFF resolves for Shopify.
+    private let productHandle: String
     private let initialSelectedProduct: SelectedProduct?
+    private let requestedSku: String?
+    private let requestedVariantId: String?
 
     private var product: Product? {
         guard case .success(let model) = state else {
@@ -34,11 +52,7 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
     }
 
     private var selectedVariant: Product.Variant? {
-        guard case .success(let model) = state else {
-            return initialSelectedProduct?.selectedVariant ?? baseProduct?.defaultVariant
-        }
-
-        return model.selectedVariant
+        displayVariant ?? initialSelectedProduct?.selectedVariant ?? baseProduct?.defaultVariant
     }
 
     public var productTitle: String { product?.brand.name ?? "" }
@@ -71,138 +85,147 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
     }
 
     public var shouldShowMediaPaginatedControl: Bool { productImageUrls.count > 1 }
-    public var hasSingleImage: Bool { productImageUrls.count == 1 }
     public var priceType: PriceType? { product?.priceType }
+    // Empty collapses to nil so the metadata line omits the part rather than rendering a blank.
+    public var selectedColourName: String? { selectedVariant?.colour?.name.nilWhenEmpty }
+    public var productReference: String? { selectedVariant?.sku.nilWhenEmpty }
+    public var isWishlistEnabled: Bool { dependencies.configurationService.isFeatureEnabled(.wishlist) }
+    public var relatedProducts: [Product] { relatedProductsState.value ?? [] }
 
     public init(
         configuration: ProductDetailsConfiguration,
         dependencies: ProductDetailsDependencyContainer,
         goBackAction: @escaping () -> Void,
-        openWebfeatureAction: @escaping (WebFeature) -> Void
+        openWebfeatureAction: @escaping (WebFeature) -> Void,
+        openProductAction: @escaping (Product) -> Void
     ) {
         self.dependencies = dependencies
         self.goBackAction = goBackAction
         self.openWebfeatureAction = openWebfeatureAction
+        self.openProductAction = openProductAction
+        self.bag = BagLineEditor(dependencies: dependencies)
 
         switch configuration {
         case .id(let productId):
             self.productId = productId
+            self.productHandle = productId
             self.initialSelectedProduct = nil
+            self.requestedSku = nil
+            self.requestedVariantId = nil
+            self.baseProduct = nil
+
+        case .deepLink(let handle, let sku, let variantId):
+            self.productId = handle
+            self.productHandle = handle
+            self.initialSelectedProduct = nil
+            self.requestedSku = sku
+            self.requestedVariantId = variantId
             self.baseProduct = nil
 
         case .product(let product):
             self.productId = product.id
+            self.productHandle = product.slug
             self.initialSelectedProduct = nil
+            self.requestedSku = nil
+            self.requestedVariantId = nil
             self.baseProduct = product
 
-            buildColorAndSizingSelectionConfigurations(
-                product: product,
-                selectedVariant: product.defaultVariant
-            )
+            updateSelection(VariantSelection(variants: product.variants, preferredVariant: product.defaultVariant))
 
         case .selectedProduct(let selectedProduct):
             self.productId = selectedProduct.product.id
+            self.productHandle = selectedProduct.product.slug
             self.initialSelectedProduct = selectedProduct
+            self.requestedSku = selectedProduct.selectedVariant.sku
+            self.requestedVariantId = nil
             baseProduct = selectedProduct.product
 
-            buildColorAndSizingSelectionConfigurations(
-                product: selectedProduct.product,
-                selectedVariant: selectedProduct.selectedVariant
-            )
+            updateSelection(VariantSelection(
+                variants: selectedProduct.product.variants,
+                restoring: selectedProduct.selectedVariant
+            ))
         }
+
+        bag.$isAdding.assign(to: &$isAddingToBag)
+        bag.$feedback.assign(to: &$addToBagFeedback)
+        bag.$isUpdating.assign(to: &$isUpdatingBagQuantity)
+        // The bag quantity is read from the editor, so its changes have to reach this ViewModel's observers.
+        bagSubscription = bag.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
     public func viewDidAppear() {
         Task {
+            await loadRelatedProductsIfNeeded()
+        }
+        Task {
             await loadProductIfNeeded()
+            await refreshWishlistState()
+        }
+        Task {
+            await refreshWishlistContent()
         }
     }
 
-    public func shouldShowLoading(for section: ProductDetailsSection) -> Bool {
-        switch section {
-        case .titleHeader:
-            return state.isLoading && productName.isEmpty
-        case .colorSelector,
-             .sizeSelector, // swiftlint:disable:this indentation_width
-             .mediaCarousel,
-             .complementaryInfo:
-            return state.isLoading
-        case .productDescription,
-             .addToBag, // swiftlint:disable:this indentation_width
-             .addToWishlist:
-            return false
+    public func viewDidDisappear() {
+        bag.flush()
+    }
+
+    public func didTapRetry() {
+        guard !state.isLoading else { return }
+
+        state = .loading
+        if !relatedProductsState.isLoading {
+            relatedProductsState = .loading
+            hasRequestedRelatedProducts = false
         }
+        viewDidAppear()
     }
 
-    public func shouldShow(section: ProductDetailsSection) -> Bool {
-        // swiftlint:disable vertical_whitespace_between_cases
-        switch section {
-        case .titleHeader,
-             .colorSelector, // swiftlint:disable:this indentation_width
-             .sizeSelector:
-            return true
-        case .complementaryInfo:
-            return !complementaryInfoToShow.isEmpty
-        case .mediaCarousel:
-            return state.isLoading || !productImageUrls.isEmpty
-        case .productDescription:
-            return !productDescription.isEmpty
-        case .addToBag:
-            return state.isSuccess
-        case .addToWishlist:
-            return state.isSuccess && dependencies.configurationService.isFeatureEnabled(.wishlist)
-        }
-        // swiftlint:enable vertical_whitespace_between_cases
-    }
-
-    public func complementaryInfoWebFeature(for type: ProductDetailsComplementaryInfoType) -> WebFeature? {
-        // swiftlint:disable vertical_whitespace_between_cases
-        switch type {
-        case .delivery:
-            return nil
-        case .paymentOptions:
-            return .paymentOptions
-        case .returns:
-            return .returnOptions
-        }
-        // swiftlint:enable vertical_whitespace_between_cases
-    }
-
-    public var productHasStock: Bool {
-        (selectedVariant?.stock ?? 0) > 0
-    }
-
-    /// True when at least one variant of the product has stock.
-    /// Use this for the CTA label (avoid showing "Out of Stock" while the product is still buyable in another size).
-    public var productHasAnyStock: Bool {
-        product?.variants.contains { $0.stock > 0 } ?? false
-    }
-
-    /// True when the user is offered an interactive size choice (more than one size swatch).
-    /// When false, the size is implicit (sizeless product or a single available size).
-    public var canShowSizeSelector: Bool {
-        sizingSelectionConfiguration.items.count > 1
-    }
-
-    public var isAddToBagEnabled: Bool {
-        productHasStock
-            && colorSelectionConfiguration.selectedItem != nil
-            && (!canShowSizeSelector || sizingSelectionConfiguration.selectedItem != nil)
-    }
+    public var bagQuantity: Int { bagLineProduct.map(bag.quantity(of:)) ?? 0 }
+    public var maxBagQuantity: Int { bag.maxQuantity(of: selectedVariant) }
 
     public func didTapAddToBag() {
-        guard isAddToBagEnabled, let selectedProduct else { return }
-        Task {
-            await dependencies.bagService.addProduct(selectedProduct)
-            dependencies.analytics.trackAddToBag(productID: selectedProduct.id)
-        }
+        guard let variant = selection.purchaseState.readyVariant, let product else { return }
+
+        bag.add(SelectedProduct(product: product, selectedVariant: variant))
+    }
+
+    public func didTapIncreaseBagQuantity() {
+        guard let item = bagLineProduct else { return }
+
+        bag.increase(item)
+    }
+
+    public func didTapDecreaseBagQuantity() {
+        guard let item = bagLineProduct else { return }
+
+        bag.decrease(item)
+    }
+
+    public func didDismissAddToBagFeedback() {
+        bag.dismissFeedback()
+    }
+
+    public func didSelectColour(_ swatch: ColorSwatch) {
+        updateSelection(selection.selecting(colourID: swatch.id))
+    }
+
+    public func didSelectSize(_ swatch: SizingSwatch) {
+        updateSelection(selection.selecting(sizeID: swatch.id))
     }
 
     public func didTapAddToWishlist() {
         guard let selectedProduct else { return }
+        let wasInWishlist = isInWishlist
         Task {
-            await dependencies.wishlistService.addProduct(selectedProduct)
-            dependencies.analytics.trackAddToWishlist(productID: selectedProduct.id)
+            if wasInWishlist {
+                await dependencies.wishlistService.removeProduct(withId: selectedProduct.product.id)
+                dependencies.analytics.trackRemoveFromWishlist(productID: selectedProduct.product.id)
+            } else {
+                await dependencies.wishlistService.addProduct(selectedProduct)
+                dependencies.analytics.trackAddToWishlist(productID: selectedProduct.id)
+            }
+            await refreshWishlistState()
         }
     }
 
@@ -214,202 +237,125 @@ public final class ProductDetailsViewModel: ProductDetailsViewModelProtocol {
         openWebfeatureAction(feature)
     }
 
-    public func colorSwatches(filteredBy searchTerm: String) -> [ColorSwatch] {
-        if searchTerm.isEmpty {
-            colorSelectionConfiguration.items
-        } else {
-            colorSelectionConfiguration.items.filter { $0.name.localizedCaseInsensitiveContains(searchTerm) }
+    public func didSelectRelatedProduct(_ product: Product) {
+        openProductAction(product)
+    }
+
+    public func isFavoriteState(for product: Product) -> Bool {
+        wishlistContent.contains { $0.product.id == product.id }
+    }
+
+    public func didTapWishlist(for product: Product, isFavorite: Bool) {
+        Task { @MainActor in
+            if isFavorite {
+                await dependencies.wishlistService.removeProduct(withId: product.id)
+                dependencies.analytics.trackRemoveFromWishlist(productID: product.id)
+            } else {
+                await dependencies.wishlistService.addProduct(SelectedProduct(product: product))
+                dependencies.analytics.trackAddToWishlist(productID: product.id)
+            }
+            wishlistContent = await dependencies.wishlistService.getWishlistContent()
         }
     }
 
     // MARK: - Private
 
     @MainActor
+    private func loadRelatedProductsIfNeeded() async {
+        guard !hasRequestedRelatedProducts else {
+            return
+        }
+        hasRequestedRelatedProducts = true
+
+        do {
+            let products = try await dependencies.productService.relatedProducts(
+                handle: productHandle,
+                limit: Constants.relatedProductsRequestLimit
+            )
+            relatedProductsState = .success(
+                Array(products.filter { !isCurrentProduct($0) }.prefix(Constants.relatedProductsMaxCount))
+            )
+        } catch {
+            dependencies.log.error("Error fetching related products for \(productHandle): \(error)")
+            relatedProductsState = .error(.from(error: error))
+        }
+    }
+
+    private func isCurrentProduct(_ candidate: Product) -> Bool {
+        candidate.slug == productHandle || candidate.id == productId
+    }
+
+    @MainActor
+    private func refreshWishlistContent() async {
+        wishlistContent = await dependencies.wishlistService.getWishlistContent()
+    }
+
+    @MainActor
+    private func refreshWishlistState() async {
+        let wishlistedProductId = product?.id ?? productId
+        isInWishlist = await dependencies.wishlistService.getWishlistContent()
+            .contains { $0.product.id == wishlistedProductId }
+    }
+
+    @MainActor
     private func loadProductIfNeeded() async {
-        guard !state.isSuccess else {
+        guard !state.isSuccess, !isFetchingProduct else {
             return
         }
 
+        isFetchingProduct = true
+        defer { isFetchingProduct = false }
         state = .loading
 
         let product: Product
 
         do {
-            product = try await dependencies.productService.getProduct(id: productId)
-        } catch let error as BFFRequestError where error.isNotFound {
-            dependencies.log.error("Product \(productId) not found.")
-            state = .error(.notFound)
-            return
+            product = try await dependencies.productService.getProduct(handle: productHandle)
         } catch {
             dependencies.log.error("Error fetching product \(productId): \(error)")
-            state = .error(.generic)
+            state = .error(ProductDetailsViewErrorType.from(error: error))
             return
         }
 
-        let selectedVariant = initialSelectedProduct?.selectedVariant ?? product.defaultVariant
-        buildColorAndSizingSelectionConfigurations(product: product, selectedVariant: selectedVariant)
-        state = .success(.init(product: product, selectedVariant: selectedVariant))
+        updateSelection(VariantSelection(product: product, restoringSku: requestedSku, orVariantId: requestedVariantId))
+        state = .success(.init(product: product))
     }
 
-    private func buildColorAndSizingSelectionConfigurations(product: Product, selectedVariant: Product.Variant) {
-        buildColorSelectionConfiguration(product: product, selectedVariant: selectedVariant)
-        buildSizingSelectionConfiguration(product: product, selectedVariant: selectedVariant)
-    }
+    /// The one way to move the selection, so the drawn state can never lag behind it.
+    private func updateSelection(_ selection: VariantSelection) {
+        // `@Published` publishes on every set, equal or not, and re-picking the current swatch
+        // lands an identical selection. The guard sits on the source so that anything moving the
+        // variants — a refetch carrying fresh stock — still reaches the swatches.
+        guard selection != self.selection else { return }
 
-    private func buildColorSelectionConfiguration(product: Product, selectedVariant: Product.Variant?) {
-        colorSelectionSubscription?.cancel()
-
-        let colorSwatches = buildColorSwatches(product: product)
-
-        var selectedSwatch: ColorSwatch?
-        if let selectedVariant {
-            selectedSwatch = colorSwatches.first { $0.id == selectedVariant.colour?.id }
-        }
-
-        colorSelectionConfiguration = .init(
-            selectedTitle: L10n.Product.Color.title + ":",
-            items: colorSwatches,
-            selectedItem: selectedSwatch
-        )
-        colorSelectionSubscription = colorSelectionConfiguration.$selectedItem
-            .receive(on: dependencies.scheduler)
-            .dropFirst()
-            .sink { [weak self] colorSwatch in
-                guard let self, let colorSwatch else {
-                    return
-                }
-                self.didSelect(colorSwatch: colorSwatch)
-            }
-    }
-
-    private func buildColorSwatches(product: Product) -> [ColorSwatch] {
-        let colors = buildVariantColors(product: product)
-        return colors.map { color in
-            var type: SwatchType
-            if let url = color.swatch?.url {
-                type = .url(url)
-            } else {
-                type = .color(Colors.primary.black)
-            }
-
-            let isAvailable = product.variants.contains { $0.colour?.id == color.id && $0.stock > 0 }
-
-            return ColorSwatch(id: color.id, name: color.name, type: type, isDisabled: !isAvailable)
-        }
-    }
-
-    private func buildVariantColors(product: Product) -> [Product.Colour] {
-        // We could have used a Set<Product.Colour> or an OrderedSet and map the variants to it,
-        // but we need to preserve the order returned by the API and it may not be the color ID ascending
-        // so we map it manually
-        var productColors = [Product.Colour]()
-        product.variants.forEach { variant in
-            guard let color = variant.colour, !productColors.contains(where: { $0.id == color.id }) else {
-                return
-            }
-            productColors
-                .append(Product.Colour(id: color.id, swatch: color.swatch, name: color.name, media: color.media))
-        }
-        return productColors
-    }
-
-    private func buildSizingSelectionConfiguration(product: Product, selectedVariant: Product.Variant?) {
-        sizingSelectionSubscription?.cancel()
-
-        let sizingSwatches = buildSizingSwatches(product: product, selectedVariant: selectedVariant)
-
-        // Size is never auto-selected on PDP entry — the user must tap a swatch.
-        sizingSelectionConfiguration = .init(
-            selectedTitle: L10n.Product.Size.title + ":",
-            items: sizingSwatches,
-            selectedItem: nil
-        )
-        sizingSelectionSubscription = sizingSelectionConfiguration.$selectedItem
-            .receive(on: dependencies.scheduler)
-            .dropFirst()
-            .sink { [weak self] sizingSwatch in
-                guard let self, let sizingSwatch else {
-                    return
-                }
-                self.didSelect(sizingSwatch: sizingSwatch)
-            }
-    }
-
-    private func buildSizingSwatches(product: Product, selectedVariant: Product.Variant?) -> [SizingSwatch] {
-        let sizes = buildVariantSizes(product: product, selectedVariant: selectedVariant)
-        return sizes.map { size in
-            let isAvailable = product.variants.contains { $0.size?.id == size.id && $0.stock > 0 }
-            var sizeName = size.value
-            if let scale = size.scale {
-                sizeName += " \(scale)"
-            }
-            // TODO: Handle unavailable state if needed
-            return SizingSwatch(id: size.id, name: sizeName, state: isAvailable ? .available : .outOfStock)
-        }
-    }
-
-    private func buildVariantSizes(product: Product, selectedVariant: Product.Variant?) -> [Product.ProductSize] {
-        let variantsForSelectedColor = product.variants.filter { $0.colour?.id == selectedVariant?.colour?.id }
-        var productSizes = [Product.ProductSize]()
-        variantsForSelectedColor.forEach { variant in
-            guard let size = variant.size, !productSizes.contains(where: { $0.id == size.id }) else {
-                return
-            }
-            productSizes.append(
-                Product.ProductSize(
-                    id: size.id,
-                    value: size.value,
-                    scale: size.scale,
-                    description: size.description,
-                    sizeGuide: size.sizeGuide
-                )
-            )
-        }
-        return productSizes
-    }
-
-    private func didSelect(colorSwatch: ColorSwatch) {
-        guard let product else {
-            dependencies.log.error("Tried to select color on inexistent product")
-            return
-        }
-
-        guard let variant = product.variants.first(
-            where: { $0.colour?.id == colorSwatch.id && $0.size?.id == selectedVariant?.size?.id }
-        )
-        else {
-            dependencies.log.debug("Unexpected data inconsistency: tried to select color \(colorSwatch.id) on product \(productId) but no variant exists with that color, ignoring selection")
-            return
-        }
-
-        state = .success(.init(product: product, selectedVariant: variant))
-    }
-
-    private func didSelect(sizingSwatch: SizingSwatch) {
-        guard let product else {
-            dependencies.log.error("Tried to select size on inexistent product")
-            return
-        }
-
-        guard let variant = product.variants.first(
-            where: { $0.size?.id == sizingSwatch.id && $0.colour?.id == selectedVariant?.colour?.id }
-        )
-        else {
-            dependencies.log.debug("Unexpected data inconsistency: tried to select size \(sizingSwatch.id) on product \(productId) but no variant exists with that size, ignoring selection")
-            return
-        }
-
-        state = .success(.init(product: product, selectedVariant: variant))
+        bag.flush()
+        self.selection = selection
+        variantSelection = VariantSelectionState(selection)
+        displayVariant = selection.displayVariant
+        addToBagState = AddToBagState(selection.purchaseState)
     }
 
     private var selectedProduct: SelectedProduct? {
-        guard
-            let product,
-            let selectedVariant
-        else {
-            return initialSelectedProduct
-        }
+        guard let product, let selectedVariant else { return initialSelectedProduct }
 
         return SelectedProduct(product: product, selectedVariant: selectedVariant)
     }
+
+    /// The selected variant's bag line only counts once the shopper has a size to count it for.
+    private var bagLineProduct: SelectedProduct? {
+        guard variantSelection.sizeDisplay != .selector || variantSelection.selectedSize != nil else {
+            return nil
+        }
+
+        return selectedProduct
+    }
+}
+
+private extension String {
+    var nilWhenEmpty: String? { isEmpty ? nil : self }
+}
+
+private enum Constants {
+    static let relatedProductsMaxCount = 6
+    static let relatedProductsRequestLimit = relatedProductsMaxCount + 1
 }

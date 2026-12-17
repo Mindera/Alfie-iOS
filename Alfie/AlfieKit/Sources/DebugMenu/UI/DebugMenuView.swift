@@ -19,7 +19,7 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
         NavigationStack {
             VStack {
                 DemoHelper.demoHeader(title: "Debug Menu")
-                    .padding(.vertical, Spacing.space050)
+                    .padding(.vertical, theme.sizing.spacingSpacing2xs)
                 Spacer()
                 List {
                     link(for: .catalogue, text: "Catalogue App")
@@ -50,7 +50,7 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
 
     private func link(for link: DebugNavigation, text: String) -> some View {
         NavigationLink(value: link) {
-            Text.build(theme.font.small.normal(text))
+            Text.build(theme.font.body.small(text))
         }
     }
 
@@ -81,7 +81,7 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
             EndpointSelectionView(
                 viewModel: EndpointSelectionViewModel(
                     apiEndpointService: viewModel.apiEndpointService,
-                    closeEndpointSelection: viewModel.closeEndpointSelection
+                    apiKeyService: viewModel.bffApiKeyService
                 )
             )
             .modifier(
@@ -112,9 +112,9 @@ public struct DebugMenuView<ViewModel: DebugMenuViewModel>: View {
         viewModel: .init(
             configurationService: MockConfigurationService(),
             apiEndpointService: MockApiEndpointService(),
+            bffApiKeyService: MockBFFApiKeyService(),
             closeMenuAction: {},
-            openForceAppUpdate: {},
-            closeEndpointSelection: {}
+            openForceAppUpdate: {}
         )
     )
 }

@@ -1,51 +1,7 @@
-# Alfie iOS - AI Agent System
+# Alfie iOS
 
-This file follows the [AGENTS.md standard](https://agents.md/) and contains essential project context for AI coding assistants.
-
----
-
-## AI Agents
-
-Alfie uses specialized AI agents for different development tasks. All agents are defined in `.ai/agents/` using standard markdown with YAML frontmatter, making them compatible with any AI coding assistant.
-
-### Available Agents
-
-| Agent | Purpose | File |
-|-------|---------|------|
-| `feature-orchestrator` | Coordinate full feature development lifecycle | `.ai/agents/feature-orchestrator.agent.md` |
-| `spec-writer` | Create comprehensive feature specifications | `.ai/agents/spec-writer.agent.md` |
-| `graphql-specialist` | GraphQL queries, mutations, and Apollo codegen | `.ai/agents/graphql-specialist.agent.md` |
-| `feature-developer` | MVVM iOS feature implementation | `.ai/agents/feature-developer.agent.md` |
-| `localization-specialist` | L10n string catalog management | `.ai/agents/localization-specialist.agent.md` |
-| `testing-specialist` | Unit tests, snapshot tests, and test coverage | `.ai/agents/testing-specialist.agent.md` |
-| `security-specialist` | Security audits and vulnerability identification | `.ai/agents/security-specialist.agent.md` |
-
-### Usage
-
-AI tools should read the agent definition from `.ai/agents/<agent-name>.agent.md` and follow the instructions within.
-
-**Example:**
-```
-Acting as the feature-developer agent (see .ai/agents/feature-developer.agent.md),
-implement the Product Details feature following the spec in Docs/Specs/Features/ProductDetails.md
-```
-
----
-
-## Project Essentials
-
-**Alfie** is a native iOS e-commerce application built with:
-- **SwiftUI** (iOS 16+)
-- **MVVM Architecture** with Flow-based navigation
-- **Swift Package Manager** modular structure (`AlfieKit/`)
-- **GraphQL BFF API** (Apollo iOS client)
-
-### Core Technologies
-- Swift 5.9+
-- SwiftUI with `@StateObject` and `@Published`
-- Combine for reactive programming
-- Apollo iOS for GraphQL
-- Firebase (Analytics, Crashlytics, Remote Config)
+Native iOS e-commerce app: SwiftUI (iOS 17.4+), MVVM with Flow-based navigation, SwiftPM modules in
+`AlfieKit/`, a GraphQL BFF through Apollo iOS.
 
 ---
 
@@ -54,79 +10,97 @@ implement the Product Details feature following the spec in Docs/Specs/Features/
 ### ✅ ALWAYS
 
 - Use `ViewState<Value, Error>` or `PaginatedViewState<Value, Error>` enums for state
-- Inject dependencies via `DependencyContainer` (never access `ServiceProvider` from ViewModels)
-- Use `L10n` for all user-facing strings (from `L10n.xcstrings`)
-- Define protocols for all ViewModels (for mockability)
-- Pass navigation closures from `FlowViewModel` to `ViewModel`
-- Use `AccessibilityID` from the `AccessibilityIdentifiers` module for every UI test identifier — never hardcode strings (see `Docs/Accessibility.md`)
-- Run `./Alfie/scripts/verify.sh` after every code change
+- Inject dependencies via `DependencyContainer`; `ServiceProvider` is reached only by app-level code and the `AppFeature` ViewModels that wire the app graph
+- Use `L10n` for every user-facing string (keys live in `L10n.xcstrings`)
+- Define a protocol for every ViewModel, so it can be mocked
+- Route all navigation through `FlowViewModel` closures passed into the `ViewModel`
+- Use `AccessibilityID` from the `AccessibilityIdentifiers` module for every UI test identifier
+- Reach for existing `SharedUI` components before writing a new view
+- Use the `swiftui-specialist` skill (`.agents/skills/`) when writing or reviewing SwiftUI; gate its API suggestions on this project's deployment target (iOS 17.4) and let the MVVM rules here win on conflict
+- Finish every code change on §Verification's "Done"
 
 ### ❌ NEVER
 
-- Access `ServiceProvider` directly from ViewModels
-- Hardcode user-facing strings
-- Bypass `FlowViewModel` for navigation
-- Edit auto-generated files (`L10n+Generated.swift`, `BFFGraph/API/`, `BFFGraph/Mocks/`)
-- Use `fatalError` (use `queuedFatalError` instead)
-- Edit `Alfie.xcodeproj/project.pbxproj` directly
-- Skip build verification
-- Commit sensitive files unencrypted
+| Never | Instead |
+|---|---|
+| Hand-edit generated code (`L10n+Generated.swift`, `BFFGraph/API/`, `BFFGraph/Mocks/`, `SharedUI/GeneratedTokens/`, `TestSeed/SeedAnchors+Generated.swift`) | Change the source, then rerun `run-apollo-codegen.sh` / `generate-design-tokens.sh` / `generate-seed-anchors.sh`, or build (`L10n`) |
+| Call `fatalError` | Call `queuedFatalError` |
+| Edit `Alfie.xcodeproj/project.pbxproj` | Ask the user to make the change in Xcode (new files need none: `docs/Architecture.md` §What Needs Xcode) |
+| Commit sensitive files unencrypted | Follow `docs/QuickReference.md` §Adding Sensitive Files (`git secret`) |
 
 ---
 
-## Verification (MANDATORY)
+## Verification
 
-**Every code change MUST be verified:**
+| Check | Run | When |
+|---|---|---|
+| Typecheck | `./Alfie/scripts/build-for-verification.sh` | While editing |
+| A single test file | `./Alfie/scripts/verify.sh --only-unit --filter <Target>[/<Class>]` | After each slice |
+| The full test suite | `./Alfie/scripts/verify.sh` | Once, before calling the work done |
 
-```bash
-./Alfie/scripts/verify.sh
-```
+`verify.sh` builds once, then runs unit tests (mocked BFF), then the `AlfieIntegration` and
+`AlfieUI` test plans against the **Mock BFF**, which it installs, builds (yarn) and boots itself on
+port 3000 with `PLATFORM=mock` and a throwaway API key (a seeded Customer can then sign in),
+overriding the BFF's `.env`. It needs Node, yarn and the `Alfie-BFF`
+repo beside this one; from a worktree, point `ALFIE_BFF_PATH` at it. `--only-unit` drops the
+integration and UI stage. Integration tests pin only to `SeedAnchors` (`TestSeed` module).
 
-This runs build + tests. Only mark work complete after **"✅ FULL VERIFICATION PASSED"**.
+Keep `Alfie-BFF` on an up-to-date `main`: `verify.sh` warns, without touching it, when the checkout
+is behind `origin/main` or on another branch. A Live BFF is opt-in only, by overriding the start
+command (`ALFIE_BFF_START_CMD`); the Mock-only skips then run, unless `ALFIE_BFF_PLATFORM=mock`.
+
+Done means an unfiltered `verify.sh` prints **"✅ FULL VERIFICATION PASSED"**. Only when Node, yarn
+or `Alfie-BFF` is unavailable: an unfiltered `--only-unit` run printing
+**"✅ VERIFICATION PASSED (... integration and UI skipped)"**, reported as integration and UI skipped. A
+`prototype/*` branch follows `docs/agents/prototype.md` §Done instead.
+
+Run one verification at a time: the scripts write to fixed `/tmp/alfie_*` paths, so parallel runs
+(including from another worktree) clobber each other.
 
 ---
 
 ## Detailed Documentation
 
-When you need specific guidance, read the appropriate guide:
-
-- **Architecture & MVVM** → `Docs/Architecture.md`
-- **GraphQL Integration** → `Docs/GraphQL.md`
-- **Localization (L10n)** → `Docs/Localization.md`
-- **Testing & Mocking** → `Docs/Testing.md`
-- **Accessibility Identifiers (UI tests)** → `Docs/Accessibility.md`
-- **Feature Development Process** → `Docs/Development.md`
-- **Code Style & Conventions** → `Docs/CodeStyle.md`
-- **Quick Reference (dirs, commands, deps)** → `Docs/QuickReference.md`
-- **Feature Spec Template** → `Docs/Specs/TEMPLATE.md`
-
----
-
-## How to Use This Documentation
-
-### For Developers
-
-**Quick start:**
-1. Read this file (AGENTS.md) for core rules
-2. Consult specific guides in `Docs/` as needed
-3. Use `Docs/QuickReference.md` for commands and directory structure
-
-**Common scenarios:**
-- **New to project?** Start with `Docs/Architecture.md`
-- **Implementing feature?** Follow `Docs/Development.md`
-- **Adding GraphQL?** See `Docs/GraphQL.md`
-- **Need quick lookup?** Use `Docs/QuickReference.md`
-
-### For AI Agents
-
-AI agents automatically read AGENTS.md and load detailed guides on-demand based on task context.
-
-**Agent workflow:**
-1. Load AGENTS.md (core rules)
-2. Identify task type
-3. Load relevant guide (e.g., GraphQL.md for API work)
-4. Execute task following guidelines
+| Read | When |
+|---|---|
+| `docs/Architecture.md` | Adding a ViewModel, Flow, Route or feature module; deciding where a new file goes |
+| `docs/GraphQL.md` | Touching `.graphql` files, after a BFF schema change, or a physical iPhone can't reach the Mac's BFF |
+| `docs/Localization.md` | Adding or renaming an `L10n` key |
+| `docs/Testing.md` | Writing or reviewing unit tests, mocks or fixtures; reading coverage from `/tmp/alfie_test.xcresult`; what CI runs |
+| `docs/SnapshotTesting.md` | A view's rendered output changes, or a snapshot test fails |
+| `docs/Accessibility.md` | Adding UI that a UI test will target |
+| `docs/DesignTokens.md` | Picking a colour, spacing, radius or type value; refreshing tokens |
+| `docs/Iconography.md` | Adding or re-mapping an icon |
+| `docs/CodeStyle.md` | Naming a type or file; writing a `#Preview` |
+| `docs/QuickReference.md` | Setting up a checkout (`brew bundle`, `git secret reveal`) |
 
 ---
 
-**This minimal document provides core context. Read detailed guides only when needed for specific tasks.**
+## Agent skills
+
+Project skills live in `.agents/skills/`; `.claude/skills` links there for Claude Code. Plugin
+setup: `docs/QuickReference.md` §Common Commands.
+
+### Issue tracker
+
+Jira (`ALFMOB`) owns what to build; specs and tickets are GitHub issues derived from it. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, applied on GitHub issues. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
+### Coding standards
+
+Reviewing a diff: check it against `CODING_STANDARDS.md` at the root, the index of every guide plus the review and security rules.
+
+### Prototypes
+
+Before the `prototype` skill builds anything, read `docs/agents/prototype.md`: it replaces the skill's web artifacts with a Debug Menu screen or a Swift script.
+
+### Research
+
+A `research` skill note is `research/<name>.md` on a pushed `research/<name>` branch, with a pointer on the issue that asked for it, never on `main` (ADR-0005).

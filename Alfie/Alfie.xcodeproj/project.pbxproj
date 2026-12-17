@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		8CD40F3E2DD607D500F482F7 /* DeepLink in Frameworks */ = {isa = PBXBuildFile; productRef = 8CD40F3D2DD607D500F482F7 /* DeepLink */; };
+		963D18B630AEAA5100C2B31E /* TestSeed in Frameworks */ = {isa = PBXBuildFile; productRef = 963D18B530AEAA5100C2B31E /* TestSeed */; };
 		96CF08BE2FACB3B200BF1224 /* AccessibilityIdentifiers in Frameworks */ = {isa = PBXBuildFile; productRef = 96CF08BD2FACB3B200BF1224 /* AccessibilityIdentifiers */; };
 		994C3E692DAD4FFD00C77271 /* Model in Frameworks */ = {isa = PBXBuildFile; productRef = 994C3E682DAD4FFD00C77271 /* Model */; };
 		9956126B2DB6837700796804 /* Utils in Frameworks */ = {isa = PBXBuildFile; productRef = 9956126A2DB6837700796804 /* Utils */; };
@@ -44,19 +45,6 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		615E06D72CF633FC00065ECF /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Snapshots/BrandsViewSnapshotTests.swift,
-				Snapshots/CategoriesViewSnapshotTests.swift,
-				Snapshots/ProductDetailsColorSheetSnapshotTests.swift,
-				Snapshots/ProductDetailsViewSnapshotTests.swift,
-				Snapshots/RecentSearchesSnapshotTests.swift,
-				Snapshots/SearchViewSnapshotTests.swift,
-				Snapshots/ShopViewSnapshotTests.swift,
-			);
-			target = BE8B02332B616979007AE489 /* AlfieTests */;
-		};
 		615E08462CF6369900065ECF /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -72,7 +60,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		615E06B92CF633FC00065ECF /* AlfieTests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (615E06D72CF633FC00065ECF /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = AlfieTests; sourceTree = "<group>"; };
+		615E06B92CF633FC00065ECF /* AlfieTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AlfieTests; sourceTree = "<group>"; };
 		615E06DA2CF633FE00065ECF /* AlfieUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AlfieUITests; sourceTree = "<group>"; };
 		615E07D42CF6369900065ECF /* Alfie */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (615E08462CF6369900065ECF /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Alfie; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -105,6 +93,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				96CF08BE2FACB3B200BF1224 /* AccessibilityIdentifiers in Frameworks */,
+				963D18B630AEAA5100C2B31E /* TestSeed in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -165,7 +154,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = BE8B02482B616979007AE489 /* Build configuration list for PBXNativeTarget "Alfie" */;
 			buildPhases = (
-				BA63F6C52B73917F00089233 /* SwiftLint */,
 				99DCD9282D9FD72600A3CA25 /* Run SwiftGen */,
 				BAEFC2602B84AA5600387C00 /* Copy GoogleService-Info.plist */,
 				BE8B02202B616976007AE489 /* Sources */,
@@ -234,6 +222,9 @@
 				615E06DA2CF633FE00065ECF /* AlfieUITests */,
 			);
 			name = AlfieUITests;
+			packageProductDependencies = (
+				963D18B530AEAA5100C2B31E /* TestSeed */,
+			);
 			productName = AlfieUITests;
 			productReference = BE8B023E2B616979007AE489 /* AlfieUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -329,25 +320,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -euo pipefail\n\nCOMBINED_CONTENT=\"\"\nfor (( i=0; i<SCRIPT_INPUT_FILE_COUNT; i++ )); do\n  FILE_VAR=\"SCRIPT_INPUT_FILE_$i\"\n  FILE=\"$(eval echo \\$$FILE_VAR)\"\n  if [[ -f \"$FILE\" ]]; then\n    echo \"📄 Adding $FILE to checksum input...\"\n    COMBINED_CONTENT+=$(cat \"$FILE\")\n  else\n    echo \"❌ Missing input file: $FILE\"\n    exit 1\n  fi\ndone\n\nCHECKSUM=$(printf \"%s\" \"$COMBINED_CONTENT\" | shasum | cut -d ' ' -f 1)\nCHECKSUM_FILE=\"${SCRIPT_OUTPUT_FILE_0}\"\necho \"$CHECKSUM\" > \"$CHECKSUM_FILE\"\n\n# Check if running in CI/CD (GitHub Actions + Fastlane in Release mode)\nif [ \"${CI:-}\" == \"true\" ] && [ -n \"${SPM_CLONED_DEPENDENCIES_PATH:-}\" ] && [ \"${CONFIGURATION:-}\" == \"Release\" ]; then\n    # If running in CI/CD, use the SPM_CLONED_DEPENDENCIES_PATH\n    SWIFTGEN_PATH=$(find \"${SPM_CLONED_DEPENDENCIES_PATH}\" -type f -name swiftgen -perm +111 | head -n 1)\nelse\n    # Otherwise, use DerivedData path\n    DERIVED_DATA_PATH=\"${BUILD_DIR%Build/*}\"\n    SWIFTGEN_PATH=$(find \"${DERIVED_DATA_PATH}\" -type f -name swiftgen -perm +111 | head -n 1)\nfi\n\nif [[ -x \"$SWIFTGEN_PATH\" ]]; then\n  \"${SWIFTGEN_PATH}\" config run --config \"${SRCROOT}/AlfieKit/Sources/SharedUI/swiftgen.yml\"\nelse\n  echo \"⚠️ SwiftGen binary not found!\"\n  exit 1\nfi\n";
-		};
-		BA63F6C52B73917F00089233 /* SwiftLint */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = SwiftLint;
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if which Tools/swiftlint >/dev/null; then\n    Tools/swiftlint lint --config .swiftlint.yml\nelse\n    echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi\n";
 		};
 		BAEFC2602B84AA5600387C00 /* Copy GoogleService-Info.plist */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -461,7 +433,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -519,7 +491,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -537,10 +509,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Alfie/Alfie.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 0;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_ASSET_PATHS = "\"Alfie/Preview Content\"";
+				DEVELOPMENT_TEAM = 74L475LDQT;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -558,8 +531,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mindera.alfie.debug;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mindera.alfie;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "match Development com.mindera.alfie";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -576,9 +550,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Alfie/Alfie.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 0;
 				DEVELOPMENT_ASSET_PATHS = "\"Alfie/Preview Content\"";
+				DEVELOPMENT_TEAM = 74L475LDQT;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_SOURCE_FILE_NAMES[arch=*]" = "Mocks*";
@@ -599,6 +575,7 @@
 				MARKETING_VERSION = 0.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindera.alfie;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.mindera.alfie";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -616,7 +593,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 0;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
 				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindera.AlfieTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -633,7 +610,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CURRENT_PROJECT_VERSION = 0;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
 				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mindera.AlfieTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -720,6 +697,10 @@
 		8CD40F3D2DD607D500F482F7 /* DeepLink */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DeepLink;
+		};
+		963D18B530AEAA5100C2B31E /* TestSeed */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TestSeed;
 		};
 		96CF08BD2FACB3B200BF1224 /* AccessibilityIdentifiers */ = {
 			isa = XCSwiftPackageProductDependency;

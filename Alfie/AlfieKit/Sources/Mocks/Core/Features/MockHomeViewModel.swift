@@ -4,15 +4,8 @@ import SwiftUI
 
 public class MockHomeViewModel: HomeViewModelProtocol {
     public var homeTitle: String = "Home"
-    public var signInButtonText: String = "Sign in"
-    public var username: String?
-    public var memberSince: Int?
+    public var heroBanners: [HomeHeroBanner] = HomeHeroBanner.placeholders
     public var fullScreenCover: AnyView?
-
-    public var onDidTapSignInButtonCalled: (() -> Void)?
-    public func didTapSignInButton() {
-        onDidTapSignInButtonCalled?()
-    }
 
     public var onDidTapDebugMenuCalled: (() -> Void)?
     public func didTapDebugMenu() {
@@ -27,6 +20,11 @@ public class MockHomeViewModel: HomeViewModelProtocol {
     public var onDidTapSearchCalled: (() -> Void)?
     public func didTapSearch() {
         onDidTapSearchCalled?()
+    }
+
+    public var onDidTapScanCalled: (() -> Void)?
+    public func didTapScan() {
+        onDidTapScanCalled?()
     }
 
     public init() { }

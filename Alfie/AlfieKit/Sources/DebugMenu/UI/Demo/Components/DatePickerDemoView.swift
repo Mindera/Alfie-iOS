@@ -15,7 +15,7 @@ struct DatePickerDemoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space250) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 DemoHelper.demoSectionHeader(title: "Date Picker")
 
                 Picker("Date Picker Style", selection: $datePickerType) {
@@ -24,45 +24,45 @@ struct DatePickerDemoView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding(.bottom, Spacing.space200)
+                .padding(.bottom, theme.sizing.spacingSpacingMd)
 
                 if datePickerType == .wheel {
                     if datePickerType == .wheel {
                         VStack(alignment: .leading) {
-                            Text.build(theme.font.small.bold("Date Picker"))
+                            Text.build(theme.font.body.small("Date Picker"))
                             ThemedDivider.horizontalThin
                         }
                     }
                     DatePicker("", selection: $dateSelection, displayedComponents: .date)
                         .labelsHidden()
                         .modifier(DatePickerModifier(type: datePickerType))
-                        .tint(Colors.primary.black)
+                        .tint(theme.color.contentContentPrimary)
 
                     if datePickerType == .wheel {
                         VStack(alignment: .leading) {
-                            Text.build(theme.font.small.bold("Time Picker"))
+                            Text.build(theme.font.body.small("Time Picker"))
                             ThemedDivider.horizontalThin
                         }
                     }
                     DatePicker("", selection: $dateSelection, displayedComponents: .hourAndMinute)
                         .labelsHidden()
                         .modifier(DatePickerModifier(type: datePickerType))
-                        .tint(Colors.primary.black)
+                        .tint(theme.color.contentContentPrimary)
                 }
 
                 if datePickerType == .wheel {
                     VStack(alignment: .leading) {
-                        Text.build(theme.font.small.bold("Date & Time Picker"))
+                        Text.build(theme.font.body.small("Date & Time Picker"))
                         ThemedDivider.horizontalThin
                     }
                 }
                 DatePicker("", selection: $dateAndHourSelection, displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden()
                     .modifier(DatePickerModifier(type: datePickerType))
-                    .tint(Colors.primary.black)
-                    .padding(.horizontal, Spacing.space200)
+                    .tint(theme.color.contentContentPrimary)
+                    .padding(.horizontal, theme.sizing.spacingSpacingMd)
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
         .environment(\.locale, Locale(identifier: "en_AU"))
     }

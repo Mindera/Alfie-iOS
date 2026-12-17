@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import Model
 import SharedUI
 import SwiftUI
@@ -13,49 +14,45 @@ struct RecentSearchesView<ViewModel: RecentSearchesViewModelProtocol>: View {
     }
 
     var body: some View {
-        VStack(spacing: Spacing.space0) {
+        VStack(spacing: theme.sizing.spacingSpacingNone) {
             recentSearchesHeader
             recentSearchesList
             Spacer()
         }
-        .padding(.top, Spacing.space200)
+        .padding(.top, theme.sizing.spacingSpacingMd)
         .onDisappear {
             viewModel.viewDidDisappear()
         }
     }
 
     private var recentSearchesHeader: some View {
-        HStack(alignment: .lastTextBaseline) {
-            Text.build(theme.font.header.h3(L10n.Search.Screen.RecentSearches.Header.title))
-                .accessibilityIdentifier(AccessibilityId.recentSearchHeaderTitle)
-            Spacer()
-            clearAllButton
-        }
-        .padding(.horizontal, Spacing.space200)
-        .padding(.bottom, Spacing.space200)
+        SearchSectionHeader(title: L10n.Search.Screen.RecentSearches.Header.title)
+            .accessibilityIdentifier(AccessibilityID.Search.recentSearchHeaderTitle)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
+            .padding(.bottom, theme.sizing.spacingSpacingMd)
     }
 
     private var recentSearchesList: some View {
         ForEach(viewModel.recentSearches, id: \.self) { recentSearch in
             recentSearchView(for: recentSearch)
-                .padding(.vertical, Spacing.space050)
+                .padding(.vertical, theme.sizing.spacingSpacing2xs)
         }
     }
 
     private func recentSearchView(for recentSearch: RecentSearch) -> some View {
         VStack {
             HStack {
-                Text.build(theme.font.paragraph.normal(recentSearch.value))
-                    .foregroundStyle(Colors.primary.mono900)
+                Text.build(theme.font.body.medium(recentSearch.value))
+                    .foregroundStyle(theme.color.contentContentPrimary)
                     .lineLimit(1)
                 Spacer()
                 recentSearchRemoveButton(for: recentSearch)
             }
-            .padding(.horizontal, Spacing.space300)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
-        .padding(.vertical, Spacing.space100)
+        .padding(.vertical, theme.sizing.spacingSpacingXs)
         .modifier(TapHighlightableModifier { viewModel.didTapRecentSearch(recentSearch) })
-        .accessibilityIdentifier(AccessibilityId.recentSearchItem)
+        .accessibilityIdentifier(AccessibilityID.Search.recentSearchItem)
     }
 
     private func recentSearchRemoveButton(for recentSearch: RecentSearch) -> some View {
@@ -68,35 +65,12 @@ struct RecentSearchesView<ViewModel: RecentSearchesViewModelProtocol>: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: Spacing.space200, height: Spacing.space200)
-                .foregroundStyle(Colors.primary.mono900)
+                .frame(width: theme.sizing.iconsIconSmall, height: theme.sizing.iconsIconSmall)
+                .foregroundStyle(theme.color.contentContentPrimary)
         })
-        .accessibilityIdentifier(AccessibilityId.removeRecentSearchButton)
+        .accessibilityIdentifier(AccessibilityID.Search.removeRecentSearchButton)
+        .accessibilityLabel(Text(L10n.Accessibility.removeRecentSearch))
     }
-
-    private var clearAllButton: some View {
-        Button(action: {
-            withAnimation {
-                viewModel.didTapClearAll()
-            }
-        }, label: {
-            Text.build(theme.font.small.boldUnderline(L10n.Search.Screen.RecentSearches.ClearAll.Button.cta))
-                .foregroundStyle(Colors.primary.mono900)
-        })
-        .accessibilityIdentifier(AccessibilityId.clearRecentSearchesButton)
-    }
-}
-
-private enum Constants {
-    static let emptyViewSearchIconWidth: CGFloat = 48
-    static let emptyViewSearchIconHeight: CGFloat = 48
-}
-
-private enum AccessibilityId {
-    static let recentSearchHeaderTitle = "recent-search-title"
-    static let recentSearchItem = "recent-search-item"
-    static let clearRecentSearchesButton = "clear-recent-searches"
-    static let removeRecentSearchButton = "remove-recent-search-item"
 }
 
 #if DEBUG

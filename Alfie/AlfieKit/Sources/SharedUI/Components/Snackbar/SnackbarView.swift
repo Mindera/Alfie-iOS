@@ -1,3 +1,4 @@
+import AccessibilityIdentifiers
 import SwiftUI
 
 /// Defines a configuration for displaying a Snackbar.
@@ -8,6 +9,7 @@ public struct SnackbarViewConfiguration: Equatable {
         case error
     }
 
+    public let id: AnyHashable?
     public let type: SnackbarViewType
     public let text: String
     public let showCloseButton: Bool
@@ -22,6 +24,7 @@ public struct SnackbarViewConfiguration: Equatable {
 
     /// Creates a configuration for displaying a Snackbar.
     /// - Parameters:
+    ///   - id: tells two presentations with the same content apart, so the second one restarts the automatic dismissal
     ///   - type: the type of snackbar to display
     ///   - text: a message to show on the snackbar (can be truncated if line limit is exceeded)
     ///   - showCloseButton: should a close button be shown
@@ -33,6 +36,7 @@ public struct SnackbarViewConfiguration: Equatable {
     ///   - onActionTap: an option closure to be called when the user taps the action button (the snackbar won't dismiss automatically)
     ///   - onDismiss: an optional closure to be called when the snackbar is dismissed, either automatically of by the user
     public init(
+        id: AnyHashable? = nil,
         type: SnackbarViewType = .info,
         text: String,
         showCloseButton: Bool = false,
@@ -44,6 +48,7 @@ public struct SnackbarViewConfiguration: Equatable {
         onActionTap: (() -> Void)? = nil,
         onDismiss: (() -> Void)? = nil
     ) {
+        self.id = id
         self.type = type
         self.text = text
         self.showCloseButton = showCloseButton
@@ -58,6 +63,7 @@ public struct SnackbarViewConfiguration: Equatable {
     }
 
     public static func == (lhs: SnackbarViewConfiguration, rhs: SnackbarViewConfiguration) -> Bool {
+        lhs.id == rhs.id &&
         lhs.type == rhs.type &&
         lhs.text == rhs.text &&
         lhs.showCloseButton == rhs.showCloseButton &&
@@ -88,8 +94,8 @@ public struct SnackbarView: View {
         ZStack {
             Rectangle()
                 .fill(backgroundColor)
-                .cornerRadius(CornerRadius.s)
-            HStack(spacing: Spacing.space100) {
+                .clipShape(RoundedRectangle(cornerRadius: theme.sizing.radiusSoft))
+            HStack(spacing: theme.sizing.spacingSpacingXs) {
                 if let icon = configuration.icon {
                     icon
                         .renderingMode(.template)
@@ -98,19 +104,21 @@ public struct SnackbarView: View {
                         .frame(width: Constants.iconWidth, height: Constants.iconHeight)
                         .foregroundStyle(foregroundColor)
                 }
-                Text.build(theme.font.paragraph.normal(configuration.text))
+                Text.build(theme.font.body.medium(configuration.text))
                     .foregroundStyle(foregroundColor)
-                    .padding(Spacing.space200)
+                    .padding(theme.sizing.spacingSpacingMd)
                     .lineLimit(configuration.lineLimit)
+                    .accessibilityIdentifier(AccessibilityID.Snackbar.text)
                 Spacer()
                 if let actionButtonLabel = configuration.actionButtonLabel {
                     Button(action: {
                         configuration.onActionTap?()
                     }, label: {
-                        Text.build(theme.font.paragraph.bold(actionButtonLabel))
+                        Text.build(theme.font.body.medium(actionButtonLabel))
                             .foregroundStyle(foregroundColor)
-                            .padding(Spacing.space200)
+                            .padding(theme.sizing.spacingSpacingMd)
                     })
+                    .accessibilityIdentifier(AccessibilityID.Snackbar.actionButton)
                 }
                 if configuration.showCloseButton {
                     Button(action: {
@@ -123,38 +131,32 @@ public struct SnackbarView: View {
                             .frame(width: Constants.iconWidth, height: Constants.iconHeight)
                             .foregroundStyle(foregroundColor)
                     })
+                    .accessibilityLabel(Text(L10n.Accessibility.close))
                 }
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
             .frame(minHeight: Constants.minHeight)
         }
         .fixedSize(horizontal: false, vertical: /*@START_MENU_TOKEN@*/true/*@END_MENU_TOKEN@*/)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.Snackbar.view)
     }
 
     private var backgroundColor: Color {
         switch configuration.type {
         case .info:
-            return Colors.primary.black
+            return theme.color.surfaceBackgroundInvertedPrimary
 
         case .success:
-            return Colors.secondary.green100
+            return theme.color.surfaceBackgroundPositive
 
         case .error:
-            return Colors.secondary.red100
+            return theme.color.surfaceBackgroundNegative
         }
     }
 
     private var foregroundColor: Color {
-        switch configuration.type {
-        case .info:
-            return Colors.primary.white
-
-        case .success:
-            return Colors.secondary.green800
-
-        case .error:
-            return Colors.secondary.red800
-        }
+        theme.color.contentContentInvertedPrimary
     }
 }
 
@@ -208,5 +210,5 @@ public struct SnackbarView: View {
             )
         )
     }
-    .padding(.horizontal, Spacing.space100)
+    .padding(.horizontal, DesignSystem.shared.sizing.spacingSpacingXs)
 }

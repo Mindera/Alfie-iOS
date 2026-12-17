@@ -19,119 +19,120 @@ final class ProductServiceTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    // MARK: - Product by Barcode
+
+    func test_product_by_barcode_returns_the_bff_match() async throws {
+        var capturedBarcode: String?
+        mockClientService.onProductByBarcodeCalled = { barcode in
+            capturedBarcode = barcode
+            return BarcodeMatch(handle: "black-wool-coat-8", variantId: "22")
+        }
+
+        let match = try await sut.productByBarcode("5901234123457")
+
+        XCTAssertEqual(capturedBarcode, "5901234123457")
+        XCTAssertEqual(match, BarcodeMatch(handle: "black-wool-coat-8", variantId: "22"))
+    }
+
+    func test_product_by_barcode_with_no_match_returns_nil() async throws {
+        mockClientService.onProductByBarcodeCalled = { _ in nil }
+
+        let match = try await sut.productByBarcode("5901234123457")
+
+        XCTAssertNil(match)
+    }
+
+    func test_product_by_barcode_passes_bff_errors_through_untouched() async {
+        mockClientService.onProductByBarcodeCalled = { _ in throw BFFRequestError.passThroughFixture }
+
+        await assertPassesBFFErrorThroughUntouched {
+            _ = try await sut.productByBarcode("5901234123457")
+        }
+    }
+
     // MARK: - Get Product
 
     func test_get_product_calls_bff_service() async throws {
-        var capturedId: String?
-        mockClientService.onGetProductCalled = { productId in
-            capturedId = productId
+        var capturedHandle: String?
+        mockClientService.onGetProductCalled = { handle in
+            capturedHandle = handle
             return Product.fixture()
         }
 
-        _ = try await sut.getProduct(id: "id")
+        _ = try await sut.getProduct(handle: "the-handle")
 
-        XCTAssertEqual(capturedId, "id")
+        XCTAssertEqual(capturedHandle, "the-handle")
     }
 
-    func test_get_product_throws_no_product_error_when_not_found() async {
-        mockClientService.onGetProductCalled = { _ in
-            throw BFFRequestError(type: .emptyResponse)
-        }
+    func test_get_product_passes_bff_errors_through_untouched() async {
+        mockClientService.onGetProductCalled = { _ in throw BFFRequestError.passThroughFixture }
 
-        do {
-            _ = try await sut.getProduct(id: "id")
-            XCTFail("Expected getProduct to throw")
-        } catch let error as BFFRequestError {
-            XCTAssertEqual(error.type, .product(.noProduct))
-        } catch {
-            XCTFail("Unexpected error: \(error)")
+        await assertPassesBFFErrorThroughUntouched {
+            _ = try await sut.getProduct(handle: "the-handle")
         }
     }
 
-    func test_get_product_throws_generic_error_when_bff_service_fails() async {
-        mockClientService.onGetProductCalled = { _ in
-            throw BFFRequestError(type: .generic)
-        }
+    // MARK: - Product List
 
-        do {
-            _ = try await sut.getProduct(id: "id")
-            XCTFail("Expected getProduct to throw")
-        } catch let error as BFFRequestError {
-            XCTAssertEqual(error.type, .product(.generic))
-        } catch {
-            XCTFail("Unexpected error: \(error)")
+    func test_product_list_passes_bff_errors_through_untouched() async {
+        mockClientService.onProductListCalled = { _, _, _, _, _ in throw BFFRequestError.passThroughFixture }
+
+        await assertPassesBFFErrorThroughUntouched {
+            _ = try await sut.productList(collectionHandle: "c", after: nil, limit: 1, sort: nil, filters: nil)
         }
     }
 
-    // MARK: - Get Product List
-
-    func test_productListing_maps_emptyResponse_to_noProducts() async {
-        mockClientService.onProductListingCalled = { _, _, _, _, _, _ in
-            throw BFFRequestError(type: .emptyResponse)
-        }
-
-        do {
-            _ = try await sut.productListing(after: nil, limit: 1, categoryId: "c", query: nil, sort: nil, filters: nil)
-            XCTFail("Expected productListing to throw")
-        } catch let error as BFFRequestError {
-            guard case .product(.noProducts) = error.type else {
-                XCTFail("Expected .product(.noProducts), got \(error.type)")
-                return
-            }
-        } catch {
-            XCTFail("Unexpected error: \(error)")
-        }
-    }
-
-    func test_productListing_maps_other_bff_errors_to_generic_product_error() async {
-        mockClientService.onProductListingCalled = { _, _, _, _, _, _ in
-            throw BFFRequestError(type: .generic)
-        }
-
-        do {
-            _ = try await sut.productListing(after: nil, limit: 1, categoryId: "c", query: nil, sort: nil, filters: nil)
-            XCTFail("Expected productListing to throw")
-        } catch let error as BFFRequestError {
-            XCTAssertEqual(error.type, .product(.generic))
-        } catch {
-            XCTFail("Unexpected error: \(error)")
-        }
-    }
-
-    func test_get_productList_calls_bff_service() async throws {
-        var captured: ProductListingCall?
-        mockClientService.onProductListingCalled = { after, limit, categoryId, query, sort, filters in
-            captured = ProductListingCall(after: after, limit: limit, categoryId: categoryId, query: query, sort: sort, filters: filters)
+    func test_productList_calls_bff_service() async throws {
+        var captured: ProductListCall?
+        mockClientService.onProductListCalled = { collectionHandle, after, limit, sort, filters in
+            captured = ProductListCall(collectionHandle: collectionHandle, after: after, limit: limit, sort: sort, filters: filters)
             return ProductListing.fixture()
         }
         let filters = ProductFilterInput(brandNames: ["Acme"])
 
-        _ = try await sut.productListing(
+        _ = try await sut.productList(
+            collectionHandle: "category id",
             after: "cursor-1",
             limit: 2,
-            categoryId: "category id",
-            query: "query",
             sort: "sort",
             filters: filters
         )
 
         let call = try XCTUnwrap(captured)
+        XCTAssertEqual(call.collectionHandle, "category id")
         XCTAssertEqual(call.after, "cursor-1")
         XCTAssertEqual(call.limit, 2)
-        XCTAssertEqual(call.categoryId, "category id")
-        XCTAssertEqual(call.query, "query")
         XCTAssertEqual(call.sort, "sort")
         XCTAssertEqual(call.filters, filters)
+    }
+
+    // MARK: - Category Price Range
+
+    func test_category_price_range_passes_bff_errors_through_untouched() async {
+        mockClientService.onCategoryPriceRangeCalled = { _ in throw BFFRequestError.passThroughFixture }
+
+        await assertPassesBFFErrorThroughUntouched {
+            _ = try await sut.categoryPriceRange(collectionHandle: "c")
+        }
+    }
+
+    // MARK: - Related Products
+
+    func test_related_products_passes_bff_errors_through_untouched() async {
+        mockClientService.onRelatedProductsCalled = { _, _ in throw BFFRequestError.passThroughFixture }
+
+        await assertPassesBFFErrorThroughUntouched {
+            _ = try await sut.relatedProducts(handle: "the-handle", limit: 4)
+        }
     }
 }
 
 // MARK: - Helpers
 
-private struct ProductListingCall {
+private struct ProductListCall {
+    let collectionHandle: String
     let after: String?
     let limit: Int
-    let categoryId: String?
-    let query: String?
     let sort: String?
     let filters: ProductFilterInput?
 }

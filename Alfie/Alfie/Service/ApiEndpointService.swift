@@ -4,33 +4,43 @@ import Model
 
 final class ApiEndpointService: NSObject, ApiEndpointServiceProtocol {
     private let apiUrlUserDefaultsKey: String
+    private let customApiUrlUserDefaultsKey: String
     private let userDefaults: UserDefaultsProtocol
-    private let rebootDelay: TimeInterval
-    private weak var appDelegate: AppDelegateProtocol?
+    private let closeApp: () -> Void
+
+    static let defaultUserDefaultsKey = "com.alfie.config.api.endpoint"
+    static let defaultCustomUrlUserDefaultsKey = "com.alfie.config.api.endpoint.custom"
 
     private(set) var currentApiEndpoint: ApiEndpointOption
 
     init(
-        appDelegate: AppDelegateProtocol,
         userDefaults: UserDefaultsProtocol,
-        userDefaultsKey: String = "com.alfie.config.api.endpoint",
-        rebootDelay: TimeInterval = 5
+        userDefaultsKey: String = ApiEndpointService.defaultUserDefaultsKey,
+        customUrlUserDefaultsKey: String = ApiEndpointService.defaultCustomUrlUserDefaultsKey,
+        usesStoredEndpoint: Bool = true,
+        closeApp: @escaping () -> Void
     ) {
-        self.appDelegate = appDelegate
         self.userDefaults = userDefaults
         self.apiUrlUserDefaultsKey = userDefaultsKey
-        self.rebootDelay = rebootDelay
-        let storedApiUrl: String? = userDefaults.value(for: userDefaultsKey)
+        self.customApiUrlUserDefaultsKey = customUrlUserDefaultsKey
+        self.closeApp = closeApp
+        let storedApiUrl: String? = usesStoredEndpoint ? userDefaults.value(for: userDefaultsKey) : nil
         self.currentApiEndpoint = ApiEndpointOption.option(with: storedApiUrl)
     }
 
-    func updateApiEndpointAndReboot(_ option: ApiEndpointOption) {
-        log.debug("API endpoint changed to \(option.url.absoluteString), will reboot app")
+    var lastCustomApiEndpoint: URL? {
+        let storedCustomUrl: String? = userDefaults.value(for: customApiUrlUserDefaultsKey)
+        return storedCustomUrl.flatMap { URL(string: $0) }
+    }
+
+    func saveApiEndpointAndCloseApp(_ option: ApiEndpointOption) {
+        log.debug("API endpoint changed to \(option.url.absoluteString), will close the app")
         userDefaults.set(option.url.absoluteString, for: apiUrlUserDefaultsKey)
-        // Make sure user defaults are synced before rebooting the app
-        DispatchQueue.main.asyncAfter(deadline: .now() + rebootDelay) { [weak self] in
-            self?.appDelegate?.rebootApp()
+        if let customUrlToRemember = option.customUrl ?? currentApiEndpoint.customUrl {
+            userDefaults.set(customUrlToRemember.absoluteString, for: customApiUrlUserDefaultsKey)
         }
+        PlatformDataReset(userDefaults: userDefaults).schedule()
+        closeApp()
     }
 
     func apiEndpoint(for option: ApiEndpointOption) -> URL {
@@ -43,7 +53,7 @@ enum ApiEndpointUrl: String {
     /// (`localhost:4000`) instead of the BFF (`localhost:3000`). Useful during the
     /// schema-divergence transition while iOS queries are migrated to the BFF.
     /// Flip in code and rebuild.
-    static var useLegacyMockDev: Bool = false
+    static var useLegacyMockDev = false
 
     /// Legacy Alfie-Mocks server URL — used as the `dev` URL when `useLegacyMockDev` is `true`.
     static let legacyMockDevUrl = "http://localhost:4000/"
@@ -51,20 +61,12 @@ enum ApiEndpointUrl: String {
     // Local dev: aligned with the BFF default port. BFFClientService appends `graphql` /
     // `config/webviews` to this base, so it must stay an origin root (trailing slash, no path).
     case dev = "http://localhost:3000/"
-    // TODO: Real PreProd/Prod BFF environment URLs are not provisioned yet — these are
-    // explicit TBD placeholders. Replace once the real environments exist.
-    case preProd = "https://preprod.bff.tbd.invalid/"
-    case prod = "https://prod.bff.tbd.invalid/"
 
     static func url(for option: ApiEndpointOption) -> String {
         // swiftlint:disable vertical_whitespace_between_cases
         switch option {
         case .dev:
             useLegacyMockDev ? legacyMockDevUrl : ApiEndpointUrl.dev.rawValue
-        case .preProd:
-            ApiEndpointUrl.preProd.rawValue
-        case .prod:
-            ApiEndpointUrl.prod.rawValue
         case .custom:
             ApiEndpointUrl.dev.rawValue
         }
@@ -109,6 +111,6 @@ private extension ApiEndpointOption {
     }
 
     static var defaultOption: ApiEndpointOption {
-        ReleaseConfigurator.isRelease ? .prod : .dev
+        .dev
     }
 }

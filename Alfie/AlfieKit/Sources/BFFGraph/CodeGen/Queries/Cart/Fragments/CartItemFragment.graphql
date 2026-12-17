@@ -1,0 +1,19 @@
+fragment CartItemFragment on CartItem {
+    id
+    productId
+    variantId
+    sku
+    slug
+    name
+    quantity
+    image {
+        url
+        altText
+    }
+    price {
+        ...MoneyFragment
+    }
+    lineTotal {
+        ...MoneyFragment
+    }
+}

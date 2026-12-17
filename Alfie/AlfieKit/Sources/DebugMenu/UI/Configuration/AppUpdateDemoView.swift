@@ -26,12 +26,12 @@ struct AppUpdateDemoView: View {
     var body: some View {
         VStack(alignment: .leading) {
             DemoHelper.demoSectionHeader(title: "Current App version: \(Bundle.main.appVersion)")
-                .padding(.bottom, Spacing.space200)
+                .padding(.bottom, theme.sizing.spacingSpacingMd)
             softAppUpdate
             forceAppUpdate
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.space200)
+        .padding(.horizontal, theme.sizing.spacingSpacingMd)
         .alert(
             softAppUpdateInfo?.title ?? "",
             isPresented: $isShowingAppUpdateAlert,
@@ -44,22 +44,22 @@ struct AppUpdateDemoView: View {
 
     @ViewBuilder private var softAppUpdate: some View {
         DemoHelper.demoSectionHeader(title: "Soft Update")
-            .padding(.top, Spacing.space200)
+            .padding(.top, theme.sizing.spacingSpacingMd)
 
         if let softUpdate = configurationService.softAppUpdateInfo {
             ThemedButton(text: "Open") { isShowingAppUpdateAlert = true }
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.top, -Spacing.space700)
+                .padding(.top, -theme.sizing.spacingSpacing4xl)
 
             appUpdateInfoView(softUpdate, isActive: configurationService.isSoftAppUpdateAvailable)
         } else {
-            Text.build(theme.font.small.normal("Undefinied"))
+            Text.build(theme.font.body.small("Undefined"))
         }
     }
 
     @ViewBuilder private var forceAppUpdate: some View {
         DemoHelper.demoSectionHeader(title: "Force Update")
-            .padding(.top, Spacing.space400)
+            .padding(.top, theme.sizing.spacingSpacingXl)
 
         if let forceUpdate = configurationService.forceAppUpdateInfo {
             ThemedButton(text: "Open") {
@@ -70,11 +70,11 @@ struct AppUpdateDemoView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.top, -Spacing.space700)
+            .padding(.top, -theme.sizing.spacingSpacing4xl)
 
             appUpdateInfoView(forceUpdate, isActive: configurationService.isForceAppUpdateAvailable)
         } else {
-            Text.build(theme.font.small.normal("Undefinied"))
+            Text.build(theme.font.body.small("Undefined"))
         }
     }
 
@@ -82,9 +82,9 @@ struct AppUpdateDemoView: View {
     private func appUpdateInfoView(_ info: AppUpdateInfo, isActive: Bool) -> some View {
         VStack(alignment: .leading) {
             if isActive {
-                Text.build(theme.font.small.bold("Prompt enabled"))
-                    .foregroundStyle(Colors.secondary.red800)
-                    .padding(.bottom, Spacing.space100)
+                Text.build(theme.font.body.small("Prompt enabled"))
+                    .foregroundStyle(theme.color.contentContentNegative)
+                    .padding(.bottom, theme.sizing.spacingSpacingXs)
             }
 
             let rows: [(label: String, value: String?)] = [
@@ -105,17 +105,17 @@ struct AppUpdateDemoView: View {
 
     private func row(label: String, value: String?) -> some View {
         VStack(alignment: .leading) {
-            Text.build(theme.font.paragraph.normal(label))
-                .foregroundStyle(Colors.primary.mono500)
+            Text.build(theme.font.body.medium(label))
+                .foregroundStyle(theme.color.contentContentTerciary)
             if let value {
-                Text.build(theme.font.paragraph.bold(value))
-                    .foregroundStyle(Colors.primary.mono900)
+                Text.build(theme.font.body.medium(value))
+                    .foregroundStyle(theme.color.contentContentPrimary)
             } else {
-                Text.build(theme.font.paragraph.normal("Undefinied"))
-                    .foregroundStyle(Colors.primary.mono300)
+                Text.build(theme.font.body.medium("Undefined"))
+                    .foregroundStyle(theme.color.contentContentPrimaryDisabled)
             }
         }
-        .padding(.bottom, Spacing.space025)
+        .padding(.bottom, theme.sizing.spacingSpacing3xs)
     }
 }
 

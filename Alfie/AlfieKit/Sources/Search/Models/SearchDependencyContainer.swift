@@ -4,23 +4,23 @@ import Foundation
 import Model
 
 public final class SearchDependencyContainer {
-    let scheduler: AnySchedulerOf<DispatchQueue>
     let recentsService: RecentsServiceProtocol?
     let searchService: SearchServiceProtocol
     let analytics: AlfieAnalyticsTracker
+    let scheduler: AnySchedulerOf<DispatchQueue>
     let log: Logger
 
     public init(
-        scheduler: AnySchedulerOf<DispatchQueue> = .main,
         recentsService: RecentsServiceProtocol?,
         searchService: SearchServiceProtocol,
         analytics: AlfieAnalyticsTracker,
+        scheduler: AnySchedulerOf<DispatchQueue> = .main,
         log: Logger
     ) {
-        self.scheduler = scheduler
         self.recentsService = recentsService
         self.searchService = searchService
         self.analytics = analytics
+        self.scheduler = scheduler
         self.log = log
     }
 }

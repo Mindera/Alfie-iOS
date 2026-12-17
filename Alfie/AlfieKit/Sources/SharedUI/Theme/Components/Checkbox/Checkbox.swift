@@ -74,15 +74,19 @@ public struct Checkbox: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.space150) {
+        HStack(spacing: theme.sizing.spacingSpacingSm) {
             state.correspondingIcon.image
                 .resizable()
                 .scaledToFit()
                 .frame(width: Constants.iconSize, height: Constants.iconSize)
 
-            Text.build(theme.font.paragraph.normal(text))
+            Text.build(theme.font.body.medium(text))
         }
-        .foregroundStyle(state.isDisabled ? Colors.primary.mono400 : Colors.primary.mono900)
+        .foregroundStyle(
+            state.isDisabled
+                ? theme.color.contentContentPrimaryDisabled
+                : theme.color.contentContentPrimary
+        )
         .onTapGesture {
             playAppropriateHaptics()
             state.toggleIfEnabled()

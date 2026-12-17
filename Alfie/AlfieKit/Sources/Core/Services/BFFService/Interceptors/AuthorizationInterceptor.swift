@@ -1,9 +1,16 @@
 import Apollo
 import BFFGraph
 import Foundation
+import Model
 
 final class AuthorizationInterceptor: ApolloInterceptor {
     var id: String = UUID().uuidString
+
+    private let credential: () -> BFFCredential?
+
+    init(credential: @escaping () -> BFFCredential?) {
+        self.credential = credential
+    }
 
     func interceptAsync<Operation>(
         chain: RequestChain,
@@ -11,11 +18,15 @@ final class AuthorizationInterceptor: ApolloInterceptor {
         response: HTTPResponse<Operation>?,
         completion: @escaping (Result<GraphQLResult<Operation.Data>, Error>) -> Void
     ) where Operation: GraphQLOperation {
-        // TODO: Implement API authentication
-        // Example: https://www.apollographql.com/docs/ios/networking/request-pipeline#usermanagementinterceptor
-        // We'll need to add an AuthorizationService or similar as a dependency, just like we did with the NetworkPreConditionInterceptor
-        // then check if the user is authenticated, if the token is expired, renew tokens, etc and add them to the request
-        // with (for example): request.addHeader(name: "Authorization", value: "Bearer \(token)")
+        let authorization = request.context as? RequestAuthorization
+        let credential = authorization?.customerToken.map(BFFCredential.customerToken) ?? credential()
+        authorization?.record(sent: credential)
+        if let credential {
+            request.addHeader(
+                name: BearerAuthorization.headerName,
+                value: BearerAuthorization.headerValue(token: credential.value)
+            )
+        }
 
         chain.proceedAsync(request: request, response: response, interceptor: self, completion: completion)
     }

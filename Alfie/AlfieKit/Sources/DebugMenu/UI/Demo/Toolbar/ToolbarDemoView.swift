@@ -37,8 +37,6 @@ struct ToolbarDemoView: View {
         }
     }
 
-    // TODO: replace usage of dismiss with a coordinator, here and in other demo views (not possible for now, as we have a crash due to a missing env obj, to be fixed later)
-    @Environment(\.dismiss) private var dismiss
     @State private var showLogo = true
     @State private var alwaysShowDivider = true
     @State private var darkMode = false
@@ -48,34 +46,34 @@ struct ToolbarDemoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.space250) {
+            VStack(spacing: theme.sizing.spacingSpacingMd) {
                 DemoHelper.demoHeader(title: "Catalogue App")
-                    .padding(.vertical, Spacing.space050)
+                    .padding(.vertical, theme.sizing.spacingSpacing2xs)
 
                 DemoHelper.demoSectionHeader(title: "Title Header")
-                    .padding(.bottom, Spacing.space250)
+                    .padding(.bottom, theme.sizing.spacingSpacingMd)
 
                 DemoHelper.demoSectionHeader(title: "Title")
 
-                ThemedToggleView(isOn: $showLogo) { Text.build(theme.font.small.bold("Show logo")) }
+                ThemedToggleView(isOn: $showLogo) { Text.build(theme.font.body.small("Show logo")) }
 
-                ThemedToggleView(isOn: $leftAlign) { Text.build(theme.font.small.bold("Show nav title")) }
+                ThemedToggleView(isOn: $leftAlign) { Text.build(theme.font.body.small("Show nav title")) }
 
                 ThemedToggleView(isOn: $alwaysShowDivider, isDisabled: $darkMode) {
-                    Text.build(theme.font.small.bold("Always show divider"))
+                    Text.build(theme.font.body.small("Always show divider"))
                 }
 
-                ThemedToggleView(isOn: $darkMode) { Text.build(theme.font.small.bold("Dark mode")) }
+                ThemedToggleView(isOn: $darkMode) { Text.build(theme.font.body.small("Dark mode")) }
 
                 DemoHelper.demoSectionHeader(title: "Controls (Left / Right)")
-                    .padding(.top, Spacing.space250)
+                    .padding(.top, theme.sizing.spacingSpacingMd)
 
-                HStack(alignment: .top, spacing: Spacing.space0) {
+                HStack(alignment: .top, spacing: theme.sizing.spacingSpacingNone) {
                     RadioButtonList(
                         values: ToolbarLeftButtonMode.allCases,
                         disabledValues: .constant([]),
                         selectedValue: $leftMode,
-                        verticalSpacing: Spacing.space300
+                        verticalSpacing: theme.sizing.spacingSpacingLg
                     )
 
                     Spacer()
@@ -84,13 +82,13 @@ struct ToolbarDemoView: View {
                         values: ToolbarRightButtonMode.allCases,
                         disabledValues: .constant([]),
                         selectedValue: $rightMode,
-                        verticalSpacing: Spacing.space300
+                        verticalSpacing: theme.sizing.spacingSpacingLg
                     )
                 }
 
                 Spacer()
             }
-            .padding(.horizontal, Spacing.space200)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
         }
         .toolbar {
             leadingToolbarContent
@@ -98,17 +96,17 @@ struct ToolbarDemoView: View {
             trailingToolbarContent
         }
         .modifier(ThemedToolbarModifier(showDivider: alwaysShowDivider))
-        .onChange(of: leftAlign) { newValue in
+        .onChange(of: leftAlign) { _, newValue in
             if newValue {
                 showLogo = false
             }
         }
-        .onChange(of: showLogo) { newValue in
+        .onChange(of: showLogo) { _, newValue in
             if newValue {
                 leftAlign = false
             }
         }
-        .onChange(of: darkMode) { newValue in
+        .onChange(of: darkMode) { _, newValue in
             if newValue {
                 alwaysShowDivider = true
             }
@@ -120,14 +118,14 @@ struct ToolbarDemoView: View {
             if leftAlign {
                 ThemedToolbarTitle(
                     style: .leftText("Alfie"),
-                    tint: !darkMode ? Colors.primary.mono900 : Colors.primary.white
+                    tint: !darkMode ? theme.color.contentContentPrimary : theme.color.contentContentInvertedPrimary
                 )
             } else {
                 if let mode = leftMode, mode.isMulti {
                     ThemedToolbarButton(
                         icon: mode.isIcon && mode != .multiMixed ? .store : nil,
                         text: mode == .multiMixed ? "Shop" : nil,
-                        tint: darkMode ? Colors.primary.white : Colors.primary.mono900
+                        tint: darkMode ? theme.color.contentContentInvertedPrimary : theme.color.contentContentPrimary
                     ) {}
                 }
             }
@@ -141,7 +139,7 @@ struct ToolbarDemoView: View {
             } else {
                 ThemedToolbarTitle(
                     style: showLogo ? .logo : .text("Alfie"),
-                    tint: darkMode ? Colors.primary.white : Colors.primary.mono900
+                    tint: darkMode ? theme.color.contentContentInvertedPrimary : theme.color.contentContentPrimary
                 )
             }
         }
@@ -153,14 +151,14 @@ struct ToolbarDemoView: View {
                 ThemedToolbarButton(
                     icon: mode.isIcon ? .bag : nil,
                     text: mode.isText ? "Bag" : nil,
-                    tint: darkMode ? Colors.primary.white : Colors.primary.mono900
+                    tint: darkMode ? theme.color.contentContentInvertedPrimary : theme.color.contentContentPrimary
                 ) {}
 
                 if mode.isMulti {
                     ThemedToolbarButton(
-                        icon: mode.isIcon && mode != .multiMixed ? .chat : nil,
-                        text: mode.isText || mode == .multiMixed ? "Chat" : nil,
-                        tint: darkMode ? Colors.primary.white : Colors.primary.mono900
+                        icon: mode.isIcon && mode != .multiMixed ? .help : nil,
+                        text: mode.isText || mode == .multiMixed ? "Help" : nil,
+                        tint: darkMode ? theme.color.contentContentInvertedPrimary : theme.color.contentContentPrimary
                     ) {}
                 }
             }

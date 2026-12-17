@@ -5,67 +5,78 @@ public struct SizingSwatchView: View {
     private let item: SizingSwatch
     private let isSelected: Bool
 
+    private var appearance: SizingSwatchAppearance {
+        .resolve(for: item.state, isSelected: isSelected)
+    }
+
+    /// Both out-of-stock marks the design draws: the diagonal line across the chip and the bell in
+    /// its corner.
+    private var isOutOfStock: Bool { item.state == .outOfStock }
+
     public init(item: SizingSwatch, isSelected: Bool) {
         self.item = item
         self.isSelected = isSelected
     }
 
     public var body: some View {
-        Text.build(theme.font.paragraph.normal(item.name))
-            .frame(maxWidth: .infinity)
+        let appearance = self.appearance
+        return Text.build(theme.font.body.medium(item.name))
+            // The token's line height, which `Text` does not apply on its own — without it the chip
+            // renders 6pt shorter than the design and the bell reads oversized against it.
+            .frame(maxWidth: .infinity, minHeight: theme.font.body.medium.style.lineHeight)
             .lineLimit(1)
-            .padding(.vertical, Constants.insetVertical)
-            .padding(.horizontal, Constants.insetHorizontal)
-            .foregroundStyle(textColor)
+            .padding(theme.sizing.spacingSpacingXs)
+            .foregroundStyle(appearance.textColor)
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: CornerRadius.xs)
-                        .fill(isSelected ? Colors.primary.black : .clear)
+                    // The design draws the chip square, so no corner radius token applies.
+                    Rectangle()
+                        .fill(appearance.backgroundColor)
 
-                    RoundedRectangle(cornerRadius: CornerRadius.xs)
-                        .inset(by: Constants.borderLineWidth)
-                        .stroke(
-                            item.state == .available ? Colors.primary.black : Constants.disabledStateColor,
-                            lineWidth: Constants.borderLineWidth
-                        )
+                    Rectangle()
+                        .inset(by: appearance.borderWidth / 2)
+                        .stroke(appearance.borderColor, lineWidth: appearance.borderWidth)
 
-                    outOfStockSlashView
+                    outOfStockSlashView(appearance)
                 }
             )
+            .overlay(alignment: .topTrailing) {
+                outOfStockBellView()
+            }
+            .accessibilityElement(children: .combine)
+            // Selection is drawn as a border, which assistive technology cannot see. The button
+            // trait comes from the `Button` the selector wraps this in.
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityValueOrNone(isOutOfStock ? L10n.Product.Size.OutOfStock.accessibilityValue : nil)
     }
 
-    private var textColor: Color {
-        guard item.state == .available else {
-            return Constants.disabledStateColor
+    @ViewBuilder
+    private func outOfStockSlashView(_ appearance: SizingSwatchAppearance) -> some View {
+        if isOutOfStock {
+            UnavailableCrossedOutShape(direction: .topLeadingToBottomTrailing)
+                .stroke(appearance.borderColor, style: StrokeStyle(lineWidth: appearance.borderWidth))
+                .padding(appearance.borderWidth)
         }
-        return isSelected ? Colors.primary.white : Colors.primary.black
     }
 
-    @ViewBuilder private var outOfStockSlashView: some View {
-        if item.state == .outOfStock {
-            theme.shape.unavailableCrossedOutShape()
-                .stroke(Constants.disabledStateColor, style: StrokeStyle(lineWidth: Constants.borderLineWidth))
-                .padding(Constants.borderLineWidth)
+    /// Decoration only: notify-me has no service behind it yet, so the bell carries no tap target
+    /// and no accessibility label. The design insets it from the corner rather than centring it.
+    @ViewBuilder
+    private func outOfStockBellView() -> some View {
+        if isOutOfStock {
+            ThemedIcon(.bell, tint: theme.color.contentContentTerciary)
+                .padding(.top, theme.sizing.spacingSpacing2xs)
+                .padding(.trailing, theme.sizing.spacingSpacing3xs)
         }
     }
 }
 
-private enum Constants {
-    static let disabledStateColor: Color = Colors.primary.mono400
-    static let insetVertical: CGFloat = Spacing.space100
-    static let insetHorizontal: CGFloat = Spacing.space300
-    static let borderLineWidth: CGFloat = 1
-}
-
-@available(iOS 17, *)
 #Preview(traits: .sizeThatFitsLayout) {
     VStack {
         SizingSwatchView(item: .init(id: "1", name: "Default", state: .available), isSelected: false)
 
         SizingSwatchView(item: .init(id: "2", name: "Selected", state: .available), isSelected: true)
 
-        SizingSwatchView(item: .init(id: "3", name: "Unavailable", state: .unavailable), isSelected: false)
-
-        SizingSwatchView(item: .init(id: "4", name: "Out of Stock", state: .outOfStock), isSelected: false)
+        SizingSwatchView(item: .init(id: "3", name: "Out of Stock", state: .outOfStock), isSelected: false)
     }
 }

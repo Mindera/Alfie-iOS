@@ -10,24 +10,13 @@ public struct CategorySelectorFlowView<ViewModel: CategorySelectorFlowViewModelP
     public var body: some View {
         NavigationStack(path: $viewModel.path) {
             ShopView(
-                isRoot: true,
-                isWishlistEnabled: viewModel.isWishlistEnabled,
                 categoriesViewModel: viewModel.makeCategoriesViewModel(),
-                brandsViewModel: viewModel.makeBrandsViewModel(),
-                servicesViewModel: viewModel.isStoreServicesEnabled ? viewModel.makeServicesViewModel() : nil,
-                activeShopTabPublisher: viewModel.activeShopTabPublisher
-            ) {
-                viewModel.navigate($0)
-            }
+                didTapSearch: { viewModel.presentSearch() },
+                didTapScan: { viewModel.presentScanner() }
+            )
             .navigationDestination(for: CategorySelectorRoute.self) { route in
                 route.destination(
-                    isRoot: false,
-                    isWishlistEnabled: viewModel.isWishlistEnabled,
-                    activeShopTabPublisher: viewModel.activeShopTabPublisher,
                     categoriesViewModel: viewModel.makeCategoriesViewModel,
-                    brandsViewModel: viewModel.makeBrandsViewModel,
-                    isStoreServicesEnabled: viewModel.isStoreServicesEnabled,
-                    servicesViewModel: viewModel.makeServicesViewModel,
                     accountViewModel: viewModel.makeAccountViewModel,
                     myAccountIntentViewBuilder: viewModel.myAccountIntentViewBuilder,
                     productDetailsViewModel: viewModel.makeProductDetailsViewModel(configuration:),
