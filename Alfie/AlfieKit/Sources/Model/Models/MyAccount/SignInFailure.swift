@@ -1,14 +1,23 @@
 public enum SignInFailure: Error, Equatable {
     case invalidCredentials
+    case notFinished
     case rateLimited
     case noConnection
     case serverError
     case generic
 
     public init(error: Error) {
-        if (error as? BFFRequestError)?.type == .customer(.invalidCredentials) {
+        switch (error as? BFFRequestError)?.type {
+        case .customer(.invalidCredentials):
             self = .invalidCredentials
             return
+
+        case .customer(.loginStateMismatch):
+            self = .notFinished
+            return
+
+        default:
+            break
         }
 
         switch FailureKind(error: error) {

@@ -39,15 +39,6 @@ final class SignInViewModelTests: XCTestCase {
         XCTAssertEqual(sut.state.value, .password)
     }
 
-    /// Hosted sign-in is its own story (ALFMOB-616); until it lands there is nothing to show for it.
-    func test_hosted_sign_in_method_shows_the_generic_failure() async {
-        mockSessionService.onSignInMethodCalled = { .hosted }
-
-        await sut.loadSignInMethod()
-
-        XCTAssertEqual(sut.state.failure, .generic)
-    }
-
     func test_a_failing_sign_in_method_shows_the_failure_for_its_kind() async {
         for row in Self.normalFailures {
             mockSessionService.onSignInMethodCalled = { throw row.error }
@@ -79,6 +70,91 @@ final class SignInViewModelTests: XCTestCase {
         await sut.loadSignInMethod()
 
         XCTAssertEqual(sut.state.value, .password)
+    }
+
+    // MARK: - Hosted sign-in
+
+    func test_hosted_sign_in_method_opens_the_platform_page_and_dismisses_once_signed_in() async {
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = { "Casey" }
+
+        await sut.loadSignInMethod()
+
+        XCTAssertEqual(mockSessionService.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(dismissCount, 1)
+    }
+
+    func test_the_loader_shows_while_the_platform_page_is_open() async {
+        let gate = SignInGate()
+        let opened = expectation(description: "the platform page opened")
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = {
+            opened.fulfill()
+            await gate.wait()
+            return "Casey"
+        }
+
+        async let load: Void = sut.loadSignInMethod()
+        await fulfillment(of: [opened], timeout: .default)
+        let stateWhileOpen = sut.state
+        await gate.open()
+        await load
+
+        XCTAssertTrue(stateWhileOpen.isLoading)
+    }
+
+    func test_closing_the_platform_page_dismisses_with_no_message() async {
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = { nil }
+
+        await sut.loadSignInMethod()
+
+        XCTAssertEqual(dismissCount, 1)
+        XCTAssertNil(sut.state.failure)
+        XCTAssertEqual(mockSessionService.state, .signedOut)
+    }
+
+    func test_a_mismatched_state_shows_that_sign_in_did_not_finish_and_stays_open() async {
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = {
+            throw BFFRequestError(type: .customer(.loginStateMismatch))
+        }
+
+        await sut.loadSignInMethod()
+
+        XCTAssertEqual(sut.state.failure, .notFinished)
+        XCTAssertEqual(dismissCount, 0)
+    }
+
+    func test_any_other_hosted_sign_in_failure_shows_the_failure_for_its_kind() async {
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        for row in Self.normalFailures {
+            mockSessionService.onSignInOnHostedPageCalled = { throw row.error }
+
+            await sut.loadSignInMethod()
+
+            XCTAssertEqual(sut.state.failure, row.failure, "\(row.error.type)")
+            XCTAssertEqual(dismissCount, 0, "\(row.error.type)")
+        }
+    }
+
+    func test_retrying_a_hosted_sign_in_that_did_not_finish_asks_the_method_and_opens_the_page_again() async {
+        var openCount = 0
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = {
+            openCount += 1
+            throw BFFRequestError(type: .customer(.loginStateMismatch))
+        }
+        await sut.loadSignInMethod()
+        mockSessionService.onSignInOnHostedPageCalled = {
+            openCount += 1
+            return "Casey"
+        }
+
+        await sut.loadSignInMethod()
+
+        XCTAssertEqual(openCount, 2)
+        XCTAssertEqual(dismissCount, 1)
     }
 
     // MARK: - Form

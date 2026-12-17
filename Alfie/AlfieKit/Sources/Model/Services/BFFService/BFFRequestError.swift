@@ -28,6 +28,7 @@ public struct BFFRequestError: Error {
 
     public enum BFFCustomerRequestErrorType: Equatable {
         case invalidCredentials
+        case loginStateMismatch
     }
 
     public let type: BFFRequestErrorType
@@ -98,10 +99,18 @@ public struct BFFRequestError: Error {
     }
 
     public func mappingInvalidCredentials() -> BFFRequestError {
-        guard graphqlErrorCode == GraphQLErrorCode.invalidCredentials else { return self }
+        mapping(GraphQLErrorCode.invalidCredentials, to: .invalidCredentials)
+    }
+
+    public func mappingLoginStateMismatch() -> BFFRequestError {
+        mapping(GraphQLErrorCode.loginStateMismatch, to: .loginStateMismatch)
+    }
+
+    private func mapping(_ code: String, to customerError: BFFCustomerRequestErrorType) -> BFFRequestError {
+        guard graphqlErrorCode == code else { return self }
 
         return BFFRequestError(
-            type: .customer(.invalidCredentials),
+            type: .customer(customerError),
             error: error,
             message: errorMessage,
             retryCount: retryCount,
@@ -113,6 +122,7 @@ public struct BFFRequestError: Error {
 
 private enum GraphQLErrorCode {
     static let invalidCredentials = "ERR_INVALID_CREDENTIALS"
+    static let loginStateMismatch = "ERR_LOGIN_STATE_MISMATCH"
     static let unauthenticatedCodes: Set<String> = ["UNAUTHENTICATED", "ERR_UNAUTHENTICATED", "ERR_SESSION_EXPIRED"]
 }
 

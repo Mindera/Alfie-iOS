@@ -11,7 +11,7 @@ extension SignInFailure {
             L10n.SignIn.Error.NoConnection.title
         case .serverError:
             L10n.SignIn.Error.ServerError.title
-        case .invalidCredentials, .generic:
+        case .invalidCredentials, .notFinished, .generic:
             L10n.SignIn.Error.Generic.title
         }
         // swiftlint:enable vertical_whitespace_between_cases
@@ -22,6 +22,8 @@ extension SignInFailure {
         switch self {
         case .invalidCredentials:
             L10n.SignIn.Error.InvalidCredentials.message
+        case .notFinished:
+            L10n.SignIn.Error.NotFinished.message
         case .rateLimited:
             L10n.SignIn.Error.RateLimited.message
         case .noConnection:

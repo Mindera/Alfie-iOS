@@ -32,7 +32,8 @@ public final class SignInViewModel: SignInViewModelProtocol {
                 state = .success(.password)
 
             case .hosted:
-                state = .error(.generic)
+                _ = try await sessionService.signInOnHostedPage()
+                dismiss()
             }
         } catch {
             state = .error(SignInFailure(error: error))

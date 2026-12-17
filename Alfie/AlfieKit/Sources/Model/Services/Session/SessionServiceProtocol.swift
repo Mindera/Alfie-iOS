@@ -9,6 +9,7 @@ public protocol SessionServiceProtocol {
 
     func signInMethod() async throws -> SignInMethod
     func signIn(email: String, password: String) async throws
+    func signInOnHostedPage() async throws -> HostedSignInOutcome
     @MainActor
     func signOut() async throws
 }
