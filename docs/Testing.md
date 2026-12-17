@@ -5,7 +5,7 @@ This standard covers every target in `Alfie.xctestplan` and `AlfieIntegration.xc
 `Tools/DesignTokenGen` and `Tools/SeedAnchorGen` (Swift Testing, run by their `generate-*.sh`
 script, never by `verify.sh`) keep their own conventions.
 
-`/tdd` drives the red-green loop; where its guidance on how a test is written differs from this
+The `tdd` skill drives the red-green loop; where its guidance on how a test is written differs from this
 file, this file wins.
 
 ## Rules
