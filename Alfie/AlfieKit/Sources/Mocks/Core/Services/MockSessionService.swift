@@ -33,15 +33,13 @@ public final class MockSessionService: SessionServiceProtocol {
 
     /// Returns the display name the Customer signs in under, or `nil` when the Shopper closes the page.
     public var onSignInOnHostedPageCalled: (() async throws -> String?)?
-    public func signInOnHostedPage() async throws -> HostedSignInOutcome {
+    public func signInOnHostedPage() async throws {
         guard let onSignInOnHostedPageCalled else {
             throw BFFRequestError(type: .emptyResponse)
         }
-        guard let displayName = try await onSignInOnHostedPageCalled() else {
-            return .closedByShopper
+        if let displayName = try await onSignInOnHostedPageCalled() {
+            stateSubject.send(.signedIn(displayName: displayName))
         }
-        stateSubject.send(.signedIn(displayName: displayName))
-        return .signedIn
     }
 
     public var onSignOutCalled: (() async throws -> Void)?

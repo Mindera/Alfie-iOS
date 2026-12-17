@@ -29,7 +29,6 @@ public protocol BFFClientServiceProtocol {
     func getCart(cartId: String) async throws -> Cart
     func customerLoginMethod() async throws -> SignInMethod
     func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken
-    /// The platform's sign-in page to open.
     func customerLoginStart() async throws -> URL
     func customerLoginComplete(code: String, state: String) async throws -> CustomerSessionToken
     func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer

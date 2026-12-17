@@ -9,6 +9,9 @@ public final class MockHostedSignInPage: HostedSignInPageProtocol {
     public var onOpenCalled: ((URL) async throws -> URL?)?
     public func open(_ url: URL) async throws -> URL? {
         openedURLs.append(url)
-        return try await onOpenCalled?(url)
+        guard let onOpenCalled else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return try await onOpenCalled(url)
     }
 }

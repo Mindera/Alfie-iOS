@@ -51,7 +51,7 @@ public extension BFFClientService {
 
         do {
             let response = try await executor.perform(BFFGraphAPI.CustomerLoginStartMutation())
-            guard let url = URL(string: response.customerLoginStart.url) else {
+            guard let url = URL(string: response.customerLoginStart.fragments.customerLoginStartFragment.url) else {
                 log.error("customerLoginStart ← unreadable url")
                 throw BFFRequestError(type: .generic)
             }

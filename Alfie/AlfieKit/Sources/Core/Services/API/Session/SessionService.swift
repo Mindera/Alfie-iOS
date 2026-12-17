@@ -74,17 +74,16 @@ public final class SessionService: SessionServiceProtocol {
         try await startSession(with: bffClient.customerLoginWithPassword(email: email, password: password))
     }
 
-    public func signInOnHostedPage() async throws -> HostedSignInOutcome {
+    public func signInOnHostedPage() async throws {
         let page = try await bffClient.customerLoginStart()
         guard let callback = try await hostedSignInPage.open(page) else {
-            return .closedByShopper
+            return
         }
         guard let code = callback.queryValue(of: "code"), let state = callback.queryValue(of: "state") else {
             throw BFFRequestError(type: .generic)
         }
 
         try await startSession(with: bffClient.customerLoginComplete(code: code, state: state))
-        return .signedIn
     }
 
     private func startSession(with token: CustomerSessionToken) async throws {

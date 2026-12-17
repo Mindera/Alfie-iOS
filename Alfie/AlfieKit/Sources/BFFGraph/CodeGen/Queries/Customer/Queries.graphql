@@ -20,7 +20,7 @@ mutation CustomerLogoutMutation {
 
 mutation CustomerLoginStartMutation {
     customerLoginStart {
-        url
+        ...CustomerLoginStartFragment
     }
 }
 

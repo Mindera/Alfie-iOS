@@ -47,9 +47,8 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         stubSuccessfulCompletion()
         shopperReturns(on: "\(Self.callback)?code=returned-code&state=returned-state")
 
-        let outcome = try await sut.signInOnHostedPage()
+        try await sut.signInOnHostedPage()
 
-        XCTAssertEqual(outcome, .signedIn)
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
     }
 
@@ -58,7 +57,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         stubSuccessfulCompletion()
         shopperReturns(on: "\(Self.callback)?code=returned-code&state=returned-state")
 
-        _ = try await sut.signInOnHostedPage()
+        try await sut.signInOnHostedPage()
 
         XCTAssertEqual(hostedSignInPage.openedURLs.map(\.absoluteString), [Self.platformPage])
     }
@@ -68,7 +67,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         stubSuccessfulCompletion()
         shopperReturns(on: "\(Self.callback)?state=returned-state&code=returned-code")
 
-        _ = try await sut.signInOnHostedPage()
+        try await sut.signInOnHostedPage()
 
         let requests = StubGraphQLProtocol.sentRequests
         XCTAssertEqual(
@@ -84,7 +83,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         stubSuccessfulCompletion()
         shopperReturns(on: "\(Self.callback)?code=returned-code&state=returned-state")
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
-        _ = try await sut.signInOnHostedPage()
+        try await sut.signInOnHostedPage()
 
         _ = try await bffClient.productByBarcode("123")
 
@@ -100,9 +99,8 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         stubStart()
         hostedSignInPage.onOpenCalled = { _ in nil }
 
-        let outcome = try await sut.signInOnHostedPage()
+        try await sut.signInOnHostedPage()
 
-        XCTAssertEqual(outcome, .closedByShopper)
         XCTAssertEqual(sut.state, .signedOut)
         XCTAssertNil(store.session)
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.operationName), [Self.startOperation])
@@ -168,7 +166,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         StubGraphQLProtocol.respond(
             to: Self.startOperation,
             with: .graphQL(
-                #"{"data":{"customerLoginStart":{"__typename":"CustomerLoginStart","url":"\#(Self.platformPage)","state":"issued-state"}}}"#
+                #"{"data":{"customerLoginStart":{"__typename":"CustomerLoginStart","url":"\#(Self.platformPage)"}}}"#
             )
         )
     }
@@ -194,7 +192,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
 
     private func hostedSignInError() async -> BFFRequestError? {
         do {
-            _ = try await sut.signInOnHostedPage()
+            try await sut.signInOnHostedPage()
             XCTFail("Expected a BFFRequestError")
             return nil
         } catch {
