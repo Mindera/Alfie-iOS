@@ -2,7 +2,7 @@
 
 ## Common Commands
 
-Build and test commands are in `CLAUDE.md` §Verification; codegen commands are in `GraphQL.md`,
+Build and test commands are in `AGENTS.md` §Verification; codegen commands are in `GraphQL.md`,
 `Localization.md` and `DesignTokens.md`.
 
 ```bash
@@ -15,7 +15,7 @@ git secret reveal
 # Pre-commit SwiftLint hook (CodeStyle.md §Running SwiftLint)
 ./Alfie/scripts/install-git-hooks.sh
 
-# Agent skills: trust the folder in Claude Code, then install the plugin pinned in
+# Claude Code only, for sessions started in this repo: trust the folder, then install the plugin pinned in
 # .claude/settings.json (a version bump is a change to its "ref")
 claude plugin install mattpocock-skills@mattpocock --scope project
 

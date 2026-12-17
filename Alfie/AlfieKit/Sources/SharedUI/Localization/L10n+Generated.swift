@@ -778,6 +778,10 @@ public enum L10n {
         public static let title = L10n.tr("L10n", "sign_in.error.server_error.title")
       }
     }
+    public enum Expired {
+      /// Your sign-in has expired
+      public static let message = L10n.tr("L10n", "sign_in.expired.message")
+    }
     public enum Password {
       /// Password
       public static let label = L10n.tr("L10n", "sign_in.password.label")
@@ -1107,6 +1111,7 @@ public extension L10n {
       case signInErrorRetryCta = "sign_in.error.retry.cta"
       case signInErrorServerErrorMessage = "sign_in.error.server_error.message"
       case signInErrorServerErrorTitle = "sign_in.error.server_error.title"
+      case signInExpiredMessage = "sign_in.expired.message"
       case signInPasswordLabel = "sign_in.password.label"
       case sortByAlphaAscTitle = "sort_by.alpha_asc.title"
       case sortByMostPopularTitle = "sort_by.most_popular.title"

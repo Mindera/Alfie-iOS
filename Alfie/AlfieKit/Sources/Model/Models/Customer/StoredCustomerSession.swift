@@ -10,4 +10,8 @@ public struct StoredCustomerSession: Codable, Equatable {
         self.expiresAt = expiresAt
         self.displayName = displayName
     }
+
+    public func isExpired(at date: Date) -> Bool {
+        expiresAt <= date
+    }
 }

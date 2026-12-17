@@ -5,7 +5,7 @@ security rules, which have no guide of their own. A review checks a diff against
 
 ## Hard rules
 
-`CLAUDE.md` §Critical Rules: the ✅ ALWAYS / ❌ NEVER lists. Any violation blocks merge.
+`AGENTS.md` §Critical Rules: the ✅ ALWAYS / ❌ NEVER lists. Any violation blocks merge.
 
 ## Fix before merge
 

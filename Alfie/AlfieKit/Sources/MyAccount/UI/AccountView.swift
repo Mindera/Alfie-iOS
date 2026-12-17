@@ -34,14 +34,7 @@ public struct AccountView<ViewModel: AccountViewModelProtocol>: View {
             .padding(.vertical, theme.sizing.spacingSpacingXs)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .fullScreenCover(
-            isPresented: Binding(
-                get: { viewModel.fullScreenCover != nil },
-                set: { if !$0 { viewModel.fullScreenCover = nil } }
-            )
-        ) {
-            viewModel.fullScreenCover
-        }
+        .fullScreenCover($viewModel.fullScreenCover)
         .snackbarView(
             configuration: Binding(
                 get: {

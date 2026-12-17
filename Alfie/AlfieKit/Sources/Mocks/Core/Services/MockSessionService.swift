@@ -7,6 +7,8 @@ public final class MockSessionService: SessionServiceProtocol {
 
     public var state: CustomerSessionState { stateSubject.value }
     public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
+    private let signInExpirySubject = PassthroughSubject<Void, Never>()
+    public var signInExpiryPublisher: AnyPublisher<Void, Never> { signInExpirySubject.eraseToAnyPublisher() }
 
     public init(state: CustomerSessionState = .signedOut) {
         self.stateSubject = .init(state)
@@ -34,6 +36,11 @@ public final class MockSessionService: SessionServiceProtocol {
     public func signOut() async throws {
         try await onSignOutCalled?()
         stateSubject.send(.signedOut)
+    }
+
+    public func expireSignIn() {
+        stateSubject.send(.signedOut)
+        signInExpirySubject.send()
     }
 
     public func send(state: CustomerSessionState) {

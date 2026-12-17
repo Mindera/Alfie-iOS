@@ -6,12 +6,14 @@ import UIKit
 public final class SessionService: SessionServiceProtocol {
     public var state: CustomerSessionState { stateSubject.value }
     public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
+    public var signInExpiryPublisher: AnyPublisher<Void, Never> { signInExpirySubject.eraseToAnyPublisher() }
 
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
     private let analytics: AlfieAnalyticsTracker
     private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
+    private let signInExpirySubject = PassthroughSubject<Void, Never>()
     private var subscriptions: Set<AnyCancellable> = []
 
     public init(
@@ -28,14 +30,17 @@ public final class SessionService: SessionServiceProtocol {
         self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
 
         setupBindings(notificationCenter: notificationCenter)
+        bffClient.onSignInExpiry { [weak self] customerToken in
+            await self?.expireSignIn(of: customerToken)
+        }
     }
 
     private static func storedState(in store: CustomerSessionStoreProtocol, now: () -> Date) -> CustomerSessionState? {
         guard let stored = store.session else {
             return nil
         }
-        guard stored.expiresAt > now() else {
-            try? store.delete()
+        guard !stored.isExpired(at: now()) else {
+            store.forgetEvenIfDeleteFails()
             return nil
         }
         return .signedIn(displayName: stored.displayName)
@@ -44,6 +49,7 @@ public final class SessionService: SessionServiceProtocol {
     private func setupBindings(notificationCenter: NotificationCenter) {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
+                self?.expireSignInPastItsDate()
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -89,6 +95,28 @@ public final class SessionService: SessionServiceProtocol {
             return
         }
         stateSubject.send(stored)
+    }
+
+    private func expireSignInPastItsDate() {
+        guard state.isSignedIn, let stored = store.session, stored.isExpired(at: now()) else {
+            return
+        }
+        MainActor.assumeIsolated { expireSignIn(of: stored.token) }
+    }
+
+    /// Only the stored token's expiry ends the sign-in: a token already signed out, or not yet
+    /// signed in, has no sign-in to end.
+    @MainActor
+    private func expireSignIn(of customerToken: String) {
+        guard store.session?.token == customerToken else {
+            return
+        }
+        store.forgetEvenIfDeleteFails()
+        guard state.isSignedIn else {
+            return
+        }
+        publish(.signedOut)
+        signInExpirySubject.send()
     }
 
     @MainActor

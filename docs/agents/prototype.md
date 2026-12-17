@@ -1,7 +1,7 @@
 # Prototypes
 
-How `/prototype` runs in this repo. The skill's rules stand; only the artifacts change, because
-there is no web route or task runner here.
+How the `prototype` skill runs in this repo. The skill's rules stand; only the artifacts change,
+because there is no web route or task runner here.
 
 ## Branch
 

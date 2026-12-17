@@ -33,6 +33,9 @@ WishlistFlowVM.Route == WishlistRoute {
     @Published public private(set) var bagBadgeValue: Int?
     @Published public private(set) var isTabBarHidden = false
     @Published public var isReadyForNavigation = false
+    @Published public var isSignInExpiryMessageShown = false
+    @Published public var signInCover: AnyView?
+    private let makeSignInView: (@escaping PresentCover) -> AnyView
     private var subscriptions = Set<AnyCancellable>()
 
     public init(
@@ -44,6 +47,7 @@ WishlistFlowVM.Route == WishlistRoute {
         homeFlowViewModel: HomeFlowVM,
         wishlistFlowViewModel: WishlistFlowVM,
         myAccountFlowViewModel: MyAccountFlowViewModel,
+        makeSignInView: @escaping (@escaping PresentCover) -> AnyView,
         scheduler: AnySchedulerOf<DispatchQueue> = .main
     ) {
         guard tabs.contains(initialTab) else {
@@ -59,6 +63,7 @@ WishlistFlowVM.Route == WishlistRoute {
         self.homeFlowViewModel = homeFlowViewModel
         self.wishlistFlowViewModel = wishlistFlowViewModel
         self.myAccountFlowViewModel = myAccountFlowViewModel
+        self.makeSignInView = makeSignInView
 
         setupBindings()
     }
@@ -110,6 +115,13 @@ WishlistFlowVM.Route == WishlistRoute {
         }
     }
 
+    public func didTapSignInAfterExpiry() {
+        isSignInExpiryMessageShown = false
+        signInCover = makeSignInView { [weak self] view in
+            self?.signInCover = view
+        }
+    }
+
     private func dismissOverlays() {
         homeFlowViewModel.dismissOverlay()
         categorySelectorFlowViewModel.dismissOverlay()
@@ -139,6 +151,15 @@ WishlistFlowVM.Route == WishlistRoute {
             .map { BagBadge.value(for: $0) }
             .receive(on: scheduler)
             .assignWeakly(to: \.bagBadgeValue, on: self)
+            .store(in: &subscriptions)
+
+        serviceProvider.sessionService.signInExpiryPublisher
+            .sink { [weak self] in self?.isSignInExpiryMessageShown = true }
+            .store(in: &subscriptions)
+
+        serviceProvider.sessionService.isSignedInPublisher
+            .filter { $0 }
+            .sink { [weak self] _ in self?.isSignInExpiryMessageShown = false }
             .store(in: &subscriptions)
 
         $isReadyForNavigation

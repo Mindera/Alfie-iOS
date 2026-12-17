@@ -47,6 +47,7 @@ public struct RootTabView<ViewModel: RootTabViewModelProtocol>: View {
                 .toolbar(.hidden, for: .tabBar)
             }
             .accentColor(theme.color.contentContentPrimary)
+            .snackbarView(configuration: signInExpirySnackbar)
             // The bar is a ZStack layer and the system tab bar is hidden, so nothing reserves its
             // height. Shrink the pages by the measured height instead: a `safeAreaInset` here does
             // not survive each flow's NavigationStack, so scroll views would still run underneath.
@@ -81,5 +82,24 @@ public struct RootTabView<ViewModel: RootTabViewModelProtocol>: View {
         .onAppear {
             viewModel.isReadyForNavigation = true
         }
+        .fullScreenCover($viewModel.signInCover)
+    }
+
+    private var signInExpirySnackbar: Binding<SnackbarViewConfiguration?> {
+        Binding(
+            get: {
+                viewModel.isSignInExpiryMessageShown
+                    ? .init(
+                        text: L10n.SignIn.Expired.message,
+                        showCloseButton: true,
+                        icon: Icon.warning.image,
+                        actionButtonLabel: L10n.SignIn.Button.cta,
+                        autoDismissTime: nil,
+                        onActionTap: { viewModel.didTapSignInAfterExpiry() }
+                    )
+                    : nil
+            },
+            set: { if $0 == nil { viewModel.isSignInExpiryMessageShown = false } }
+        )
     }
 }

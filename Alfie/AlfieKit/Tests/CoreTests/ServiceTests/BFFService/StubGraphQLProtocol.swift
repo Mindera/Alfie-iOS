@@ -4,6 +4,13 @@ final class StubGraphQLProtocol: URLProtocol {
     enum Response {
         case graphQL(String, status: Int = 200)
         case failure(Error)
+
+        static func graphQLFailure(code: String, status: Int) -> Response {
+            .graphQL(
+                #"{"data":null,"errors":[{"message":"failed","extensions":{"code":"\#(code)","status":\#(status)}}]}"#,
+                status: status == 401 ? 401 : 200
+            )
+        }
     }
 
     struct SentRequest {

@@ -2141,6 +2141,17 @@
         }
       }
     },
+    "sign_in.expired.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your sign-in has expired"
+          }
+        }
+      }
+    },
     "sign_in.password.label" : {
       "extractionState" : "manual",
       "localizations" : {

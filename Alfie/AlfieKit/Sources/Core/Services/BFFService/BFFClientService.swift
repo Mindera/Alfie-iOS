@@ -45,8 +45,13 @@ public final class BFFClientService: BFFClientServiceProtocol {
         )
         self.executor = BFFOperationExecutor(
             apolloClient: ApolloClient(networkTransport: transport, store: ApolloStore()),
-            errorReporter: dependencies.errorReporter
+            errorReporter: dependencies.errorReporter,
+            expiredCustomerToken: { [dependencies] in dependencies.expiredCustomerToken }
         )
+    }
+
+    public func onSignInExpiry(_ handler: @escaping (_ customerToken: String) async -> Void) {
+        executor.onSignInExpiry(handler)
     }
 
     // MARK: - BFFClientServiceProtocol
