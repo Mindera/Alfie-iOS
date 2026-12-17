@@ -6,7 +6,7 @@ GitHub issues derived from a Jira ticket. Use the `gh` CLI for all GitHub operat
 ## Flow
 
 1. A Jira ticket `ALFMOB-<id>` exists first.
-2. Grill it (`/grill-with-docs`), then publish the spec and tickets as GitHub issues.
+2. Grill it (the `grill-with-docs` skill), then publish the spec and tickets as GitHub issues.
 3. Branch: `feat/ALFMOB-<id>-<slug>`. Work with no Jira ticket: `feat/gh-<n>-<slug>`, where `<n>` is
    the GitHub issue number.
 
