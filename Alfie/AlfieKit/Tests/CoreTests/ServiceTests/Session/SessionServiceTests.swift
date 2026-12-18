@@ -15,13 +15,18 @@ final class SessionServiceTests: XCTestCase {
     private static let loginMethodOperation = "CustomerLoginMethodQuery"
     private static let logoutOperation = "CustomerLogoutMutation"
 
+    private static let markerKey = "com.alfie.customer.session.marker"
+
     private var store: InMemoryCustomerSessionStore!
+    private var userDefaults: MockUserDefaults!
     private var bffClient: BFFClientService!
     private var sut: SessionService!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         store = InMemoryCustomerSessionStore()
+        userDefaults = .storing()
+        userDefaults.set(true, for: Self.markerKey)
         try makeSUT()
     }
 
@@ -30,6 +35,7 @@ final class SessionServiceTests: XCTestCase {
         sut = nil
         bffClient = nil
         store = nil
+        userDefaults = nil
         try super.tearDownWithError()
     }
 
@@ -307,6 +313,127 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(sut.state, .signedOut)
     }
 
+    // MARK: - Fresh install
+
+    func test_a_stored_sign_in_on_a_fresh_install_starts_signed_out_and_sends_the_api_key() async throws {
+        store.save(.init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey"))
+        userDefaults.remove(for: Self.markerKey)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_stored_sign_in_of_this_install_starts_signed_in_and_sends_the_customer_token() async throws {
+        store.save(.init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey"))
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUT()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_sign_in_after_a_first_launch_with_nothing_stored_survives_a_new_session() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        try makeSUT()
+        let stateAtFirstLaunch = sut.state
+        try await signInAsCasey()
+
+        try makeSUT()
+
+        XCTAssertEqual(stateAtFirstLaunch, .signedOut)
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+    }
+
+    func test_a_fresh_install_over_a_stored_sign_in_announces_no_sign_in_expiry() throws {
+        store.save(.init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey"))
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        var expiryCount = 0
+
+        try makeSUT(notificationCenter: notificationCenter)
+        let subscription = sut.signInExpiryPublisher.sink { expiryCount += 1 }
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(expiryCount, 0)
+        subscription.cancel()
+    }
+
+    func test_a_fresh_install_over_a_stored_sign_in_that_cannot_be_deleted_starts_signed_out_and_sends_the_api_key() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverAStuckStore()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertNil(userDefaults.forcedValueForKey[Self.markerKey])
+    }
+
+    func test_a_stored_sign_in_a_fresh_install_could_not_delete_is_deleted_when_the_app_becomes_active() throws {
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        let stuckStore = try makeSUTOverAStuckStore(notificationCenter: notificationCenter)
+
+        stuckStore.failsDelete = false
+        notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertNil(stuckStore.stored)
+    }
+
+    func test_a_stored_sign_in_a_fresh_install_still_cannot_delete_stays_signed_out_when_the_app_becomes_active() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAStuckStore(notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_stored_sign_in_that_could_not_be_deleted_is_adopted_once_it_proves_to_be_of_this_install() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAStuckStore(notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        userDefaults.set(true, for: Self.markerKey)
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_sign_in_while_an_older_stored_sign_in_awaits_deletion_stays_signed_in_when_the_app_becomes_active() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        let stuckStore = try makeSUTOverAStuckStore(notificationCenter: notificationCenter)
+        stuckStore.failsDelete = false
+        try await signInAsCasey()
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(stuckStore.session?.token, Self.customerToken)
+    }
+
     // MARK: - Sign-in failures
 
     func test_invalid_credentials_throw_invalid_credentials_and_stay_signed_out() async {
@@ -453,6 +580,7 @@ final class SessionServiceTests: XCTestCase {
         sut = SessionService(
             bffClient: bffClient,
             store: store,
+            userDefaults: userDefaults,
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
             notificationCenter: notificationCenter
@@ -468,15 +596,18 @@ final class SessionServiceTests: XCTestCase {
         )
     }
 
+    @discardableResult
     private func makeSUTOverAStuckStore(
         expiresAt: Date = .distantFuture,
-        now: @escaping () -> Date = { .distantPast }
-    ) throws {
+        now: @escaping () -> Date = { .distantPast },
+        notificationCenter: NotificationCenter = .init()
+    ) throws -> FaultyCustomerSessionStore {
         let stuckStore = FaultyCustomerSessionStore(
             session: .init(token: Self.customerToken, expiresAt: expiresAt, displayName: "Casey")
         )
         stuckStore.failsDelete = true
-        try makeSUT(store: stuckStore, now: now)
+        try makeSUT(store: stuckStore, now: now, notificationCenter: notificationCenter)
+        return stuckStore
     }
 
     private func meetSignInExpiryOverAStuckStore(notificationCenter: NotificationCenter = .init()) async throws {
@@ -532,6 +663,7 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
     func save(_ session: StoredCustomerSession) throws {
         if failsSave { throw Failed() }
         stored = session
+        isForgotten = false
     }
 
     func delete() throws {
@@ -542,5 +674,9 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
     func forgetEvenIfDeleteFails() {
         try? delete()
         isForgotten = true
+    }
+
+    func recallForgotten() {
+        isForgotten = false
     }
 }

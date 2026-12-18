@@ -4,35 +4,64 @@ import Model
 import UIKit
 
 public final class SessionService: SessionServiceProtocol {
+    public static let storedSignInMarkerUserDefaultsKey = "com.alfie.customer.session.marker"
+
     public var state: CustomerSessionState { stateSubject.value }
     public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
     public var signInExpiryPublisher: AnyPublisher<Void, Never> { signInExpirySubject.eraseToAnyPublisher() }
 
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
+    private let userDefaults: UserDefaultsProtocol
     private let analytics: AlfieAnalyticsTracker
     private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
     private let signInExpirySubject = PassthroughSubject<Void, Never>()
     private var subscriptions: Set<AnyCancellable> = []
+    private var isStoredSignInUnclaimed: Bool
 
     public init(
         bffClient: BFFClientServiceProtocol,
         store: CustomerSessionStoreProtocol,
+        userDefaults: UserDefaultsProtocol,
         analytics: AlfieAnalyticsTracker,
         now: @escaping () -> Date = Date.init,
         notificationCenter: NotificationCenter = .default
     ) {
         self.bffClient = bffClient
         self.store = store
+        self.userDefaults = userDefaults
         self.analytics = analytics
         self.now = now
+        self.isStoredSignInUnclaimed = !Self.claimStoredSignIn(in: store, userDefaults: userDefaults)
         self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
 
         setupBindings(notificationCenter: notificationCenter)
         bffClient.onSignInExpiry { [weak self] customerToken in
             await self?.expireSignIn(of: customerToken)
         }
+    }
+
+    private static func claimStoredSignIn(
+        in store: CustomerSessionStoreProtocol,
+        userDefaults: UserDefaultsProtocol
+    ) -> Bool {
+        guard !hasStoredSignInMarker(in: userDefaults) else {
+            return true
+        }
+        do {
+            try store.delete()
+        } catch {
+            store.forgetEvenIfDeleteFails()
+            return false
+        }
+        userDefaults.set(true, for: storedSignInMarkerUserDefaultsKey)
+        return true
+    }
+
+    private static func hasStoredSignInMarker(in userDefaults: UserDefaultsProtocol) -> Bool {
+        let marker: Bool? = userDefaults.value(for: storedSignInMarkerUserDefaultsKey)
+        return marker == true
     }
 
     private static func storedState(in store: CustomerSessionStoreProtocol, now: () -> Date) -> CustomerSessionState? {
@@ -50,6 +79,7 @@ public final class SessionService: SessionServiceProtocol {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 self?.expireSignInPastItsDate()
+                self?.claimStoredSignInLeftUnclaimed()
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -74,6 +104,7 @@ public final class SessionService: SessionServiceProtocol {
         try store.save(
             StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName)
         )
+        await claimSavedSignIn()
         await publish(.signedIn(displayName: displayName))
     }
 
@@ -95,6 +126,27 @@ public final class SessionService: SessionServiceProtocol {
             return
         }
         stateSubject.send(stored)
+    }
+
+    private func claimStoredSignInLeftUnclaimed() {
+        guard isStoredSignInUnclaimed else {
+            return
+        }
+        if Self.hasStoredSignInMarker(in: userDefaults) {
+            store.recallForgotten()
+            isStoredSignInUnclaimed = false
+        } else {
+            isStoredSignInUnclaimed = !Self.claimStoredSignIn(in: store, userDefaults: userDefaults)
+        }
+    }
+
+    @MainActor
+    private func claimSavedSignIn() {
+        guard isStoredSignInUnclaimed else {
+            return
+        }
+        userDefaults.set(true, for: Self.storedSignInMarkerUserDefaultsKey)
+        isStoredSignInUnclaimed = false
     }
 
     private func expireSignInPastItsDate() {

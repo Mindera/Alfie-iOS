@@ -30,6 +30,23 @@ final class PlatformDataResetTests: XCTestCase {
         XCTAssertNil(userDefaults.forcedValueForKey["wishlistItems"])
     }
 
+    func test_scheduled_reset_clears_the_stored_sign_in_marker_at_launch() {
+        userDefaults.forcedValueForKey["com.alfie.customer.session.marker"] = true
+        sut.schedule()
+
+        sut.runIfScheduled()
+
+        XCTAssertNil(userDefaults.forcedValueForKey["com.alfie.customer.session.marker"])
+    }
+
+    func test_the_stored_sign_in_marker_is_kept_at_launch_when_no_reset_is_scheduled() {
+        userDefaults.forcedValueForKey["com.alfie.customer.session.marker"] = true
+
+        sut.runIfScheduled()
+
+        XCTAssertEqual(userDefaults.forcedValueForKey["com.alfie.customer.session.marker"] as? Bool, true)
+    }
+
     func test_cart_id_and_wishlist_written_after_saving_an_endpoint_are_cleared_at_the_next_launch() {
         let endpointService = ApiEndpointService(userDefaults: userDefaults) {}
         endpointService.saveApiEndpointAndCloseApp(.dev)

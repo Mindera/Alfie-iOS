@@ -24,4 +24,6 @@ public final class InMemoryCustomerSessionStore: CustomerSessionStoreProtocol {
     public func forgetEvenIfDeleteFails() {
         delete()
     }
+
+    public func recallForgotten() {}
 }
