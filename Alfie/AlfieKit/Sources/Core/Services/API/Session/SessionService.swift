@@ -18,7 +18,7 @@ public final class SessionService: SessionServiceProtocol {
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
     private let signInExpirySubject = PassthroughSubject<Void, Never>()
     private var subscriptions: Set<AnyCancellable> = []
-    private var isStoredSignInUnclaimed: Bool
+    private var isStoredSignInDeletePending: Bool
 
     public init(
         bffClient: BFFClientServiceProtocol,
@@ -33,30 +33,19 @@ public final class SessionService: SessionServiceProtocol {
         self.userDefaults = userDefaults
         self.analytics = analytics
         self.now = now
-        self.isStoredSignInUnclaimed = !Self.claimStoredSignIn(in: store, userDefaults: userDefaults)
-        self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
+        self.isStoredSignInDeletePending = !Self.hasStoredSignInMarker(in: userDefaults)
+        self.stateSubject = .init(.signedOut)
 
+        if isStoredSignInDeletePending {
+            deleteStoredSignInOfAnotherInstall()
+        }
+        if let stored = Self.storedState(in: store, now: now) {
+            stateSubject.send(stored)
+        }
         setupBindings(notificationCenter: notificationCenter)
         bffClient.onSignInExpiry { [weak self] customerToken in
             await self?.expireSignIn(of: customerToken)
         }
-    }
-
-    private static func claimStoredSignIn(
-        in store: CustomerSessionStoreProtocol,
-        userDefaults: UserDefaultsProtocol
-    ) -> Bool {
-        guard !hasStoredSignInMarker(in: userDefaults) else {
-            return true
-        }
-        do {
-            try store.delete()
-        } catch {
-            store.forgetEvenIfDeleteFails()
-            return false
-        }
-        userDefaults.set(true, for: storedSignInMarkerUserDefaultsKey)
-        return true
     }
 
     private static func hasStoredSignInMarker(in userDefaults: UserDefaultsProtocol) -> Bool {
@@ -79,7 +68,7 @@ public final class SessionService: SessionServiceProtocol {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 self?.expireSignInPastItsDate()
-                self?.claimStoredSignInLeftUnclaimed()
+                self?.retryPendingDeleteOfStoredSignIn()
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -101,11 +90,18 @@ public final class SessionService: SessionServiceProtocol {
         let token = try await bffClient.customerLoginWithPassword(email: email, password: password)
         let displayName = try await bffClient.me(authorizedBy: token).displayName
 
-        try store.save(
+        try await keep(
             StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName)
         )
-        await claimSavedSignIn()
-        await publish(.signedIn(displayName: displayName))
+    }
+
+    @MainActor
+    private func keep(_ signIn: StoredCustomerSession) throws {
+        try store.save(signIn)
+        if isStoredSignInDeletePending {
+            writeStoredSignInMarker()
+        }
+        publish(.signedIn(displayName: signIn.displayName))
     }
 
     @MainActor
@@ -128,25 +124,30 @@ public final class SessionService: SessionServiceProtocol {
         stateSubject.send(stored)
     }
 
-    private func claimStoredSignInLeftUnclaimed() {
-        guard isStoredSignInUnclaimed else {
+    private func retryPendingDeleteOfStoredSignIn() {
+        guard isStoredSignInDeletePending else {
             return
         }
         if Self.hasStoredSignInMarker(in: userDefaults) {
             store.recallForgotten()
-            isStoredSignInUnclaimed = false
+            isStoredSignInDeletePending = false
         } else {
-            isStoredSignInUnclaimed = !Self.claimStoredSignIn(in: store, userDefaults: userDefaults)
+            deleteStoredSignInOfAnotherInstall()
         }
     }
 
-    @MainActor
-    private func claimSavedSignIn() {
-        guard isStoredSignInUnclaimed else {
-            return
+    private func deleteStoredSignInOfAnotherInstall() {
+        do {
+            try store.delete()
+            writeStoredSignInMarker()
+        } catch {
+            store.forgetEvenIfDeleteFails()
         }
+    }
+
+    private func writeStoredSignInMarker() {
         userDefaults.set(true, for: Self.storedSignInMarkerUserDefaultsKey)
-        isStoredSignInUnclaimed = false
+        isStoredSignInDeletePending = false
     }
 
     private func expireSignInPastItsDate() {
