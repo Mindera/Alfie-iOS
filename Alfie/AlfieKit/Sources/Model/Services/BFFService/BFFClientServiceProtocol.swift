@@ -29,6 +29,8 @@ public protocol BFFClientServiceProtocol {
     func getCart(cartId: String) async throws -> Cart
     func customerLoginMethod() async throws -> SignInMethod
     func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken
+    func customerLoginStart() async throws -> URL
+    func customerLoginComplete(code: String, state: String) async throws -> CustomerSessionToken
     func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer
     func customerLogout(token: String) async throws
     /// `handler` is awaited, before the failed call throws, with each customer token whose sign-in

@@ -72,7 +72,16 @@ final class ServiceProvider: ServiceProviderProtocol {
             dependencies: bffDependencies,
             log: log
         )
-        sessionService = SessionService(bffClient: bffClient, store: customerSessionStore, analytics: analytics)
+        sessionService = SessionService(
+            bffClient: bffClient,
+            store: customerSessionStore,
+            hostedSignInPage: WebAuthenticationHostedSignInPage(
+                callbackHost: ThemedURL.webSiteHost,
+                callbackPath: ThemedURL.appSignInCallbackPath,
+                log: log
+            ),
+            analytics: analytics
+        )
         authenticationService = AuthenticationService(sessionService: sessionService)
 
         var providers: [ConfigurationProviderProtocol] = [LocalConfigurationProvider()]

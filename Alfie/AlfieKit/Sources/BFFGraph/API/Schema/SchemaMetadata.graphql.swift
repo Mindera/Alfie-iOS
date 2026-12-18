@@ -34,6 +34,7 @@ public extension BFFGraphAPI {
       case "CartItem": return BFFGraphAPI.Objects.CartItem
       case "CartTotals": return BFFGraphAPI.Objects.CartTotals
       case "CategoryPriceRange": return BFFGraphAPI.Objects.CategoryPriceRange
+      case "CustomerLoginStart": return BFFGraphAPI.Objects.CustomerLoginStart
       case "CustomerSessionToken": return BFFGraphAPI.Objects.CustomerSessionToken
       case "Image": return BFFGraphAPI.Objects.Image
       case "Inventory": return BFFGraphAPI.Objects.Inventory

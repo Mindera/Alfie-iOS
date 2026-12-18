@@ -46,6 +46,48 @@ public extension BFFClientService {
         }
     }
 
+    func customerLoginStart() async throws -> URL {
+        log.info("customerLoginStart →")
+
+        do {
+            let response = try await executor.perform(BFFGraphAPI.CustomerLoginStartMutation())
+            guard let url = URL(string: response.customerLoginStart.fragments.customerLoginStartFragment.url) else {
+                log.error("customerLoginStart ← unreadable url")
+                throw BFFRequestError(type: .generic)
+            }
+
+            log.info("customerLoginStart ← started")
+
+            return url
+        } catch {
+            log.error("customerLoginStart failed: \((error as? BFFRequestError)?.type ?? .generic)")
+            throw error
+        }
+    }
+
+    func customerLoginComplete(code: String, state: String) async throws -> CustomerSessionToken {
+        log.info("customerLoginComplete →")
+
+        do {
+            let response = try await executor.perform(
+                BFFGraphAPI.CustomerLoginCompleteMutation(code: code, state: state),
+                mapError: { $0.mappingLoginStateMismatch() }
+            )
+            let fragment = response.customerLoginComplete.fragments.customerSessionTokenFragment
+            guard let token = fragment.convertToCustomerSessionToken() else {
+                log.error("customerLoginComplete ← unreadable expiresAt")
+                throw BFFRequestError(type: .generic)
+            }
+
+            log.info("customerLoginComplete ← signed in")
+
+            return token
+        } catch {
+            log.error("customerLoginComplete failed: \((error as? BFFRequestError)?.type ?? .generic)")
+            throw error
+        }
+    }
+
     func me(authorizedBy token: CustomerSessionToken?) async throws -> Customer {
         log.info("me →")
 

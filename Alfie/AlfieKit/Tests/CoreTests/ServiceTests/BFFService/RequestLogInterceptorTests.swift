@@ -65,6 +65,19 @@ final class RequestLogInterceptorTests: XCTestCase {
         XCTAssertFalse(loggedMessages.contains { $0.contains("secret-password") })
     }
 
+    func test_the_hosted_sign_in_code_and_state_are_not_written_to_the_log() {
+        let request = InterceptorTestHelpers.makeRequest(
+            for: BFFGraphAPI.CustomerLoginCompleteMutation(code: "returned-code", state: "returned-state")
+        )
+
+        makeSut().interceptAsync(chain: chain, request: request, response: nil) { _ in }
+
+        XCTAssertEqual(loggedMessages.count, 1)
+        XCTAssertTrue(loggedMessages.contains { $0.contains("CustomerLoginCompleteMutation") })
+        XCTAssertFalse(loggedMessages.contains { $0.contains("returned-code") })
+        XCTAssertFalse(loggedMessages.contains { $0.contains("returned-state") })
+    }
+
     private func makeSut() -> RequestLogInterceptor {
         RequestLogInterceptor(log: mockLogger)
     }

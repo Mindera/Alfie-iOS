@@ -9,6 +9,8 @@ final class ResponseLogInterceptor: ApolloInterceptor {
     }
 
     static let customerDataOperations: Set<String> = [
+        BFFGraphAPI.CustomerLoginCompleteMutation.operationName,
+        BFFGraphAPI.CustomerLoginStartMutation.operationName,
         BFFGraphAPI.CustomerLoginWithPasswordMutation.operationName,
         BFFGraphAPI.MeQuery.operationName,
     ]
