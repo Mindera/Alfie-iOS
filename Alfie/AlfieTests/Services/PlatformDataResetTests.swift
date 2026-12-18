@@ -4,6 +4,8 @@ import XCTest
 @testable import Alfie
 
 final class PlatformDataResetTests: XCTestCase {
+    private static let markerKey = "com.alfie.customer.session.marker"
+
     private var userDefaults: MockUserDefaults!
     private var sut: PlatformDataReset!
 
@@ -28,6 +30,23 @@ final class PlatformDataResetTests: XCTestCase {
 
         XCTAssertNil(userDefaults.forcedValueForKey["cartId"])
         XCTAssertNil(userDefaults.forcedValueForKey["wishlistItems"])
+    }
+
+    func test_scheduled_reset_clears_the_stored_sign_in_marker_at_launch() {
+        userDefaults.forcedValueForKey[Self.markerKey] = true
+        sut.schedule()
+
+        sut.runIfScheduled()
+
+        XCTAssertNil(userDefaults.forcedValueForKey[Self.markerKey])
+    }
+
+    func test_the_stored_sign_in_marker_is_kept_at_launch_when_no_reset_is_scheduled() {
+        userDefaults.forcedValueForKey[Self.markerKey] = true
+
+        sut.runIfScheduled()
+
+        XCTAssertEqual(userDefaults.forcedValueForKey[Self.markerKey] as? Bool, true)
     }
 
     func test_cart_id_and_wishlist_written_after_saving_an_endpoint_are_cleared_at_the_next_launch() {

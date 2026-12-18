@@ -9,6 +9,7 @@ class CustomerSessionIntegrationTestCase: IntegrationTestCase {
     private(set) var session: SessionService!
     private(set) var signInExpiryCount = 0
     private var signInExpirySubscription: AnyCancellable?
+    private let userDefaults = MockUserDefaults.storing()
 
     override func setUp() async throws {
         try await super.setUp()
@@ -23,6 +24,7 @@ class CustomerSessionIntegrationTestCase: IntegrationTestCase {
         session = SessionService(
             bffClient: sut,
             store: customerSessionStore,
+            userDefaults: userDefaults,
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker()
         )
         signInExpirySubscription = session.signInExpiryPublisher.sink { [unowned self] in signInExpiryCount += 1 }

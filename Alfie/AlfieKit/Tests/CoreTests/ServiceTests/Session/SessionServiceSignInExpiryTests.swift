@@ -10,8 +10,10 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
     private static let apiKey = "api-key"
     private static let customerToken = "customer-token"
     private static let expiresAt = Date(timeIntervalSince1970: 1_800_000_000)
+    private static let markerKey = "com.alfie.customer.session.marker"
 
     private var store: InMemoryCustomerSessionStore!
+    private var userDefaults: MockUserDefaults!
     private var bffClient: BFFClientService!
     private var sut: SessionService!
     private var now: Date!
@@ -23,6 +25,8 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         try super.setUpWithError()
         now = Self.expiresAt.addingTimeInterval(-60)
         expiryCount = 0
+        userDefaults = .storing()
+        userDefaults.set(true, for: Self.markerKey)
         store = InMemoryCustomerSessionStore(
             session: .init(token: Self.customerToken, expiresAt: Self.expiresAt, displayName: "Casey")
         )
@@ -35,6 +39,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         sut = nil
         bffClient = nil
         store = nil
+        userDefaults = nil
         now = nil
         expiryCount = nil
         try super.tearDownWithError()
@@ -187,6 +192,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         sut = SessionService(
             bffClient: bffClient,
             store: store,
+            userDefaults: userDefaults,
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
             notificationCenter: notificationCenter

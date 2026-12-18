@@ -58,6 +58,10 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         }
     }
 
+    public func recallForgotten() {
+        lock.withLock { hasLoaded = false }
+    }
+
     // MARK: - Private
 
     private var itemQuery: [String: Any] {

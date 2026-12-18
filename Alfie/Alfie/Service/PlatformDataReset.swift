@@ -1,3 +1,4 @@
+import Core
 import Model
 
 struct PlatformDataReset {
@@ -17,6 +18,7 @@ struct PlatformDataReset {
 
         userDefaults.remove(for: StorageKey.cartId.rawValue)
         userDefaults.remove(for: StorageKey.wishlistItems.rawValue)
+        userDefaults.remove(for: SessionService.storedSignInMarkerUserDefaultsKey)
         userDefaults.remove(for: Self.pendingUserDefaultsKey)
     }
 }
