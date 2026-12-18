@@ -1,3 +1,4 @@
+import AlicerceLogging
 import AuthenticationServices
 import Model
 import UIKit
@@ -6,12 +7,14 @@ import UIKit
 public final class WebAuthenticationHostedSignInPage: NSObject, HostedSignInPageProtocol {
     private let callbackHost: String
     private let callbackPath: String
+    private let log: Logger
     private var session: ASWebAuthenticationSession?
     private var continuation: CheckedContinuation<URL?, Error>?
 
-    public nonisolated init(callbackHost: String, callbackPath: String) {
+    public nonisolated init(callbackHost: String, callbackPath: String, log: Logger) {
         self.callbackHost = callbackHost
         self.callbackPath = callbackPath
+        self.log = log
     }
 
     public func open(_ url: URL) async throws -> URL? {
@@ -42,22 +45,11 @@ public final class WebAuthenticationHostedSignInPage: NSObject, HostedSignInPage
         self.continuation = nil
         session = nil
 
-        if let callback {
-            continuation.resume(returning: callback)
-        } else if let error, Self.isClosedByShopper(error) {
-            continuation.resume(returning: nil)
-        } else {
-            continuation.resume(throwing: error ?? ASWebAuthenticationSessionError(.presentationContextInvalid))
+        let result = WebAuthenticationOutcome.result(callback: callback, error: error)
+        if case .failure(let failure) = result {
+            log.error("hosted sign-in page failed: \(failure)")
         }
-    }
-
-    /// The system also reports a callback domain the app is not associated with as `canceledLogin`,
-    /// telling it apart only by a failure reason.
-    private static func isClosedByShopper(_ error: Error) -> Bool {
-        let error = error as NSError
-        return error.domain == ASWebAuthenticationSessionErrorDomain
-            && error.code == ASWebAuthenticationSessionError.canceledLogin.rawValue
-            && error.localizedFailureReason == nil
+        continuation.resume(with: result)
     }
 }
 

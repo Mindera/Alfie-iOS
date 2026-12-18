@@ -55,11 +55,15 @@ final class SessionServiceHostedSignInTests: XCTestCase {
     func test_hosted_sign_in_opens_the_page_the_bff_started() async throws {
         stubStart()
         stubSuccessfulCompletion()
-        shopperReturns(on: "\(Self.callback)?code=returned-code&state=returned-state")
+        var openedPages: [String] = []
+        hostedSignInPage.onOpenCalled = { page in
+            openedPages.append(page.absoluteString)
+            return URL(string: "\(Self.callback)?code=returned-code&state=returned-state")
+        }
 
         try await sut.signInOnHostedPage()
 
-        XCTAssertEqual(hostedSignInPage.openedURLs.map(\.absoluteString), [Self.platformPage])
+        XCTAssertEqual(openedPages, [Self.platformPage])
     }
 
     func test_hosted_sign_in_completes_with_the_code_and_state_of_the_callback_then_asks_me() async throws {
@@ -141,11 +145,16 @@ final class SessionServiceHostedSignInTests: XCTestCase {
             to: Self.startOperation,
             with: .graphQL(#"{"data":null,"errors":[{"message":"no","extensions":{"code":"BAD_REQUEST"}}]}"#)
         )
+        var openedPages: [URL] = []
+        hostedSignInPage.onOpenCalled = { page in
+            openedPages.append(page)
+            return nil
+        }
 
         let error = await hostedSignInError()
 
         XCTAssertEqual(error?.type, .generic)
-        XCTAssertEqual(hostedSignInPage.openedURLs, [])
+        XCTAssertEqual(openedPages, [])
         XCTAssertEqual(sut.state, .signedOut)
     }
 

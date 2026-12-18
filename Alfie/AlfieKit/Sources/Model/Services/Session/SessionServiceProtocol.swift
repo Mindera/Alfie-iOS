@@ -9,7 +9,7 @@ public protocol SessionServiceProtocol {
 
     func signInMethod() async throws -> SignInMethod
     func signIn(email: String, password: String) async throws
-    /// Returns still signed out when the Shopper closes the platform's page.
+    /// Returns without signing in when the Shopper closes the platform's page.
     func signInOnHostedPage() async throws
     @MainActor
     func signOut() async throws

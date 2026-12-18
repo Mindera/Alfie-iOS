@@ -77,7 +77,8 @@ final class ServiceProvider: ServiceProviderProtocol {
             store: customerSessionStore,
             hostedSignInPage: WebAuthenticationHostedSignInPage(
                 callbackHost: ThemedURL.webSiteHost,
-                callbackPath: ThemedURL.appSignInCallbackPath
+                callbackPath: ThemedURL.appSignInCallbackPath,
+                log: log
             ),
             analytics: analytics
         )
