@@ -336,10 +336,10 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(sut.state, .signedOut)
     }
 
-    func test_a_sign_in_after_a_first_launch_with_nothing_stored_is_still_there_in_a_new_session() async throws {
+    func test_a_sign_in_stored_after_a_first_launch_with_nothing_stored_is_still_there_in_a_new_session() throws {
         userDefaults.remove(for: Self.markerKey)
         try makeSUT()
-        try await signInAsCasey()
+        store.save(.init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey"))
 
         try makeSUT()
 
@@ -392,6 +392,21 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertNil(userDefaults.forcedValueForKey[Self.markerKey])
     }
 
+    func test_a_stored_sign_in_a_fresh_install_could_not_delete_is_deleted_when_the_app_becomes_active() async throws {
+        userDefaults.remove(for: Self.markerKey)
+        let notificationCenter = NotificationCenter()
+        let stuckStore = try makeSUTOverAStuckStore(notificationCenter: notificationCenter)
+        stuckStore.failsDelete = false
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertNil(stuckStore.stored)
+        XCTAssertEqual(userDefaults.forcedValueForKey[Self.markerKey] as? Bool, true)
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
     func test_a_stored_sign_in_deleted_when_the_app_became_active_is_not_there_in_a_new_session() async throws {
         userDefaults.remove(for: Self.markerKey)
         let notificationCenter = NotificationCenter()
@@ -400,7 +415,6 @@ final class SessionServiceTests: XCTestCase {
         await MainActor.run {
             notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         }
-        userDefaults.set(true, for: Self.markerKey)
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
 
         try makeSUT(store: stuckStore)
