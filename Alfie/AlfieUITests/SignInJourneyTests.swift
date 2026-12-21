@@ -24,7 +24,6 @@ final class SignInJourneyTests: AlfieUITestCase {
         XCTContext.runActivity(named: "The right password signs the Customer in") { _ in
             signIn.replacePassword(with: SeedAnchors.Customers.password)
             waitFor(account.signOutRow, timeout: .bffWrite, "Signing in should close the form and offer Sign out")
-            signIn.declineSavingPasswordIfAsked()
             waitFor(account.greeting, "A signed-in Customer should be greeted")
             XCTAssertTrue(
                 account.greeting.label.contains(SeedAnchors.Customers.Default.firstName),

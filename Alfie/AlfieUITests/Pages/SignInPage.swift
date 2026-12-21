@@ -26,20 +26,7 @@ final class SignInPage {
         app.staticTexts[AccessibilityID.SignIn.failureLabel]
     }
 
-    /// iOS's own sheet, shown over the app after a password sign-in; the app is pinned to `en`.
-    var savePasswordDeclineButton: XCUIElement {
-        app.buttons["Not Now"]
-    }
-
     // MARK: - Actions
-
-    @discardableResult
-    func declineSavingPasswordIfAsked(timeout: TimeInterval = 3) -> Self {
-        if savePasswordDeclineButton.waitForExistence(timeout: timeout) {
-            savePasswordDeclineButton.tap()
-        }
-        return self
-    }
 
     @discardableResult
     func signIn(email: String, password: String) -> Self {
