@@ -3,8 +3,8 @@ import AuthenticationServices
 import XCTest
 
 final class WebAuthenticationOutcomeTests: XCTestCase {
-    private static let canceledLogin = 1
-    private static let presentationContextInvalid = 3
+    private static let canceledLogin = ASWebAuthenticationSessionError.canceledLogin.rawValue
+    private static let presentationContextInvalid = ASWebAuthenticationSessionError.presentationContextInvalid.rawValue
 
     func test_a_callback_is_returned() throws {
         let callback = try XCTUnwrap(URL(string: "https://alfie-web.labs.mindera.com/app/sign-in/callback?code=c"))
