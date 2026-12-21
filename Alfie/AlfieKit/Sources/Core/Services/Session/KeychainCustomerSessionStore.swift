@@ -58,6 +58,13 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         }
     }
 
+    public func forgetWithoutDeleting() {
+        lock.withLock {
+            cached = nil
+            hasLoaded = true
+        }
+    }
+
     public func recallForgotten() {
         lock.withLock { hasLoaded = false }
     }

@@ -193,6 +193,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
             bffClient: bffClient,
             store: store,
             userDefaults: userDefaults,
+            isProtectedDataAvailable: { true },
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
             notificationCenter: notificationCenter

@@ -25,6 +25,7 @@ class CustomerSessionIntegrationTestCase: IntegrationTestCase {
             bffClient: sut,
             store: customerSessionStore,
             userDefaults: userDefaults,
+            isProtectedDataAvailable: { true },
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker()
         )
         signInExpirySubscription = session.signInExpiryPublisher.sink { [unowned self] in signInExpiryCount += 1 }

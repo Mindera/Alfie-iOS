@@ -524,6 +524,71 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer customer-token")
     }
 
+    // MARK: - Launch before first unlock
+
+    /// Before first unlock UserDefaults reads as empty, so a missing marker proves nothing (#313, story 10).
+    func test_a_launch_before_first_unlock_deletes_nothing_and_leaves_the_marker_unwritten() throws {
+        let lockedStore = try makeSUTBeforeFirstUnlock()
+
+        XCTAssertEqual(lockedStore.stored?.token, Self.customerToken)
+        XCTAssertNil(userDefaults.forcedValueForKey[Self.markerKey])
+    }
+
+    func test_a_launch_before_first_unlock_starts_signed_out_and_sends_the_api_key() async throws {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        _ = try makeSUTBeforeFirstUnlock()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_sign_in_of_this_install_is_kept_when_the_app_becomes_active_after_a_launch_before_first_unlock() async throws {
+        let notificationCenter = NotificationCenter()
+        let lockedStore = try makeSUTBeforeFirstUnlock(notificationCenter: notificationCenter)
+        userDefaults.set(true, for: Self.markerKey)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(lockedStore.stored?.token, Self.customerToken)
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_sign_in_of_another_install_is_deleted_when_the_app_becomes_active_after_a_launch_before_first_unlock() async throws {
+        let notificationCenter = NotificationCenter()
+        let lockedStore = try makeSUTBeforeFirstUnlock(notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertNil(lockedStore.stored)
+        XCTAssertEqual(userDefaults.forcedValueForKey[Self.markerKey] as? Bool, true)
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_becoming_active_while_still_before_first_unlock_deletes_nothing_and_leaves_the_marker_unwritten() async throws {
+        let notificationCenter = NotificationCenter()
+        let lockedStore = try makeSUTBeforeFirstUnlock(notificationCenter: notificationCenter, unlocksAfterLaunch: false)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertEqual(lockedStore.stored?.token, Self.customerToken)
+        XCTAssertNil(userDefaults.forcedValueForKey[Self.markerKey])
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
     // MARK: - Sign-in failures
 
     func test_invalid_credentials_throw_invalid_credentials_and_stay_signed_out() async {
@@ -663,7 +728,8 @@ final class SessionServiceTests: XCTestCase {
     private func makeSUT(
         store: CustomerSessionStoreProtocol? = nil,
         now: @escaping () -> Date = { .distantPast },
-        notificationCenter: NotificationCenter = .init()
+        notificationCenter: NotificationCenter = .init(),
+        isProtectedDataAvailable: @escaping () -> Bool = { true }
     ) throws {
         let store = store ?? self.store!
         bffClient = try .overStubbedGraphQL(apiKey: Self.apiKey, customerSessionStore: store, now: now)
@@ -671,6 +737,7 @@ final class SessionServiceTests: XCTestCase {
             bffClient: bffClient,
             store: store,
             userDefaults: userDefaults,
+            isProtectedDataAvailable: isProtectedDataAvailable,
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
             notificationCenter: notificationCenter
@@ -698,6 +765,20 @@ final class SessionServiceTests: XCTestCase {
         stuckStore.failsDelete = true
         try makeSUT(store: stuckStore, now: now, notificationCenter: notificationCenter)
         return stuckStore
+    }
+
+    private func makeSUTBeforeFirstUnlock(
+        notificationCenter: NotificationCenter = .init(),
+        unlocksAfterLaunch: Bool = true
+    ) throws -> FaultyCustomerSessionStore {
+        let lockedStore = FaultyCustomerSessionStore(
+            session: .init(token: Self.customerToken, expiresAt: .distantFuture, displayName: "Casey")
+        )
+        userDefaults.remove(for: Self.markerKey)
+        var isUnlocked = false
+        try makeSUT(store: lockedStore, notificationCenter: notificationCenter, isProtectedDataAvailable: { isUnlocked })
+        isUnlocked = unlocksAfterLaunch
+        return lockedStore
     }
 
     private func meetSignInExpiryOverAStuckStore(notificationCenter: NotificationCenter = .init()) async throws {
@@ -765,6 +846,10 @@ private final class FaultyCustomerSessionStore: CustomerSessionStoreProtocol {
 
     func forgetEvenIfDeleteFails() {
         try? delete()
+        isForgotten = true
+    }
+
+    func forgetWithoutDeleting() {
         isForgotten = true
     }
 

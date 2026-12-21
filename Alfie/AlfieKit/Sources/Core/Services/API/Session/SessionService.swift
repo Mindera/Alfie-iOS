@@ -13,6 +13,7 @@ public final class SessionService: SessionServiceProtocol {
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
     private let userDefaults: UserDefaultsProtocol
+    private let isProtectedDataAvailable: () -> Bool
     private let analytics: AlfieAnalyticsTracker
     private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
@@ -24,6 +25,7 @@ public final class SessionService: SessionServiceProtocol {
         bffClient: BFFClientServiceProtocol,
         store: CustomerSessionStoreProtocol,
         userDefaults: UserDefaultsProtocol,
+        isProtectedDataAvailable: @escaping () -> Bool,
         analytics: AlfieAnalyticsTracker,
         now: @escaping () -> Date = Date.init,
         notificationCenter: NotificationCenter = .default
@@ -31,13 +33,18 @@ public final class SessionService: SessionServiceProtocol {
         self.bffClient = bffClient
         self.store = store
         self.userDefaults = userDefaults
+        self.isProtectedDataAvailable = isProtectedDataAvailable
         self.analytics = analytics
         self.now = now
         self.isStoredSignInDeletePending = !Self.hasStoredSignInMarker(in: userDefaults)
         self.stateSubject = .init(.signedOut)
 
         if isStoredSignInDeletePending {
-            deleteStoredSignInOfAnotherInstall()
+            if isProtectedDataAvailable() {
+                deleteStoredSignInOfAnotherInstall()
+            } else {
+                store.forgetWithoutDeleting()
+            }
         }
         if let stored = Self.storedState(in: store, now: now) {
             stateSubject.send(stored)
@@ -68,7 +75,7 @@ public final class SessionService: SessionServiceProtocol {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 self?.expireSignInPastItsDate()
-                self?.retryPendingDeleteOfStoredSignIn()
+                MainActor.assumeIsolated { self?.decidePendingDeleteOfStoredSignIn() }
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -124,8 +131,11 @@ public final class SessionService: SessionServiceProtocol {
         stateSubject.send(stored)
     }
 
-    private func retryPendingDeleteOfStoredSignIn() {
-        guard isStoredSignInDeletePending else {
+    /// Before first unlock UserDefaults reads as empty, so a missing marker only counts once
+    /// protected data is available.
+    @MainActor
+    private func decidePendingDeleteOfStoredSignIn() {
+        guard isStoredSignInDeletePending, isProtectedDataAvailable() else {
             return
         }
         if Self.hasStoredSignInMarker(in: userDefaults) {

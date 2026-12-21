@@ -7,6 +7,7 @@ import Model
 import Mocks
 #endif
 import Network
+import UIKit
 import Utils
 
 final class ServiceProvider: ServiceProviderProtocol {
@@ -76,6 +77,7 @@ final class ServiceProvider: ServiceProviderProtocol {
             bffClient: bffClient,
             store: customerSessionStore,
             userDefaults: userDefaults,
+            isProtectedDataAvailable: { MainActor.assumeIsolated { UIApplication.shared.isProtectedDataAvailable } },
             analytics: analytics
         )
         authenticationService = AuthenticationService(sessionService: sessionService)
