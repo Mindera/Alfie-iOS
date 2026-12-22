@@ -34,7 +34,7 @@ final class ServiceProvider: ServiceProviderProtocol {
     init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
         let installIdentity = InstallIdentity(file: InstallIdentityFile(), log: log)
-        PlatformDataReset(userDefaults: userDefaults).runIfScheduled()
+        PlatformDataReset(userDefaults: userDefaults).runIfScheduled(resetting: installIdentity)
         self.apiEndpointService = ApiEndpointService(
             userDefaults: userDefaults,
             usesStoredEndpoint: !isUITest,
