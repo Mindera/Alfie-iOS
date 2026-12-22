@@ -3,6 +3,7 @@ import Combine
 import Foundation
 import Mocks
 import Model
+import Security
 import UIKit
 import XCTest
 
@@ -15,13 +16,20 @@ final class SessionServiceTests: XCTestCase {
     private static let loginMethodOperation = "CustomerLoginMethodQuery"
     private static let logoutOperation = "CustomerLogoutMutation"
 
+    private static let thisInstall = "11111111-1111-1111-1111-111111111111"
+    private static let anotherInstall = "22222222-2222-2222-2222-222222222222"
+
     private var store: InMemoryCustomerSessionStore!
+    private var keychain: MockKeychain!
+    private var installIdFile: MockInstallIdentityFile!
     private var bffClient: BFFClientService!
     private var sut: SessionService!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         store = InMemoryCustomerSessionStore()
+        keychain = .storing()
+        installIdFile = .storing(Self.thisInstall)
         try makeSUT()
     }
 
@@ -30,6 +38,8 @@ final class SessionServiceTests: XCTestCase {
         sut = nil
         bffClient = nil
         store = nil
+        keychain = nil
+        installIdFile = nil
         try super.tearDownWithError()
     }
 
@@ -307,6 +317,228 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(sut.state, .signedOut)
     }
 
+    // MARK: - Fresh install
+
+    /// iOS keeps Keychain items when an app is deleted; the install id goes with the app (#313).
+    func test_a_stored_sign_in_of_a_deleted_install_starts_signed_out_and_sends_the_api_key() async throws {
+        keychain.item = Self.keychainItem(installId: Self.anotherInstall)
+        installIdFile.contents = nil
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverTheKeychain()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertNil(keychain.item)
+    }
+
+    func test_a_stored_sign_in_of_this_install_starts_signed_in_and_sends_the_customer_token() async throws {
+        keychain.item = Self.keychainItem(installId: Self.thisInstall)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverTheKeychain()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_sign_in_on_a_fresh_install_is_still_there_in_a_new_session() async throws {
+        installIdFile.contents = nil
+        try makeSUTOverTheKeychain()
+        try await signInAsCasey()
+
+        try makeSUTOverTheKeychain()
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+    }
+
+    func test_a_stored_sign_in_from_before_the_install_id_starts_signed_out_and_sends_the_api_key() async throws {
+        keychain.item = Data(#"{"token":"customer-token","expiresAt":64092211200,"displayName":"Casey"}"#.utf8)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverTheKeychain()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertNil(keychain.item)
+    }
+
+    func test_a_fresh_install_over_a_stored_sign_in_announces_no_sign_in_expiry_and_ends_no_session_at_the_bff() async throws {
+        keychain.item = Self.keychainItem(installId: Self.anotherInstall)
+        let notificationCenter = NotificationCenter()
+        var expiryCount = 0
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
+        let subscription = sut.signInExpiryPublisher.sink { expiryCount += 1 }
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(expiryCount, 0)
+        XCTAssertEqual(StubGraphQLProtocol.requestCount, 1)
+        subscription.cancel()
+    }
+
+    func test_a_stored_sign_in_of_another_install_that_cannot_be_deleted_starts_signed_out_and_sends_the_api_key() async throws {
+        keychain.item = Self.keychainItem(installId: Self.anotherInstall)
+        keychain.onDeleteCalled = { _ in errSecInteractionNotAllowed }
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverTheKeychain()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+    }
+
+    func test_a_stored_sign_in_of_another_install_that_could_not_be_deleted_is_deleted_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAnUndeletableSignInOfAnotherInstall(notificationCenter: notificationCenter)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertNil(keychain.item)
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_a_stored_sign_in_of_another_install_that_could_not_be_deleted_is_deleted_when_protected_data_becomes_available() async throws {
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAnUndeletableSignInOfAnotherInstall(notificationCenter: notificationCenter)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        }
+
+        XCTAssertNil(keychain.item)
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
+    func test_a_sign_in_over_one_of_another_install_that_cannot_be_deleted_stays_signed_in_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAnUndeletableSignInOfAnotherInstall(notificationCenter: notificationCenter)
+        try await signInAsCasey()
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer customer-token")
+    }
+
+    func test_a_failed_sign_in_save_does_not_make_the_sign_in_of_another_install_adoptable_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        keychain.item = Self.keychainItem(installId: Self.anotherInstall)
+        keychain.onDeleteCalled = { _ in errSecInteractionNotAllowed }
+        keychain.onUpdateCalled = { _, _ in errSecInteractionNotAllowed }
+        try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
+        try? await signInAsCasey()
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
+    }
+
+    // MARK: - Launch on a locked device
+
+    /// A launch before first unlock cannot read the Keychain: that is no fresh install (#313, story 10).
+    func test_a_launch_that_cannot_read_the_keychain_starts_signed_out_sends_the_api_key_and_deletes_nothing() async throws {
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverAKeychainThatCannotBeRead()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertEqual(keychain.item, Self.keychainItem(installId: Self.thisInstall))
+    }
+
+    func test_a_sign_in_the_keychain_could_not_hand_over_at_launch_is_adopted_when_protected_data_becomes_available() async throws {
+        let notificationCenter = NotificationCenter()
+        let unlock = try makeSUTOverAKeychainThatCannotBeRead(notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        unlock()
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_sign_in_the_keychain_still_cannot_hand_over_stays_signed_out_and_undeleted_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        try makeSUTOverAKeychainThatCannotBeRead(notificationCenter: notificationCenter)
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(keychain.item, Self.keychainItem(installId: Self.thisInstall))
+    }
+
+    /// A locked device can report an item that is there as not found.
+    func test_a_sign_in_the_keychain_reported_as_not_found_at_launch_is_adopted_when_the_app_becomes_active() async throws {
+        let notificationCenter = NotificationCenter()
+        let unlock = try makeSUTOverAKeychainThatCannotBeRead(status: errSecItemNotFound, notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        unlock()
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
+    func test_a_launch_that_cannot_read_the_install_id_starts_signed_out_sends_the_api_key_and_deletes_and_mints_nothing() async throws {
+        var mintCount = 0
+        installIdFile.onWriteCalled = { _ in mintCount += 1 }
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+
+        try makeSUTOverAnInstallIdThatCannotBeRead()
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertEqual(keychain.item, Self.keychainItem(installId: Self.thisInstall))
+        XCTAssertEqual(mintCount, 0)
+    }
+
+    func test_a_sign_in_is_adopted_when_protected_data_becomes_available_after_a_launch_that_could_not_read_the_install_id() async throws {
+        let notificationCenter = NotificationCenter()
+        let unlock = try makeSUTOverAnInstallIdThatCannotBeRead(notificationCenter: notificationCenter)
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        unlock()
+
+        await MainActor.run {
+            notificationCenter.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        }
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer customer-token"])
+    }
+
     // MARK: - Sign-in failures
 
     func test_invalid_credentials_throw_invalid_credentials_and_stay_signed_out() async {
@@ -487,6 +719,53 @@ final class SessionServiceTests: XCTestCase {
         try makeSUT(store: stuckStore, notificationCenter: notificationCenter)
         StubGraphQLProtocol.response = .graphQLFailure(code: "ERR_SESSION_EXPIRED", status: 401)
         _ = try? await bffClient.productByBarcode("123")
+    }
+
+    private func makeSUTOverTheKeychain(notificationCenter: NotificationCenter = .init()) throws {
+        let keychainStore = KeychainCustomerSessionStore(
+            keychain: keychain,
+            installIdentity: InstallIdentity(file: installIdFile, log: MockLogger()),
+            log: MockLogger()
+        )
+        try makeSUT(store: keychainStore, notificationCenter: notificationCenter)
+    }
+
+    private func makeSUTOverAnUndeletableSignInOfAnotherInstall(notificationCenter: NotificationCenter) throws {
+        keychain.item = Self.keychainItem(installId: Self.anotherInstall)
+        let deleting = keychain.onDeleteCalled
+        keychain.onDeleteCalled = { _ in errSecInteractionNotAllowed }
+        try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
+        keychain.onDeleteCalled = deleting
+    }
+
+    /// Returns the unlock: after it the Keychain hands over the sign-in of this install.
+    @discardableResult
+    private func makeSUTOverAKeychainThatCannotBeRead(
+        status: OSStatus = errSecInteractionNotAllowed,
+        notificationCenter: NotificationCenter = .init()
+    ) throws -> () -> Void {
+        keychain.item = Self.keychainItem(installId: Self.thisInstall)
+        let reading = keychain.onCopyMatchingCalled
+        keychain.onCopyMatchingCalled = { _ in (status, nil) }
+        try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
+        return { [keychain] in keychain?.onCopyMatchingCalled = reading }
+    }
+
+    /// Returns the unlock: after it the install id file can be read.
+    @discardableResult
+    private func makeSUTOverAnInstallIdThatCannotBeRead(notificationCenter: NotificationCenter = .init()) throws -> () -> Void {
+        keychain.item = Self.keychainItem(installId: Self.thisInstall)
+        let reading = installIdFile.onReadCalled
+        installIdFile.onReadCalled = { throw CocoaError(.fileReadNoPermission) }
+        try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
+        return { [installIdFile] in installIdFile?.onReadCalled = reading }
+    }
+
+    private static func keychainItem(installId: String) -> Data {
+        Data(
+            #"{"session":{"token":"customer-token","expiresAt":64092211200,"displayName":"Casey"},"installId":"\#(installId)"}"#
+                .utf8
+        )
     }
 
     private func stubLogout(_ response: StubGraphQLProtocol.Response) {
