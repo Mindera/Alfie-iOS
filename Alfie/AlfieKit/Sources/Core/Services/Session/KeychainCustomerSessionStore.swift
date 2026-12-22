@@ -8,26 +8,50 @@ public struct KeychainCustomerSessionStoreError: Error, Equatable {
 }
 
 public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
+    private struct Item: Codable {
+        let session: StoredCustomerSession
+        let installId: String
+    }
+
+    private enum Reading {
+        case ofThisInstall(StoredCustomerSession)
+        case ofAnotherInstall
+        case notFound
+        case unavailable
+    }
+
     private static let service = "com.alfie.customer.session"
     private static let account = "customer"
 
+    private let keychain: KeychainProtocol
+    private let installIdentity: InstallIdentityProtocol
     private let log: Logger
     private let lock = NSLock()
     private var cached: StoredCustomerSession?
-    private var hasLoaded = false
+    private var isSettled = false
 
-    public init(log: Logger) {
+    public init(keychain: KeychainProtocol = SystemKeychain(), installIdentity: InstallIdentityProtocol, log: Logger) {
+        self.keychain = keychain
+        self.installIdentity = installIdentity
         self.log = log
     }
 
+    /// Only the sign-in of this install, and nil until that is known. A read that finds nothing
+    /// settles nothing: a locked device can report an item that is there as not found.
     public var session: StoredCustomerSession? {
         lock.withLock {
-            if !hasLoaded {
-                do {
-                    cached = try read()
-                    hasLoaded = true
-                } catch {
-                    cached = nil
+            if !isSettled {
+                switch read() {
+                case .ofThisInstall(let session):
+                    settle(on: session)
+
+                case .ofAnotherInstall:
+                    if (try? remove()) != nil {
+                        settle(on: nil)
+                    }
+
+                case .notFound, .unavailable:
+                    break
                 }
             }
             return cached
@@ -36,37 +60,23 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
 
     public func save(_ session: StoredCustomerSession) throws {
         try lock.withLock {
-            try write(session)
-            cached = session
-            hasLoaded = true
+            try write(Item(session: session, installId: installIdentity.current()))
+            settle(on: session)
         }
     }
 
     public func delete() throws {
         try lock.withLock {
             try remove()
-            cached = nil
-            hasLoaded = true
+            settle(on: nil)
         }
     }
 
     public func forgetEvenIfDeleteFails() {
         lock.withLock {
             try? remove()
-            cached = nil
-            hasLoaded = true
+            settle(on: nil)
         }
-    }
-
-    public func forgetWithoutDeleting() {
-        lock.withLock {
-            cached = nil
-            hasLoaded = true
-        }
-    }
-
-    public func recallForgotten() {
-        lock.withLock { hasLoaded = false }
     }
 
     // MARK: - Private
@@ -79,39 +89,45 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
         ]
     }
 
-    private func read() throws -> StoredCustomerSession? {
+    private func settle(on session: StoredCustomerSession?) {
+        cached = session
+        isSettled = true
+    }
+
+    private func read() -> Reading {
         var query = itemQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        let (status, data) = keychain.copyMatching(query)
         guard status != errSecItemNotFound else {
-            return nil
+            return .notFound
         }
-        guard status == errSecSuccess, let data = item as? Data else {
+        guard status == errSecSuccess, let data else {
             log.error("Reading the customer session from the Keychain failed: status=\(status)")
-            throw KeychainCustomerSessionStoreError(status: status)
+            return .unavailable
         }
-        guard let stored = try? JSONDecoder().decode(StoredCustomerSession.self, from: data) else {
-            log.error("The customer session in the Keychain is unreadable and is being discarded")
-            try? remove()
-            return nil
+        guard let installId = try? installIdentity.current() else {
+            return .unavailable
+        }
+        guard let item = try? JSONDecoder().decode(Item.self, from: data), item.installId == installId else {
+            log.error("The customer session in the Keychain is not of this install and is being discarded")
+            return .ofAnotherInstall
         }
 
-        return stored
+        return .ofThisInstall(item.session)
     }
 
-    private func write(_ session: StoredCustomerSession) throws {
-        let data = try JSONEncoder().encode(session)
+    private func write(_ item: Item) throws {
+        let data = try JSONEncoder().encode(item)
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
 
-        var status = SecItemUpdate(itemQuery as CFDictionary, attributes as CFDictionary)
+        var status = keychain.update(itemQuery, with: attributes)
         if status == errSecItemNotFound {
-            status = SecItemAdd(itemQuery.merging(attributes) { $1 } as CFDictionary, nil)
+            status = keychain.add(itemQuery.merging(attributes) { $1 })
         }
         if status != errSecSuccess {
             log.error("Saving the customer session to the Keychain failed: status=\(status)")
@@ -120,7 +136,7 @@ public final class KeychainCustomerSessionStore: CustomerSessionStoreProtocol {
     }
 
     private func remove() throws {
-        let status = SecItemDelete(itemQuery as CFDictionary)
+        let status = keychain.delete(itemQuery)
         if status != errSecSuccess, status != errSecItemNotFound {
             log.error("Deleting the customer session from the Keychain failed: status=\(status)")
             throw KeychainCustomerSessionStoreError(status: status)
