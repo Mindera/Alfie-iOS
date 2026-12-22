@@ -4,60 +4,35 @@ import Model
 import UIKit
 
 public final class SessionService: SessionServiceProtocol {
-    public static let storedSignInMarkerUserDefaultsKey = "com.alfie.customer.session.marker"
-
     public var state: CustomerSessionState { stateSubject.value }
     public var statePublisher: AnyPublisher<CustomerSessionState, Never> { stateSubject.eraseToAnyPublisher() }
     public var signInExpiryPublisher: AnyPublisher<Void, Never> { signInExpirySubject.eraseToAnyPublisher() }
 
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
-    private let userDefaults: UserDefaultsProtocol
-    private let isProtectedDataAvailable: () -> Bool
     private let analytics: AlfieAnalyticsTracker
     private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
     private let signInExpirySubject = PassthroughSubject<Void, Never>()
     private var subscriptions: Set<AnyCancellable> = []
-    private var isStoredSignInDeletePending: Bool
 
     public init(
         bffClient: BFFClientServiceProtocol,
         store: CustomerSessionStoreProtocol,
-        userDefaults: UserDefaultsProtocol,
-        isProtectedDataAvailable: @escaping () -> Bool,
         analytics: AlfieAnalyticsTracker,
         now: @escaping () -> Date = Date.init,
         notificationCenter: NotificationCenter = .default
     ) {
         self.bffClient = bffClient
         self.store = store
-        self.userDefaults = userDefaults
-        self.isProtectedDataAvailable = isProtectedDataAvailable
         self.analytics = analytics
         self.now = now
-        self.isStoredSignInDeletePending = !Self.hasStoredSignInMarker(in: userDefaults)
-        self.stateSubject = .init(.signedOut)
+        self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
 
-        if isStoredSignInDeletePending {
-            if isProtectedDataAvailable() {
-                deleteStoredSignInOfAnotherInstall()
-            } else {
-                store.forgetWithoutDeleting()
-            }
-        }
-        if let stored = Self.storedState(in: store, now: now) {
-            stateSubject.send(stored)
-        }
         setupBindings(notificationCenter: notificationCenter)
         bffClient.onSignInExpiry { [weak self] customerToken in
             await self?.expireSignIn(of: customerToken)
         }
-    }
-
-    private static func hasStoredSignInMarker(in userDefaults: UserDefaultsProtocol) -> Bool {
-        let marker: Bool? = userDefaults.value(for: storedSignInMarkerUserDefaultsKey)
-        return marker == true
     }
 
     private static func storedState(in store: CustomerSessionStoreProtocol, now: () -> Date) -> CustomerSessionState? {
@@ -75,7 +50,6 @@ public final class SessionService: SessionServiceProtocol {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 self?.expireSignInPastItsDate()
-                MainActor.assumeIsolated { self?.decidePendingDeleteOfStoredSignIn() }
                 self?.adoptLateStoredSession()
             }
             .store(in: &subscriptions)
@@ -97,18 +71,10 @@ public final class SessionService: SessionServiceProtocol {
         let token = try await bffClient.customerLoginWithPassword(email: email, password: password)
         let displayName = try await bffClient.me(authorizedBy: token).displayName
 
-        try await keep(
+        try store.save(
             StoredCustomerSession(token: token.token, expiresAt: token.expiresAt, displayName: displayName)
         )
-    }
-
-    @MainActor
-    private func keep(_ signIn: StoredCustomerSession) throws {
-        try store.save(signIn)
-        if isStoredSignInDeletePending {
-            writeStoredSignInMarker()
-        }
-        publish(.signedIn(displayName: signIn.displayName))
+        await publish(.signedIn(displayName: displayName))
     }
 
     @MainActor
@@ -129,35 +95,6 @@ public final class SessionService: SessionServiceProtocol {
             return
         }
         stateSubject.send(stored)
-    }
-
-    /// Before first unlock UserDefaults reads as empty, so a missing marker only counts once
-    /// protected data is available.
-    @MainActor
-    private func decidePendingDeleteOfStoredSignIn() {
-        guard isStoredSignInDeletePending, isProtectedDataAvailable() else {
-            return
-        }
-        if Self.hasStoredSignInMarker(in: userDefaults) {
-            store.recallForgotten()
-            isStoredSignInDeletePending = false
-        } else {
-            deleteStoredSignInOfAnotherInstall()
-        }
-    }
-
-    private func deleteStoredSignInOfAnotherInstall() {
-        do {
-            try store.delete()
-            writeStoredSignInMarker()
-        } catch {
-            store.forgetEvenIfDeleteFails()
-        }
-    }
-
-    private func writeStoredSignInMarker() {
-        userDefaults.set(true, for: Self.storedSignInMarkerUserDefaultsKey)
-        isStoredSignInDeletePending = false
     }
 
     private func expireSignInPastItsDate() {
