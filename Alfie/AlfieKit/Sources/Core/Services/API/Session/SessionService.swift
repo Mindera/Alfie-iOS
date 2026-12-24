@@ -10,6 +10,7 @@ public final class SessionService: SessionServiceProtocol {
 
     private let bffClient: BFFClientServiceProtocol
     private let store: CustomerSessionStoreProtocol
+    private let hostedSignInPage: HostedSignInPageProtocol
     private let analytics: AlfieAnalyticsTracker
     private let now: () -> Date
     private let stateSubject: CurrentValueSubject<CustomerSessionState, Never>
@@ -19,12 +20,14 @@ public final class SessionService: SessionServiceProtocol {
     public init(
         bffClient: BFFClientServiceProtocol,
         store: CustomerSessionStoreProtocol,
+        hostedSignInPage: HostedSignInPageProtocol,
         analytics: AlfieAnalyticsTracker,
         now: @escaping () -> Date = Date.init,
         notificationCenter: NotificationCenter = .default
     ) {
         self.bffClient = bffClient
         self.store = store
+        self.hostedSignInPage = hostedSignInPage
         self.analytics = analytics
         self.now = now
         self.stateSubject = .init(Self.storedState(in: store, now: now) ?? .signedOut)
@@ -68,7 +71,22 @@ public final class SessionService: SessionServiceProtocol {
     }
 
     public func signIn(email: String, password: String) async throws {
-        let token = try await bffClient.customerLoginWithPassword(email: email, password: password)
+        try await startSession(with: bffClient.customerLoginWithPassword(email: email, password: password))
+    }
+
+    public func signInOnHostedPage() async throws {
+        let page = try await bffClient.customerLoginStart()
+        guard let callback = try await hostedSignInPage.open(page) else {
+            return
+        }
+        guard let code = callback.queryValue(of: "code"), let state = callback.queryValue(of: "state") else {
+            throw BFFRequestError(type: .generic)
+        }
+
+        try await startSession(with: bffClient.customerLoginComplete(code: code, state: state))
+    }
+
+    private func startSession(with token: CustomerSessionToken) async throws {
         let displayName = try await bffClient.me(authorizedBy: token).displayName
 
         try store.save(
@@ -122,5 +140,14 @@ public final class SessionService: SessionServiceProtocol {
     @MainActor
     private func publish(_ state: CustomerSessionState) {
         stateSubject.send(state)
+    }
+}
+
+private extension URL {
+    func queryValue(of name: String) -> String? {
+        URLComponents(url: self, resolvingAgainstBaseURL: false)?
+            .queryItems?
+            .first { $0.name == name }?
+            .value
     }
 }

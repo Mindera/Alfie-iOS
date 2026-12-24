@@ -31,6 +31,17 @@ public final class MockSessionService: SessionServiceProtocol {
         stateSubject.send(.signedIn(displayName: displayName))
     }
 
+    /// Returns the display name the Customer signs in under, or `nil` when the Shopper closes the page.
+    public var onSignInOnHostedPageCalled: (() async throws -> String?)?
+    public func signInOnHostedPage() async throws {
+        guard let onSignInOnHostedPageCalled else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        if let displayName = try await onSignInOnHostedPageCalled() {
+            stateSubject.send(.signedIn(displayName: displayName))
+        }
+    }
+
     public var onSignOutCalled: (() async throws -> Void)?
     @MainActor
     public func signOut() async throws {

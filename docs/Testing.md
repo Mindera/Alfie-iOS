@@ -79,14 +79,14 @@ checked against the diff.
 | `Task.sleep`, `Thread.sleep` or `asyncAfter` to wait for async work | `await` the call, use the `TestUtils` publisher helpers, or gate it |
 | `await scheduler.advance(...)` on a `TestScheduler` — the async overload hops through background-priority tasks 20 times per step, which a busy CI runner starves for seconds | Call the synchronous `advance` from a non-`async` helper, then await the work with `fulfillment(of:)` or a gate |
 | Test a `private` method, or widen access to reach one | Assert the public behaviour that calls it |
-| Touch the network, disk, real `UserDefaults` or the real BFF in a unit test | Use a mock — `MockUserDefaults` for defaults; real-BFF coverage belongs in `BFFIntegrationTests`. `ProductListingStyleProviderTests` still drives a real suite and tears it down: debt, not precedent |
+| Touch the network, disk, real `UserDefaults` or the real BFF in a unit test | Use a mock — `MockUserDefaults` for defaults; real-BFF coverage belongs in `BFFIntegrationTests`. `ProductListingStyleProviderTests` still drives a real suite and tears it down: debt, not precedent. One exception: a test whose subject is a checked-in file may read that file through `#filePath`, as `ResponseLogRedactionCoverageTests` and `HostedSignInAssociatedDomainTests` do |
 | `zip` two collections to pair test inputs | Pair them in one array of tuples — `zip` truncates to the shorter side and drops cases silently |
 | Comment out, delete or placeholder (`XCTAssertTrue(true)`) a failing test | Fix it, or `XCTSkip("reason")` with a linked issue |
 | Chase a coverage number | Cover the behaviours that would hurt if they broke |
 | Set an `accuracy:` looser than the maths needs, or widen one so a failing test goes quiet | Use the tightest value that passes, and name the constant when it budgets something physical. A loose tolerance **blocks the review** — see §Tolerances |
 | Loosen snapshot `precision` to absorb a diff | Re-record the reference (`docs/SnapshotTesting.md`) |
 | Assert screen *content* through a snapshot | Snapshot the layout; unit-test the content |
-| Leave a test target out of its test plan | Add it — an absent target is skipped silently and still reports green. Unit targets belong to `Alfie.xctestplan`; `BFFIntegrationTests` is the sole integration target and belongs to `AlfieIntegration.xctestplan` alone; `AlfieUITests` runs from `AlfieUI.xctestplan`, which selects `AlfieUITestsLaunchTests`, `BagFailedReReadJourneyTests`, `BrowseJourneyTests`, `WishlistJourneyTests`, `AddToBagJourneyTests` and `SearchJourneyTests` (`testLaunchPerformance` stays out, run it locally from Xcode) |
+| Leave a test target out of its test plan | Add it — an absent target is skipped silently and still reports green. Unit targets belong to `Alfie.xctestplan`; `BFFIntegrationTests` is the sole integration target and belongs to `AlfieIntegration.xctestplan` alone; `AlfieUITests` runs from `AlfieUI.xctestplan`, which selects `AlfieUITestsLaunchTests`, `BagFailedReReadJourneyTests`, `BrowseJourneyTests`, `WishlistJourneyTests`, `AddToBagJourneyTests`, `SearchJourneyTests` and `SignInJourneyTests` (`testLaunchPerformance` stays out, run it locally from Xcode) |
 
 ### Tolerances
 
@@ -154,6 +154,11 @@ Treat them as correct, in review and when writing.
   checkout's anchors. The run's API key reaches the tests as `ALFIE_BFF_API_KEY`
   (`IntegrationTestCase.apiKey`); a test that signs a Customer in skips without it. What each anchor promises is in the BFF's `docs/mock-platform.md` §Seed
   anchors.
+- **UI test plan** (`AlfieUI.xctestplan`): `run-integration-tests.sh` turns AutoFill Passwords off on
+  its simulator (`disable_password_autofill`, `Alfie/scripts/simulator.sh`) and never turns it back
+  on. `SignInJourneyTests` relies on it: on a simulator the script never prepared, iOS shows its
+  "Save Password?" sheet over Sign Out and the test fails there. Run the script once on that
+  simulator before running the journey from Xcode.
 
 ## CI
 

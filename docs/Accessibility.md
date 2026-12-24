@@ -121,3 +121,4 @@ For each file:
 - **Build + tests:** `AGENTS.md` §Verification
 - **Identifier propagation:** Run on a simulator → Xcode → Open Developer Tool → Accessibility Inspector → hover the element → confirm the identifier matches.
 - **UI tests:** `./Alfie/scripts/run-integration-tests.sh` runs the `AlfieUI` plan against the Mock BFF. One class, with the Mock BFF up on port 3000: `xcodebuild test -project Alfie/Alfie.xcodeproj -scheme AlfieUITests -destination 'platform=iOS Simulator,name=<iPhone>' -only-testing:AlfieUITests/<Class>` (after Xcode linkage above).
+- **Sign-in journey outside the script:** needs AutoFill Passwords off on the simulator; see `docs/Testing.md` §Test Structure, UI test plan.

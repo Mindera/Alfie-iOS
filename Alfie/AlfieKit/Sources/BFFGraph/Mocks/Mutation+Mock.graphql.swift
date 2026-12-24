@@ -12,6 +12,8 @@ class Mutation: MockObject {
   struct MockFields {
     @Field<Cart>("addToCart") public var addToCart
     @Field<Cart>("createCart") public var createCart
+    @Field<CustomerSessionToken>("customerLoginComplete") public var customerLoginComplete
+    @Field<CustomerLoginStart>("customerLoginStart") public var customerLoginStart
     @Field<CustomerSessionToken>("customerLoginWithPassword") public var customerLoginWithPassword
     @Field<Bool>("customerLogout") public var customerLogout
     @Field<Cart>("removeFromCart") public var removeFromCart
@@ -23,6 +25,8 @@ extension Mock where O == Mutation {
   convenience init(
     addToCart: Mock<Cart>? = nil,
     createCart: Mock<Cart>? = nil,
+    customerLoginComplete: Mock<CustomerSessionToken>? = nil,
+    customerLoginStart: Mock<CustomerLoginStart>? = nil,
     customerLoginWithPassword: Mock<CustomerSessionToken>? = nil,
     customerLogout: Bool? = nil,
     removeFromCart: Mock<Cart>? = nil,
@@ -31,6 +35,8 @@ extension Mock where O == Mutation {
     self.init()
     _setEntity(addToCart, for: \.addToCart)
     _setEntity(createCart, for: \.createCart)
+    _setEntity(customerLoginComplete, for: \.customerLoginComplete)
+    _setEntity(customerLoginStart, for: \.customerLoginStart)
     _setEntity(customerLoginWithPassword, for: \.customerLoginWithPassword)
     _setScalar(customerLogout, for: \.customerLogout)
     _setEntity(removeFromCart, for: \.removeFromCart)
