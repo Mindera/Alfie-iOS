@@ -371,12 +371,12 @@ final class SessionServiceTests: XCTestCase {
         let notificationCenter = NotificationCenter()
         var expiryCount = 0
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
-
         try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
         let subscription = sut.signInExpiryPublisher.sink { expiryCount += 1 }
         await MainActor.run {
             notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(expiryCount, 0)
@@ -425,10 +425,10 @@ final class SessionServiceTests: XCTestCase {
         try makeSUTOverAnUndeletableSignInOfAnotherInstall(notificationCenter: notificationCenter)
         try await signInAsCasey()
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
-
         await MainActor.run {
             notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
@@ -443,10 +443,10 @@ final class SessionServiceTests: XCTestCase {
         try makeSUTOverTheKeychain(notificationCenter: notificationCenter)
         try? await signInAsCasey()
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
-
         await MainActor.run {
             notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedOut)
@@ -489,10 +489,10 @@ final class SessionServiceTests: XCTestCase {
         let unlock = try makeSUTOverAKeychainThatCannotBeRead(notificationCenter: notificationCenter)
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
         unlock()
-
         await MainActor.run {
             notificationCenter.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
@@ -517,10 +517,10 @@ final class SessionServiceTests: XCTestCase {
         let unlock = try makeSUTOverAKeychainThatCannotBeRead(status: errSecItemNotFound, notificationCenter: notificationCenter)
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
         unlock()
-
         await MainActor.run {
             notificationCenter.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
@@ -546,10 +546,10 @@ final class SessionServiceTests: XCTestCase {
         let unlock = try makeSUTOverAnInstallIdThatCannotBeRead(notificationCenter: notificationCenter)
         StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
         unlock()
-
         await MainActor.run {
             notificationCenter.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
         }
+
         _ = try await bffClient.productByBarcode("123")
 
         XCTAssertEqual(sut.state, .signedIn(displayName: "Casey"))
