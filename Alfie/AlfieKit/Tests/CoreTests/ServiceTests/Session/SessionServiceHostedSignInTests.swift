@@ -158,6 +158,21 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         XCTAssertEqual(sut.state, .signedOut)
     }
 
+    func test_a_started_page_that_is_not_https_throws_and_opens_no_page() async {
+        stubStart(page: "http://shop.example.com/authentication/login?state=issued-state")
+        var openedPages: [URL] = []
+        hostedSignInPage.onOpenCalled = { page in
+            openedPages.append(page)
+            return nil
+        }
+
+        let error = await hostedSignInError()
+
+        XCTAssertEqual(error?.type, .generic)
+        XCTAssertEqual(openedPages, [])
+        XCTAssertEqual(sut.state, .signedOut)
+    }
+
     func test_a_failing_completion_throws_the_failure_for_its_kind_and_stays_signed_out() async {
         stubStart()
         StubGraphQLProtocol.respond(to: Self.completeOperation, with: .failure(URLError(.timedOut)))
@@ -171,11 +186,11 @@ final class SessionServiceHostedSignInTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func stubStart() {
+    private func stubStart(page: String = platformPage) {
         StubGraphQLProtocol.respond(
             to: Self.startOperation,
             with: .graphQL(
-                #"{"data":{"customerLoginStart":{"__typename":"CustomerLoginStart","url":"\#(Self.platformPage)"}}}"#
+                #"{"data":{"customerLoginStart":{"__typename":"CustomerLoginStart","url":"\#(page)"}}}"#
             )
         )
     }
@@ -199,10 +214,13 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         hostedSignInPage.onOpenCalled = { _ in URL(string: callback) }
     }
 
-    private func hostedSignInError() async -> BFFRequestError? {
+    private func hostedSignInError(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async -> BFFRequestError? {
         do {
             try await sut.signInOnHostedPage()
-            XCTFail("Expected a BFFRequestError")
+            XCTFail("Expected a BFFRequestError", file: file, line: line)
             return nil
         } catch {
             return error as? BFFRequestError

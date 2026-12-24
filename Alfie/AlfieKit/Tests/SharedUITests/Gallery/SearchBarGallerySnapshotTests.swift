@@ -50,12 +50,16 @@ final class SearchBarGallerySnapshotTests: XCTestCase {
 
     // Focus is taken synchronously, never awaited: the bar's own auto-focus lands from a task, over a
     // second late on a busy CI runner.
-    private func focusTextField(in window: UIWindow) throws {
-        let textField = try XCTUnwrap(Self.textField(in: window))
+    private func focusTextField(
+        in window: UIWindow,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let textField = try XCTUnwrap(Self.textField(in: window), file: file, line: line)
         // A Simulator with "Connect Hardware Keyboard" on never shows the software keyboard; an empty
         // input view gives every machine that same keyboard-less layout.
         textField.inputView = UIView(frame: .zero)
-        XCTAssertTrue(textField.becomeFirstResponder())
+        XCTAssertTrue(textField.becomeFirstResponder(), file: file, line: line)
         window.layoutIfNeeded()
     }
 

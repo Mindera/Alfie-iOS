@@ -154,6 +154,11 @@ Treat them as correct, in review and when writing.
   checkout's anchors. The run's API key reaches the tests as `ALFIE_BFF_API_KEY`
   (`IntegrationTestCase.apiKey`); a test that signs a Customer in skips without it. What each anchor promises is in the BFF's `docs/mock-platform.md` §Seed
   anchors.
+- **UI test plan** (`AlfieUI.xctestplan`): `run-integration-tests.sh` turns AutoFill Passwords off on
+  its simulator (`disable_password_autofill`, `Alfie/scripts/simulator.sh`) and never turns it back
+  on. `SignInJourneyTests` relies on it: on a simulator the script never prepared, iOS shows its
+  "Save Password?" sheet over Sign Out and the test fails there. Run the script once on that
+  simulator before running the journey from Xcode.
 
 ## CI
 

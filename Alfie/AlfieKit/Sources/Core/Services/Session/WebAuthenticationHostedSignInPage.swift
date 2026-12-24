@@ -24,20 +24,29 @@ public final class WebAuthenticationHostedSignInPage: NSObject, HostedSignInPage
 
         return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
-            let session = ASWebAuthenticationSession(
-                url: url,
-                callback: .https(host: callbackHost, path: callbackPath)
-            ) { [weak self] callback, error in
+            let session = makeSession(url: url) { [weak self] callback, error in
                 Task { @MainActor in self?.finish(callback: callback, error: error) }
             }
-            session.presentationContextProvider = self
-            session.prefersEphemeralWebBrowserSession = true
             self.session = session
 
             if !session.start() {
                 finish(callback: nil, error: ASWebAuthenticationSessionError(.presentationContextInvalid))
             }
         }
+    }
+
+    func makeSession(
+        url: URL,
+        completion: @escaping ASWebAuthenticationSession.CompletionHandler
+    ) -> ASWebAuthenticationSession {
+        let session = ASWebAuthenticationSession(
+            url: url,
+            callback: .https(host: callbackHost, path: callbackPath),
+            completionHandler: completion
+        )
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = true
+        return session
     }
 
     private func finish(callback: URL?, error: Error?) {
