@@ -8,6 +8,7 @@ public final class InstallIdentity: InstallIdentityProtocol {
     private let makeId: () -> UUID
     private let lock = NSLock()
     private var cached: String?
+    private var failedReset: Error?
 
     public init(file: InstallIdentityFileProtocol, log: Logger, makeId: @escaping () -> UUID = UUID.init) {
         self.file = file
@@ -17,6 +18,9 @@ public final class InstallIdentity: InstallIdentityProtocol {
 
     public func current() throws -> String {
         try lock.withLock {
+            if let failedReset {
+                throw failedReset
+            }
             if let cached {
                 return cached
             }
@@ -29,10 +33,15 @@ public final class InstallIdentity: InstallIdentityProtocol {
     public func reset() throws {
         try lock.withLock {
             cached = nil
+            failedReset = nil
             do {
                 try file.remove()
             } catch let error as CocoaError where error.code == .fileNoSuchFile {
                 return
+            } catch {
+                log.error("Removing the install id failed: \(error)")
+                failedReset = error
+                throw error
             }
         }
     }

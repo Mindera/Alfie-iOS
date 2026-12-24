@@ -139,6 +139,18 @@ final class InstallIdentityTests: XCTestCase {
         XCTAssertThrowsError(try sut.reset())
     }
 
+    /// The file still holds the old id: reading it again would hand the old endpoint's sign-in to
+    /// the new one (#313, stories 12 and 13).
+    func test_current_throws_after_a_reset_that_could_not_remove_the_file() {
+        file.contents = Data(Self.storedId.utf8)
+        file.onRemoveCalled = { throw CocoaError(.fileWriteNoPermission) }
+        try? sut.reset()
+
+        XCTAssertThrowsError(try sut.current())
+
+        XCTAssertEqual(file.contents, Data(Self.storedId.utf8))
+    }
+
     private func makeSUT(minting ids: [String] = [mintedId, secondMintedId]) -> InstallIdentity {
         var remaining = ids.compactMap(UUID.init(uuidString:))
         return InstallIdentity(file: file, log: MockLogger()) { remaining.isEmpty ? UUID() : remaining.removeFirst() }

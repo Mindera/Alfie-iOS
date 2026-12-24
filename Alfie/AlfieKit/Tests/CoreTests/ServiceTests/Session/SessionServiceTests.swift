@@ -453,6 +453,23 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(StubGraphQLProtocol.sentRequests.last?.authorization, "Bearer api-key")
     }
 
+    /// The old endpoint's customer token is never sent to the new one, even when the install id
+    /// file could not be removed (#313, stories 12 and 13).
+    func test_a_stored_sign_in_is_kept_but_not_used_after_an_install_identity_reset_that_failed() async throws {
+        keychain.item = Self.keychainItem(installId: Self.thisInstall)
+        installIdFile.onRemoveCalled = { throw CocoaError(.fileWriteNoPermission) }
+        let installIdentity = InstallIdentity(file: installIdFile, log: MockLogger())
+        try? installIdentity.reset()
+        StubGraphQLProtocol.response = .graphQL(#"{"data":{"productByBarcode":null}}"#)
+        try makeSUTOverTheKeychain(installIdentity: installIdentity)
+
+        _ = try await bffClient.productByBarcode("123")
+
+        XCTAssertEqual(sut.state, .signedOut)
+        XCTAssertEqual(StubGraphQLProtocol.sentRequests.map(\.authorization), ["Bearer api-key"])
+        XCTAssertEqual(keychain.item, Self.keychainItem(installId: Self.thisInstall))
+    }
+
     // MARK: - Launch on a locked device
 
     /// A launch before first unlock cannot read the Keychain: that is no fresh install (#313, story 10).
@@ -721,10 +738,13 @@ final class SessionServiceTests: XCTestCase {
         _ = try? await bffClient.productByBarcode("123")
     }
 
-    private func makeSUTOverTheKeychain(notificationCenter: NotificationCenter = .init()) throws {
+    private func makeSUTOverTheKeychain(
+        installIdentity: InstallIdentityProtocol? = nil,
+        notificationCenter: NotificationCenter = .init()
+    ) throws {
         let keychainStore = KeychainCustomerSessionStore(
             keychain: keychain,
-            installIdentity: InstallIdentity(file: installIdFile, log: MockLogger()),
+            installIdentity: installIdentity ?? InstallIdentity(file: installIdFile, log: MockLogger()),
             log: MockLogger()
         )
         try makeSUT(store: keychainStore, notificationCenter: notificationCenter)
