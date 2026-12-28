@@ -103,6 +103,28 @@ final class SignInViewModelTests: XCTestCase {
         XCTAssertTrue(stateWhileOpen.isLoading)
     }
 
+    func test_loading_the_sign_in_method_while_the_platform_page_is_open_opens_no_second_page() async {
+        let gate = SignInGate()
+        let opened = expectation(description: "the platform page opened")
+        var openCount = 0
+        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInOnHostedPageCalled = {
+            openCount += 1
+            guard openCount == 1 else { return "Casey" }
+            opened.fulfill()
+            await gate.wait()
+            return "Casey"
+        }
+        async let load: Void = sut.loadSignInMethod()
+        await fulfillment(of: [opened], timeout: .default)
+
+        await sut.loadSignInMethod()
+
+        await gate.open()
+        await load
+        XCTAssertEqual(openCount, 1)
+    }
+
     func test_closing_the_platform_page_dismisses_with_no_message() async {
         mockSessionService.onSignInMethodCalled = { .hosted }
         mockSessionService.onSignInOnHostedPageCalled = { nil }
