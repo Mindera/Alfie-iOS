@@ -139,8 +139,12 @@ final class SignInViewModelTests: XCTestCase {
     }
 
     func test_retrying_a_hosted_sign_in_that_did_not_finish_asks_the_method_and_opens_the_page_again() async {
+        var askCount = 0
         var openCount = 0
-        mockSessionService.onSignInMethodCalled = { .hosted }
+        mockSessionService.onSignInMethodCalled = {
+            askCount += 1
+            return .hosted
+        }
         mockSessionService.onSignInOnHostedPageCalled = {
             openCount += 1
             throw BFFRequestError(type: .customer(.loginStateMismatch))
@@ -153,6 +157,7 @@ final class SignInViewModelTests: XCTestCase {
 
         await sut.loadSignInMethod()
 
+        XCTAssertEqual(askCount, 2)
         XCTAssertEqual(openCount, 2)
         XCTAssertEqual(dismissCount, 1)
     }
