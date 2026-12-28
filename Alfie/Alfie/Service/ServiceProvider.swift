@@ -33,7 +33,8 @@ final class ServiceProvider: ServiceProviderProtocol {
 
     init(isUITest: Bool, closeApp: @escaping () -> Void) {
         self.userDefaults = UserDefaults.standard
-        PlatformDataReset(userDefaults: userDefaults).runIfScheduled()
+        let installIdentity = InstallIdentity(file: InstallIdentityFile(), log: log)
+        PlatformDataReset(userDefaults: userDefaults).runIfScheduled(resetting: installIdentity)
         self.apiEndpointService = ApiEndpointService(
             userDefaults: userDefaults,
             usesStoredEndpoint: !isUITest,
@@ -56,7 +57,7 @@ final class ServiceProvider: ServiceProviderProtocol {
         let bffErrorReporter = BFFErrorReporter(analytics: analytics, log: log)
         let customerSessionStore: CustomerSessionStoreProtocol = isUITest
             ? InMemoryCustomerSessionStore()
-            : KeychainCustomerSessionStore(log: log)
+            : KeychainCustomerSessionStore(installIdentity: installIdentity, log: log)
         let bffDependencies = BFFClientDependencyContainer(
             reachabilityService: reachabilityService,
             restNetworkClient: restClient,

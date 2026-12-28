@@ -48,6 +48,7 @@ public final class SessionService: SessionServiceProtocol {
 
     private func setupBindings(notificationCenter: NotificationCenter) {
         notificationCenter.publisher(for: UIApplication.didBecomeActiveNotification)
+            .merge(with: notificationCenter.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification))
             .sink { [weak self] _ in
                 self?.expireSignInPastItsDate()
                 self?.adoptLateStoredSession()
