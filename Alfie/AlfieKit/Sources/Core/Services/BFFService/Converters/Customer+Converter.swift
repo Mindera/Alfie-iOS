@@ -35,6 +35,15 @@ extension BFFGraphAPI.CustomerSessionTokenFragment {
     }
 }
 
+extension BFFGraphAPI.CustomerLoginStartFragment {
+    func convertToHostedSignInURL() -> URL? {
+        guard let url = URL(string: url), url.scheme?.lowercased() == "https" else {
+            return nil
+        }
+        return url
+    }
+}
+
 extension BFFGraphAPI.CustomerFragment {
     func convertToCustomer() -> Customer {
         Customer(email: email, firstName: firstName)
