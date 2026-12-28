@@ -14,12 +14,14 @@ final class SessionServiceHostedSignInTests: XCTestCase {
     private var store: InMemoryCustomerSessionStore!
     private var bffClient: BFFClientService!
     private var hostedSignInPage: MockHostedSignInPage!
+    private var openedPages: [URL]!
     private var sut: SessionService!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         store = InMemoryCustomerSessionStore()
         hostedSignInPage = MockHostedSignInPage()
+        openedPages = []
         bffClient = try .overStubbedGraphQL(apiKey: "api-key", customerSessionStore: store)
         sut = SessionService(
             bffClient: bffClient,
@@ -36,6 +38,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
         sut = nil
         bffClient = nil
         hostedSignInPage = nil
+        openedPages = nil
         store = nil
         try super.tearDownWithError()
     }
@@ -55,15 +58,11 @@ final class SessionServiceHostedSignInTests: XCTestCase {
     func test_hosted_sign_in_opens_the_page_the_bff_started() async throws {
         stubStart()
         stubSuccessfulCompletion()
-        var openedPages: [String] = []
-        hostedSignInPage.onOpenCalled = { page in
-            openedPages.append(page.absoluteString)
-            return URL(string: "\(Self.callback)?code=returned-code&state=returned-state")
-        }
+        recordOpenedPages(returning: "\(Self.callback)?code=returned-code&state=returned-state")
 
         try await sut.signInOnHostedPage()
 
-        XCTAssertEqual(openedPages, [Self.platformPage])
+        XCTAssertEqual(openedPages.map(\.absoluteString), [Self.platformPage])
     }
 
     func test_hosted_sign_in_completes_with_the_code_and_state_of_the_callback_then_asks_me() async throws {
@@ -145,11 +144,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
             to: Self.startOperation,
             with: .graphQL(#"{"data":null,"errors":[{"message":"no","extensions":{"code":"BAD_REQUEST"}}]}"#)
         )
-        var openedPages: [URL] = []
-        hostedSignInPage.onOpenCalled = { page in
-            openedPages.append(page)
-            return nil
-        }
+        recordOpenedPages()
 
         let error = await hostedSignInError()
 
@@ -160,11 +155,7 @@ final class SessionServiceHostedSignInTests: XCTestCase {
 
     func test_a_started_page_that_is_not_https_throws_and_opens_no_page() async {
         stubStart(page: "http://shop.example.com/authentication/login?state=issued-state")
-        var openedPages: [URL] = []
-        hostedSignInPage.onOpenCalled = { page in
-            openedPages.append(page)
-            return nil
-        }
+        recordOpenedPages()
 
         let error = await hostedSignInError()
 
@@ -212,6 +203,13 @@ final class SessionServiceHostedSignInTests: XCTestCase {
 
     private func shopperReturns(on callback: String) {
         hostedSignInPage.onOpenCalled = { _ in URL(string: callback) }
+    }
+
+    private func recordOpenedPages(returning callback: String? = nil) {
+        hostedSignInPage.onOpenCalled = { [unowned self] page in
+            openedPages.append(page)
+            return callback.flatMap(URL.init(string:))
+        }
     }
 
     private func hostedSignInError(
