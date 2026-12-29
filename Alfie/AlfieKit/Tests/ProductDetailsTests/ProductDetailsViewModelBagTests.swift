@@ -98,8 +98,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
 
         XCTAssertTrue(sut.isUpdatingBagQuantity)
         XCTAssertEqual(sut.bagQuantity, 1)
-        await gate.open()
-        waitForTheQuantityUpdate()
+        waitForTheQuantityUpdate(afterTrigger: { Task { await gate.open() } })
     }
 
     func test_a_refused_step_on_the_new_line_sends_no_write_after_the_pending_step_lands() async {
@@ -108,8 +107,7 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
 
         sut.didTapIncreaseBagQuantity()
 
-        await gate.open()
-        waitForTheQuantityUpdate()
+        waitForTheQuantityUpdate(afterTrigger: { Task { await gate.open() } })
         elapseDebounce()
         XCTAssertEqual(quantityUpdates, [.init(lineId: "line-a", quantity: 2)])
     }
@@ -270,8 +268,8 @@ final class ProductDetailsViewModelBagTests: XCTestCase {
         XCTAssertFalse(sut.isUpdatingBagQuantity, file: file, line: line)
     }
 
-    private func waitForTheQuantityUpdate() {
-        XCTAssertEmitsValueEqualTo(from: sut.$isUpdatingBagQuantity, expectedValue: false)
+    private func waitForTheQuantityUpdate(afterTrigger trigger: @escaping () -> Void = {}) {
+        XCTAssertEmitsValueEqualTo(from: sut.$isUpdatingBagQuantity, expectedValue: false, afterTrigger: trigger)
     }
 
     private func elapseDebounce() {
