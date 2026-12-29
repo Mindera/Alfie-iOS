@@ -23,6 +23,7 @@ class CustomerSessionIntegrationTestCase: IntegrationTestCase {
         session = SessionService(
             bffClient: sut,
             store: customerSessionStore,
+            hostedSignInPage: MockHostedSignInPage(),
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker()
         )
         signInExpirySubscription = session.signInExpiryPublisher.sink { [unowned self] in signInExpiryCount += 1 }

@@ -17,3 +17,15 @@ query MeQuery {
 mutation CustomerLogoutMutation {
     customerLogout
 }
+
+mutation CustomerLoginStartMutation {
+    customerLoginStart {
+        ...CustomerLoginStartFragment
+    }
+}
+
+mutation CustomerLoginCompleteMutation($code: String!, $state: String!) {
+    customerLoginComplete(code: $code, state: $state) {
+        ...CustomerSessionTokenFragment
+    }
+}

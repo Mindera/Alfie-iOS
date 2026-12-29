@@ -214,16 +214,20 @@ INTEGRATION_RESULT=$?
 summarize_stage "Integration tests" "$INTEGRATION_RESULT" $((SECONDS - PHASE_STARTED))
 # A cold-booting simulator refuses to launch the UI test runner ("Busy: Application failed preflight
 # checks"), so wait for the boot to finish first.
-if wait_for_boot "$SIMULATOR_ID"; then
+if ! wait_for_boot "$SIMULATOR_ID"; then
+    echo "❌ Simulator $SIMULATOR_ID did not boot within ${BOOT_TIMEOUT}s; AlfieUI not run."
+    summarize_stage "UI tests" not-run
+    UI_RESULT=1
+elif ! disable_password_autofill "$SIMULATOR_ID"; then
+    echo "❌ Could not turn off AutoFill Passwords on $SIMULATOR_ID; AlfieUI not run."
+    summarize_stage "UI tests" not-run
+    UI_RESULT=1
+else
     PHASE_STARTED=$SECONDS
     run_plan AlfieUI /tmp/alfie_ui_test.log /tmp/alfie_ui_test.xcresult
     UI_RESULT=$?
     summarize_stage "UI tests" "$UI_RESULT" $((SECONDS - PHASE_STARTED))
     use_light_appearance "$SIMULATOR_ID" || echo "⚠️  Could not reset $SIMULATOR_ID to light appearance."
-else
-    echo "❌ Simulator $SIMULATOR_ID did not boot within ${BOOT_TIMEOUT}s; AlfieUI not run."
-    summarize_stage "UI tests" not-run
-    UI_RESULT=1
 fi
 
 [ "$INTEGRATION_RESULT" -eq 0 ] && [ "$UI_RESULT" -eq 0 ] && exit 0

@@ -187,6 +187,7 @@ final class SessionServiceSignInExpiryTests: XCTestCase {
         sut = SessionService(
             bffClient: bffClient,
             store: store,
+            hostedSignInPage: MockHostedSignInPage(),
             analytics: MockAnalyticsTracker().eraseToAnyAnalyticsTracker(),
             now: now,
             notificationCenter: notificationCenter

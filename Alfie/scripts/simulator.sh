@@ -110,3 +110,9 @@ wait_for_boot() {
 use_light_appearance() {
     wait_for_boot "$1" && xcrun simctl ui "$1" appearance light
 }
+
+# iOS offers to save a password typed into the app in a sheet of its own, which lands at no fixed
+# time and covers the screen under test. With AutoFill Passwords off it is never offered.
+disable_password_autofill() {
+    xcrun simctl spawn "$1" defaults write com.apple.WebUI AutoFillPasswords -bool NO
+}

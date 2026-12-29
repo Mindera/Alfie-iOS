@@ -2086,6 +2086,17 @@
         }
       }
     },
+    "sign_in.error.not_finished.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sign-in didn't finish. Try again."
+          }
+        }
+      }
+    },
     "sign_in.error.rate_limited.message" : {
       "extractionState" : "manual",
       "localizations" : {

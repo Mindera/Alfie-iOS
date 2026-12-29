@@ -761,6 +761,10 @@ public enum L10n {
         /// No connection
         public static let title = L10n.tr("L10n", "sign_in.error.no_connection.title")
       }
+      public enum NotFinished {
+        /// Sign-in didn't finish. Try again.
+        public static let message = L10n.tr("L10n", "sign_in.error.not_finished.message")
+      }
       public enum RateLimited {
         /// Please wait a moment and try again.
         public static let message = L10n.tr("L10n", "sign_in.error.rate_limited.message")
@@ -1106,6 +1110,7 @@ public extension L10n {
       case signInErrorInvalidCredentialsMessage = "sign_in.error.invalid_credentials.message"
       case signInErrorNoConnectionMessage = "sign_in.error.no_connection.message"
       case signInErrorNoConnectionTitle = "sign_in.error.no_connection.title"
+      case signInErrorNotFinishedMessage = "sign_in.error.not_finished.message"
       case signInErrorRateLimitedMessage = "sign_in.error.rate_limited.message"
       case signInErrorRateLimitedTitle = "sign_in.error.rate_limited.title"
       case signInErrorRetryCta = "sign_in.error.retry.cta"

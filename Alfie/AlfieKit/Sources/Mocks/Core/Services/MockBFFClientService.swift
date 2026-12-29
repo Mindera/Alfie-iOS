@@ -1,3 +1,4 @@
+import Foundation
 import Model
 
 public class MockBFFClientService: BFFClientServiceProtocol {
@@ -125,6 +126,22 @@ public class MockBFFClientService: BFFClientServiceProtocol {
     public var onCustomerLoginWithPasswordCalled: ((String, String) async throws -> CustomerSessionToken)?
     public func customerLoginWithPassword(email: String, password: String) async throws -> CustomerSessionToken {
         guard let token = try await onCustomerLoginWithPasswordCalled?(email, password) else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return token
+    }
+
+    public var onCustomerLoginStartCalled: (() async throws -> URL)?
+    public func customerLoginStart() async throws -> URL {
+        guard let url = try await onCustomerLoginStartCalled?() else {
+            throw BFFRequestError(type: .emptyResponse)
+        }
+        return url
+    }
+
+    public var onCustomerLoginCompleteCalled: ((String, String) async throws -> CustomerSessionToken)?
+    public func customerLoginComplete(code: String, state: String) async throws -> CustomerSessionToken {
+        guard let token = try await onCustomerLoginCompleteCalled?(code, state) else {
             throw BFFRequestError(type: .emptyResponse)
         }
         return token

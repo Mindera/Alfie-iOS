@@ -327,11 +327,19 @@ final class BagViewModelTests: XCTestCase {
         let line = CartLine.fixture(id: "line-1")
         showCart(.fixture(id: "cart-1", lines: [line, .fixture(id: "line-2")]))
         mockCartService.onRemoveCalled = { _ in throw BFFRequestError(type: .noInternet) }
+        var bagsShownSince: [[String]?] = []
+        let cancellable = sut.$state.dropFirst().sink { bagsShownSince.append($0.cart?.lines.map(\.id)) }
+        defer { cancellable.cancel() }
 
-        XCTAssertNoEmit(from: sut.$state, afterTrigger: { self.sut.didSelectDelete(line) })
+        XCTAssertEmitsValue(
+            from: sut.$transientFailure,
+            where: { $0 == .noInternet },
+            afterTrigger: { self.sut.didSelectDelete(line) }
+        )
 
         XCTAssertEqual(mockAnalytics.trackedActions, [])
         XCTAssertEqual(sut.state.cart?.lines.map(\.id), ["line-1", "line-2"])
+        XCTAssertTrue(bagsShownSince.allSatisfy { $0 == ["line-1", "line-2"] })
     }
 
     func test_didSelectDelete_thatFails_reportsWhyRatherThanFailingInSilence() {

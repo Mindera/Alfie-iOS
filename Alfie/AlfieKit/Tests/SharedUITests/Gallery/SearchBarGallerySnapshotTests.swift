@@ -15,27 +15,25 @@ final class SearchBarGallerySnapshotTests: XCTestCase {
 
     // The text cursor blinks off wall-clock time; the precision allowance covers its few pixels only.
     func test_focused_search_bar_shows_focus_placeholder_and_cancel() throws {
-        let window = try hostedInKeyWindow(searchBar(style: .light, autoFocus: .on(delay: 0)))
+        let window = hostedInKeyWindow(searchBar(style: .light))
+
+        try focusTextField(in: window)
 
         assertSnapshot(of: window, as: .defaultImage(precision: 0.999), record: isRecording)
     }
 
-    private func searchBar(
-        style: ThemedSearchBarView.Style,
-        autoFocus: ThemedSearchBarView.AutoFocusSetting = .off
-    ) -> some View {
+    private func searchBar(style: ThemedSearchBarView.Style) -> some View {
         ThemedSearchBarView(
             searchText: .constant(""),
             placeholder: "Search Alfie",
             placeholderOnFocus: "What are you looking for?",
             style: style,
-            dismissConfiguration: .init(type: .cancel(title: "Cancel")),
-            autoFocusWhenAppearing: autoFocus
+            dismissConfiguration: .init(type: .cancel(title: "Cancel"))
         )
         .padding(16)
     }
 
-    private func hostedInKeyWindow(_ view: some View) throws -> UIWindow {
+    private func hostedInKeyWindow(_ view: some View) -> UIWindow {
         let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
         let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow()
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -46,20 +44,27 @@ final class SearchBarGallerySnapshotTests: XCTestCase {
         )
         window.makeKeyAndVisible()
         addTeardownBlock { window.isHidden = true }
-        let focused = expectation(for: NSPredicate { _, _ in Self.firstResponder(in: window) != nil },
-                                  evaluatedWith: nil)
-        wait(for: [focused], timeout: .default)
-        // A Simulator with "Connect Hardware Keyboard" on never shows the software keyboard; an empty
-        // input view gives every machine that same keyboard-less layout.
-        let textField = try XCTUnwrap(Self.firstResponder(in: window) as? UITextField)
-        textField.inputView = UIView(frame: .zero)
-        textField.reloadInputViews()
         window.layoutIfNeeded()
         return window
     }
 
-    private static func firstResponder(in view: UIView) -> UIView? {
-        if view.isFirstResponder { return view }
-        return view.subviews.lazy.compactMap { firstResponder(in: $0) }.first
+    // Focus is taken synchronously, never awaited: the bar's own auto-focus lands from a task, over a
+    // second late on a busy CI runner.
+    private func focusTextField(
+        in window: UIWindow,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let textField = try XCTUnwrap(Self.textField(in: window), file: file, line: line)
+        // A Simulator with "Connect Hardware Keyboard" on never shows the software keyboard; an empty
+        // input view gives every machine that same keyboard-less layout.
+        textField.inputView = UIView(frame: .zero)
+        XCTAssertTrue(textField.becomeFirstResponder(), file: file, line: line)
+        window.layoutIfNeeded()
+    }
+
+    private static func textField(in view: UIView) -> UITextField? {
+        if let textField = view as? UITextField { return textField }
+        return view.subviews.lazy.compactMap { textField(in: $0) }.first
     }
 }

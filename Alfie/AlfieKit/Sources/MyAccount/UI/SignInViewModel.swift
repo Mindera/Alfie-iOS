@@ -4,6 +4,7 @@ import Model
 public final class SignInViewModel: SignInViewModelProtocol {
     private let sessionService: SessionServiceProtocol
     private let dismiss: () -> Void
+    private var isLoadingSignInMethod = false
 
     @Published public private(set) var state: ViewState<SignInMethod, SignInFailure> = .loading
     @Published public var email = ""
@@ -25,6 +26,10 @@ public final class SignInViewModel: SignInViewModelProtocol {
 
     @MainActor
     public func loadSignInMethod() async {
+        guard !isLoadingSignInMethod else { return }
+
+        isLoadingSignInMethod = true
+        defer { isLoadingSignInMethod = false }
         state = .loading
         do {
             switch try await sessionService.signInMethod() {
@@ -32,7 +37,8 @@ public final class SignInViewModel: SignInViewModelProtocol {
                 state = .success(.password)
 
             case .hosted:
-                state = .error(.generic)
+                try await sessionService.signInOnHostedPage()
+                dismiss()
             }
         } catch {
             state = .error(SignInFailure(error: error))
