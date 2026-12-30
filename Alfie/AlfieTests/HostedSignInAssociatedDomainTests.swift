@@ -19,6 +19,6 @@ final class HostedSignInAssociatedDomainTests: XCTestCase {
         )
         XCTAssertEqual(ThemedURL.webSiteHost, "alfie-web.labs.mindera.com")
         XCTAssertTrue(domains.contains("webcredentials:alfie-web.labs.mindera.com"), "\(domains)")
-        XCTAssertTrue(domains.contains("applinks:alfie-web.labs.mindera.com"), "\(domains)")
+        XCTAssertFalse(domains.contains { $0.hasPrefix("applinks:") }, "\(domains)")
     }
 }
