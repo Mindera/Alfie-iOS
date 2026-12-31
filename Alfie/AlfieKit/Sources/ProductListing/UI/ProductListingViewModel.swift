@@ -232,24 +232,31 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
 
     @MainActor
     private func load(_ request: ProductListingPageRequest) async {
-        guard let ticket = pager.begin(request) else { return }
+        guard var ticket = pager.begin(request) else { return }
         transientError = nil
         publish(pager.state)
 
-        let result: Result<ProductListing, Error>
-        do {
-            result = .success(try await fetchPage(after: ticket.cursor))
-        } catch {
-            result = .failure(error)
-        }
+        while true {
+            let result: Result<ProductListing, Error>
+            do {
+                result = .success(try await fetchPage(after: ticket.cursor))
+            } catch {
+                result = .failure(error)
+            }
 
-        guard let commit = pager.commit(result, for: ticket) else { return }
-        if case .failure(let error) = result, !(error is CancellationError) {
-            dependencies.log.error("Error fetching product listing (\(request)): \(error)")
-        }
-        publish(pager.state)
-        if let error = commit.transientError {
-            transientError = error
+            guard let commit = pager.commit(result, for: ticket) else { return }
+            if let continuation = commit.continuation {
+                ticket = continuation
+                continue
+            }
+            if case .failure(let error) = result, !(error is CancellationError) {
+                dependencies.log.error("Error fetching product listing (\(request)): \(error)")
+            }
+            publish(pager.state)
+            if let error = commit.transientError {
+                transientError = error
+            }
+            return
         }
     }
 
