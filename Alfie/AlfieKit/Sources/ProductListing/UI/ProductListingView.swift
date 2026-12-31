@@ -36,8 +36,12 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
                     .fill(.clear)
             } else {
                 infoFilterBarView
-                productCardList
-                    .animation(.standardDecelerate, value: viewModel.style)
+                if let noResults = viewModel.noResults {
+                    noResultsView(noResults)
+                } else {
+                    productCardList
+                        .animation(.standardDecelerate, value: viewModel.style)
+                }
             }
         }
         .animation(.standardDecelerate, value: viewModel.style)
@@ -139,6 +143,13 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
                 viewModel.didApplyFilters(filters, sort: sort?.rawValue)
             }
         }
+    }
+
+    private func noResultsView(_ noResults: ProductListingNoResults) -> some View {
+        ErrorView(icon: nil, title: noResults.title, message: noResults.message)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
+            .padding(.top, theme.sizing.spacingSpacingXl)
     }
 
     private var gridStruct: [GridItem] {

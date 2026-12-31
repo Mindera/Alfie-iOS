@@ -18,7 +18,7 @@ final class ProductListingTransientErrorTests: XCTestCase {
         try super.tearDownWithError()
     }
 
-    private let rows = BFFFailureRow.all.filter { $0.plp != .noResults }
+    private let rows = BFFFailureRow.all
 
     func test_a_failed_refresh_over_loaded_products_names_the_failure_kind() async {
         for row in rows {

@@ -7,6 +7,8 @@ import SwiftUI
 // MARK: - ProductListingViewModel
 
 public final class ProductListingViewModel: ProductListingViewModelProtocol {
+    private struct MissingListingKey: Error {}
+
     private let dependencies: ProductListingDependencyContainer
     private let category: String?
     private let query: String?
@@ -58,6 +60,12 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
 
     public var showSearchButton: Bool {
         !(state.isLoadingFirstPage || mode == .searchResults)
+    }
+
+    public var noResults: ProductListingNoResults? {
+        guard pager.isNoResults else { return nil }
+        guard mode == .searchResults, !isBrandListing, let query else { return .listing }
+        return .searchTerm(query)
     }
 
     public var isBrandListing: Bool {
@@ -230,14 +238,14 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
         transientError = nil
         publish(pager.state)
 
-        let result: Result<ProductListing?, Error>
-        do {
-            result = .success(try await fetchPage(after: ticket.cursor))
-        } catch {
-            result = .failure(error)
+        var result = await pageResult(after: ticket.cursor)
+        guard var commit = pager.commit(result, for: ticket) else { return }
+        while let nextTicket = commit.nextTicket {
+            result = await pageResult(after: nextTicket.cursor)
+            guard let nextCommit = pager.commit(result, for: nextTicket) else { return }
+            commit = nextCommit
         }
 
-        guard let commit = pager.commit(result, for: ticket) else { return }
         if case .failure(let error) = result, !(error is CancellationError) {
             dependencies.log.error("Error fetching product listing (\(request)): \(error)")
         }
@@ -247,18 +255,23 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
         }
     }
 
+    private func pageResult(after cursor: String?) async -> Result<ProductListing, Error> {
+        do {
+            return .success(try await fetchPage(after: cursor))
+        } catch {
+            return .failure(error)
+        }
+    }
+
     private func publish(_ newState: ProductListingPager.State) {
         guard state != newState else { return }
         state = newState
     }
 
-    /// Routes a page request to the right operation for the screen's mode: category
-    /// browsing hits `productList`, search results hit `searchProducts`. Returns nil when
-    /// the key required for the current mode is missing, which the pager commits as no results.
-    private func fetchPage(after: String?) async throws -> ProductListing? {
+    private func fetchPage(after: String?) async throws -> ProductListing {
         switch mode {
         case .listing:
-            guard let collectionHandle = category else { return nil }
+            guard let collectionHandle = category else { throw MissingListingKey() }
             return try await dependencies.productListingService.productListPage(
                 collectionHandle: collectionHandle,
                 after: after,
@@ -267,7 +280,7 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
             )
 
         case .searchResults:
-            guard let searchTerm = isBrandListing ? "" : query else { return nil }
+            guard let searchTerm = isBrandListing ? "" : query else { throw MissingListingKey() }
             return try await dependencies.productListingService.searchPage(
                 searchTerm: searchTerm,
                 after: after,

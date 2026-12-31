@@ -72,7 +72,7 @@ extension BFFFailureRow {
             name: "empty response",
             error: BFFRequestError(type: .emptyResponse),
             kind: .generic,
-            plp: .noResults,
+            plp: .generic,
             pdp: .notFound,
             categories: .noResults
         ),
@@ -80,7 +80,7 @@ extension BFFFailureRow {
             name: "product not found",
             error: BFFRequestError(type: .product(.noProduct)),
             kind: .generic,
-            plp: .noResults,
+            plp: .generic,
             pdp: .notFound,
             categories: .noResults
         ),

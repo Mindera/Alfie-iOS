@@ -125,6 +125,15 @@ final class ProductListingViewSnapshotTests: XCTestCase {
                        record: isRecording)
     }
 
+    func test_no_results_shows_title_and_message_under_the_filter_bar_without_retry() {
+        let viewModel = makeViewModel(products: [])
+        viewModel.noResults = .searchTerm("zzz")
+        let sut = ProductListingView(viewModel: viewModel)
+        assertSnapshot(of: sut.embededInContainer(),
+                       as: .defaultImage(),
+                       record: isRecording)
+    }
+
     func test_search_results_header_shows_back_chevron_and_search_term() {
         let viewModel = makeViewModel(products: makeProducts(4))
         viewModel.searchTerm = "cream"

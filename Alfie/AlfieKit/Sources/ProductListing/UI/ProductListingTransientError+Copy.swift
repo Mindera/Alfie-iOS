@@ -13,10 +13,10 @@ extension ProductListingTransientError {
         case (.noConnection, _):
             return L10n.Plp.TransientError.NoConnection.message
 
-        case (.generic, .nextPage), (.noResults, .nextPage):
+        case (.generic, .nextPage):
             return L10n.Plp.NextPage.errorMessage
 
-        case (.generic, .refresh), (.noResults, .refresh):
+        case (.generic, .refresh):
             return L10n.Plp.Refresh.errorMessage
         }
     }

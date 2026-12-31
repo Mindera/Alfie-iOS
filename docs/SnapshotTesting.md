@@ -91,7 +91,7 @@ of the build.
 | `CustomTabBarViewSnapshotTests` | `AppFeatureTests` | Bag tab badge: absent, single digit, summed multi-line, overflow |
 | `HomeViewSnapshotTests` | `HomeTests` | Home search bar + hero carousel, with and without banners |
 | `ProductDetailsViewSnapshotTests` | `ProductDetailsTests` | PDP colour/size variants, a several-photo Gallery with page indicators, loading, out-of-stock, error screen with Retry (generic, server error, rate limited, no connection), related products (6, 3, skeleton) |
-| `ProductListingViewSnapshotTests` | `ProductListingTests` | PLP grid and list style, both loading states, Blocking error (generic, server error, rate limited, no connection), search results header, transient-error Snackbar with Retry |
+| `ProductListingViewSnapshotTests` | `ProductListingTests` | PLP grid and list style, both loading states, Blocking error (generic, server error, rate limited, no connection), search results header, transient-error Snackbar with Retry, No results under the filter bar |
 | `SearchViewSnapshotTests` | `SearchTests` | Search screen blank, with recent searches, loading Suggestions, Keyword suggestions above the Product suggestions grid, all three Suggestion kinds, Brand suggestions with Product suggestions only, Product suggestions grid with "More Products", no results, Suggestions error with "Try again" |
 | `BagViewSnapshotTests` | `BagTests` | Bag lines and totals, empty, loading, generic and offline errors, a nameless line, an unpriced one, unpriced totals |
 | `WishlistViewSnapshotTests` | `WishlistTests` | Populated Wishlist grid, including an out-of-stock Variant; empty Wishlist; grid with the Removed Snackbar |

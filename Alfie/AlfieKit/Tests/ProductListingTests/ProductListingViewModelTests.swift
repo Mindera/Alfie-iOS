@@ -352,15 +352,6 @@ final class ProductListingViewModelTests: XCTestCase {
         )
     }
 
-    func test_brand_listing_with_no_products_shows_no_results_blocking_error() {
-        sut = makeBrandListingSUT()
-        mockProductListing.onSearchPageCalled = { _, _, _, _ in throw BFFRequestError(type: .emptyResponse) }
-
-        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
-
-        XCTAssertEqual(sut.state.failure, .noResults)
-    }
-
     func test_search_results_for_a_search_term_are_not_a_brand_listing() {
         sut = makeSUT(searchText: "Acme", mode: .searchResults)
 
@@ -386,16 +377,410 @@ final class ProductListingViewModelTests: XCTestCase {
         return recorder
     }
 
-    func test_fetch_first_page_failure_returns_error() {
+    func test_category_listing_without_a_category_fails_as_a_generic_load_failure() {
+        sut = makeSUT(category: nil, mode: .listing)
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in .fixture(products: Array(Product.fixtures.prefix(2))) }
+
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.state, .error(.generic))
+        XCTAssertNil(sut.noResults)
+    }
+
+    func test_search_results_without_a_search_term_or_brand_fail_as_a_generic_load_failure() {
+        sut = makeSUT(searchText: nil, brand: nil, mode: .searchResults)
+        mockProductListing.onSearchPageCalled = { _, _, _, _ in .fixture(products: Array(Product.fixtures.prefix(2))) }
+
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.state, .error(.generic))
+        XCTAssertNil(sut.noResults)
+    }
+
+    func test_first_page_with_zero_products_and_no_next_page_shows_no_results_without_failing() {
         sut = makeSUT(category: "clothing")
         mockProductListing.onProductListPageCalled = { _, _, _, _ in
-            throw BFFRequestError(type: .emptyResponse)
+            .fixture(title: "Clothing", pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
         }
 
         XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
 
-        XCTAssertTrue(sut.state.didFail)
-        XCTAssertEqual(sut.state.failure, .noResults)
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertFalse(sut.state.didFail)
+        XCTAssertEqual(sut.products.count, 0)
+        XCTAssertEqual(sut.title, "Clothing")
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_refresh_with_zero_products_replaces_loaded_products_with_no_results() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in .fixture(products: Array(Product.fixtures.prefix(3))) }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
+        }
+
+        await sut.refresh()
+
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertFalse(sut.state.didFail)
+        XCTAssertEqual(sut.products.count, 0)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_no_results_copy_for_search_results_quotes_the_search_term() {
+        sut = makeSUT(searchText: "zzz", mode: .searchResults)
+        stubNoProducts()
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.noResults?.title, "No results found for \"zzz\"")
+        XCTAssertEqual(sut.noResults?.message, "Please check the spelling or try different words.")
+    }
+
+    func test_no_results_copy_for_search_results_keeps_the_search_term_under_a_refine_filter() {
+        sut = makeSUT(searchText: "zzz", mode: .searchResults)
+        stubNoProducts()
+
+        XCTAssertEmitsValue(
+            from: sut.$state,
+            where: { $0.isSuccess },
+            afterTrigger: { self.sut.didApplyFilters(.init(minPrice: 40), sort: nil) }
+        )
+
+        XCTAssertEqual(sut.noResults?.title, "No results found for \"zzz\"")
+        XCTAssertEqual(sut.noResults?.message, "Please check the spelling or try different words.")
+    }
+
+    func test_no_results_copy_for_a_category_is_no_products_found() {
+        sut = makeSUT(category: "clothing")
+        stubNoProducts()
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.noResults?.title, "No products found")
+        XCTAssertEqual(sut.noResults?.message, "There are no products to show right now.")
+    }
+
+    func test_no_results_copy_for_a_brand_listing_is_no_products_found() {
+        sut = makeSUT(brand: .fixture(key: "acme-key", name: "Acme"), mode: .searchResults)
+        stubNoProducts()
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.noResults?.title, "No products found")
+        XCTAssertEqual(sut.noResults?.message, "There are no products to show right now.")
+    }
+
+    private func stubNoProducts() {
+        let noProducts = ProductListing.fixture(pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in noProducts }
+        mockProductListing.onSearchPageCalled = { _, _, _, _ in noProducts }
+    }
+
+    // MARK: - Automatic next-page request (#358)
+
+    func test_first_page_with_zero_products_and_a_next_page_fetches_the_next_page_with_its_cursor_showing_no_product_card() {
+        sut = makeSUT(category: "clothing")
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(),
+            .fixture(pagination: .fixture(hasNextPage: false), products: Array(Product.fixtures.prefix(2)))
+        ])
+        var statesShown: [ProductListingPager.State] = []
+        let subscription = sut.$state.sink { statesShown.append($0) }
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        subscription.cancel()
+        XCTAssertEqual(cursors.all, [nil, "cursor-1"])
+        XCTAssertEqual(statesShown.map(\.isLoadingFirstPage), [true, false])
+    }
+
+    func test_automatic_next_page_request_ends_with_the_products_of_the_first_non_empty_page() {
+        sut = makeSUT(category: "clothing")
+        _ = recordCategoryPages([
+            .emptyWithNextPage(title: "Empty"),
+            .fixture(
+                title: "Clothing",
+                pagination: .fixture(totalCount: 7, endCursor: "cursor-2", hasNextPage: true),
+                products: [.fixture(id: "first"), .fixture(id: "second")]
+            )
+        ])
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.products.map(\.id), ["first", "second"])
+        XCTAssertEqual(sut.title, "Clothing")
+        XCTAssertEqual(sut.totalNumberOfProducts, 7)
+        XCTAssertNil(sut.noResults)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_automatic_next_page_request_ends_in_no_results_when_an_empty_page_has_no_next_page() {
+        sut = makeSUT(category: "clothing")
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(),
+            .fixture(pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
+        ])
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertFalse(sut.state.didFail)
+        XCTAssertEqual(sut.products.count, 0)
+        XCTAssertNil(sut.transientError)
+        XCTAssertEqual(cursors.all, [nil, "cursor-1"])
+    }
+
+    func test_automatic_next_page_request_repeats_over_several_empty_pages_in_a_row() {
+        sut = makeSUT(category: "clothing")
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(),
+            .emptyWithNextPage(endCursor: "cursor-2"),
+            .emptyWithNextPage(endCursor: "cursor-3"),
+            .emptyWithNextPage(endCursor: "cursor-4"),
+            .fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "found")])
+        ])
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(cursors.all, [nil, "cursor-1", "cursor-2", "cursor-3", "cursor-4"])
+        XCTAssertEqual(sut.products.map(\.id), ["found"])
+    }
+
+    func test_automatic_next_page_request_ends_in_no_results_when_the_cursor_does_not_advance() {
+        sut = makeSUT(category: "clothing")
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(endCursor: "cursor-1"),
+            .emptyWithNextPage(endCursor: "cursor-1")
+        ])
+
+        XCTAssertEmitsValue(from: sut.$state, where: { !$0.isLoadingFirstPage }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(cursors.all, [nil, "cursor-1"])
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertFalse(sut.state.didFail)
+    }
+
+    func test_automatic_next_page_request_ends_in_no_results_when_an_empty_page_has_no_cursor() {
+        sut = makeSUT(category: "clothing")
+        let cursors = recordCategoryPages([.emptyWithNextPage(endCursor: nil)])
+
+        XCTAssertEmitsValue(from: sut.$state, where: { !$0.isLoadingFirstPage }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(cursors.all, [nil])
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertFalse(sut.state.didFail)
+    }
+
+    func test_refresh_from_no_results_fetches_the_first_page_again() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(pagination: .fixture(totalCount: 0, endCursor: "old-cursor", hasNextPage: false), products: [])
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        let cursors = recordCategoryPages([.fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "fresh")])])
+
+        await sut.refresh()
+
+        XCTAssertEqual(cursors.all, [nil])
+        XCTAssertEqual(sut.products.map(\.id), ["fresh"])
+    }
+
+    func test_refresh_automatic_next_page_request_replaces_loaded_products_with_no_results_when_an_empty_page_has_no_next_page() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(products: [.fixture(id: "loaded-1"), .fixture(id: "loaded-2")])
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(),
+            .fixture(pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
+        ])
+
+        await sut.refresh()
+
+        XCTAssertEqual(cursors.all, [nil, "cursor-1"])
+        XCTAssertNotNil(sut.noResults)
+        XCTAssertEqual(sut.products.count, 0)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_cancellation_during_a_first_page_automatic_next_page_request_is_a_generic_blocking_error() {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, after, _, _ in
+            guard after == nil else { throw CancellationError() }
+            return .emptyWithNextPage()
+        }
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.didFail }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.state, .error(.generic))
+        XCTAssertNil(sut.noResults)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_search_results_first_page_with_zero_products_and_a_next_page_searches_the_next_page_with_its_cursor() {
+        sut = makeSUT(searchText: "shoes", mode: .searchResults)
+        let searches = recordSearches { after in
+            after == nil
+                ? .emptyWithNextPage()
+                : .fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "found")])
+        }
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.isSuccess }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(searches.all.map(\.after), [nil, "cursor-1"])
+        XCTAssertEqual(searches.all.map(\.searchTerm), ["shoes", "shoes"])
+        XCTAssertEqual(sut.products.map(\.id), ["found"])
+    }
+
+    func test_failure_during_a_first_page_automatic_next_page_request_is_a_blocking_error() {
+        sut = makeSUT(category: "clothing")
+        stubAnEmptyPageWithNextPageThenAServerError()
+
+        XCTAssertEmitsValue(from: sut.$state, where: { $0.didFail }, afterTrigger: { self.sut.viewDidAppear() })
+
+        XCTAssertEqual(sut.state, .error(.serverError))
+        XCTAssertNil(sut.noResults)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_failure_during_a_refresh_automatic_next_page_request_keeps_loaded_products_with_a_refresh_transient_error() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(
+                pagination: .fixture(totalCount: 7, endCursor: "loaded-cursor", hasNextPage: true),
+                products: [.fixture(id: "loaded-1"), .fixture(id: "loaded-2")]
+            )
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        stubAnEmptyPageWithNextPageThenAServerError()
+
+        await sut.refresh()
+
+        XCTAssertTrue(sut.state.isSuccess)
+        XCTAssertEqual(sut.products.map(\.id), ["loaded-1", "loaded-2"])
+        XCTAssertEqual(sut.transientError, .init(request: .refresh, error: .serverError))
+        XCTAssertEqual(sut.totalNumberOfProducts, 7)
+    }
+
+    func test_next_page_after_a_failed_refresh_automatic_next_page_request_is_fetched_from_the_loaded_products_cursor() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(
+                pagination: .fixture(totalCount: 7, endCursor: "loaded-cursor", hasNextPage: true),
+                products: [.fixture(id: "loaded-1"), .fixture(id: "loaded-2")]
+            )
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        stubAnEmptyPageWithNextPageThenAServerError()
+        await sut.refresh()
+        let cursors = recordCategoryPages([.fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "next")])])
+
+        XCTAssertEmitsValue(
+            from: sut.$state,
+            where: { $0.isSuccess },
+            afterTrigger: { self.sut.didDisplay(self.sut.products.last!) }
+        )
+
+        XCTAssertEqual(cursors.all, ["loaded-cursor"])
+        XCTAssertEqual(sut.products.map(\.id), ["loaded-1", "loaded-2", "next"])
+    }
+
+    func test_failure_during_a_refresh_automatic_next_page_request_from_no_results_is_a_blocking_error() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(pagination: .fixture(totalCount: 0, hasNextPage: false), products: [])
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        stubAnEmptyPageWithNextPageThenAServerError()
+
+        await sut.refresh()
+
+        XCTAssertEqual(sut.state, .error(.serverError))
+        XCTAssertNil(sut.noResults)
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_refresh_automatic_next_page_request_keeps_loaded_products_on_screen_until_products_arrive() async {
+        sut = makeSUT(category: "clothing")
+        mockProductListing.onProductListPageCalled = { _, _, _, _ in
+            .fixture(products: [.fixture(id: "loaded-1"), .fixture(id: "loaded-2")])
+        }
+        XCTAssertEmitsValue(from: sut.$state, afterTrigger: { self.sut.viewDidAppear() })
+        let cursors = recordCategoryPages([
+            .emptyWithNextPage(),
+            .fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "fresh")])
+        ])
+        var productsShown: [[String]] = []
+        let subscription = sut.$state.sink { productsShown.append($0.value?.products.map(\.id) ?? []) }
+
+        await sut.refresh()
+
+        subscription.cancel()
+        XCTAssertEqual(cursors.all, [nil, "cursor-1"])
+        XCTAssertEqual(productsShown, [["loaded-1", "loaded-2"], ["fresh"]])
+        XCTAssertNil(sut.transientError)
+    }
+
+    func test_page_of_an_automatic_next_page_request_landing_after_a_filter_change_is_dropped() async {
+        // User story 18 (#358): the page the old chain was waiting on must not land over the filtered listing.
+        sut = makeSUT(category: "clothing")
+        let gate = FetchGate()
+        let chainInFlight = expectation(description: "automatic next page in flight")
+        let stalePageReturned = expectation(description: "stale page returned")
+        var unfilteredCursors: [String?] = []
+        mockProductListing.onProductListPageCalled = { _, after, _, filters in
+            guard filters == nil else {
+                return .fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "filtered")])
+            }
+            unfilteredCursors.append(after)
+            guard after != nil else {
+                return .emptyWithNextPage()
+            }
+            await gate.recordAndMaybeWait(signal: chainInFlight)
+            stalePageReturned.fulfill()
+            return .fixture(pagination: .fixture(hasNextPage: false), products: [.fixture(id: "stale")])
+        }
+        sut.viewDidAppear()
+        await fulfillment(of: [chainInFlight], timeout: 1)
+        XCTAssertEmitsValue(
+            from: sut.$state,
+            where: { $0.isSuccess },
+            afterTrigger: { self.sut.didApplyFilters(.init(minPrice: 40), sort: nil) }
+        )
+        let stalePageShown = expectation(description: "the stale page must not be shown")
+        stalePageShown.isInverted = true
+        let subscription = sut.$state.sink { state in
+            if state.value?.products.contains(where: { $0.id == "stale" }) == true { stalePageShown.fulfill() }
+        }
+
+        await gate.open()
+
+        await fulfillment(of: [stalePageReturned], timeout: 1)
+        await fulfillment(of: [stalePageShown], timeout: 0.5)
+        subscription.cancel()
+        XCTAssertEqual(unfilteredCursors, [nil, "cursor-1"])
+        XCTAssertEqual(sut.products.map(\.id), ["filtered"])
+        XCTAssertEqual(sut.filters?.minPrice, 40)
+    }
+
+    private func stubAnEmptyPageWithNextPageThenAServerError() {
+        mockProductListing.onProductListPageCalled = { _, after, _, _ in
+            guard after == nil else { throw BFFRequestError(type: .serverError(status: 503)) }
+            return .emptyWithNextPage(totalCount: 99)
+        }
+    }
+
+    private func recordCategoryPages(_ pages: [ProductListing]) -> CursorRecorder {
+        let recorder = CursorRecorder()
+        mockProductListing.onProductListPageCalled = { _, after, _, _ in
+            recorder.all.append(after)
+            guard recorder.all.count <= pages.count else { throw BFFRequestError(type: .generic) }
+            return pages[recorder.all.count - 1]
+        }
+        return recorder
     }
 
     func test_fetch_first_page_rate_limited_returns_rate_limited_state() {
@@ -1401,6 +1786,10 @@ private actor FetchGate {
         continuation?.resume()
         continuation = nil
     }
+}
+
+private final class CursorRecorder {
+    var all: [String?] = []
 }
 
 private final class SearchRecorder {
