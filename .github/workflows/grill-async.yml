@@ -108,16 +108,19 @@ jobs:
           skills=${SKILL_REPO#*/}
           [[ $SKILL_REPO_SHA =~ ^[0-9a-f]{40}$ ]] || stop "SKILL_REPO_SHA is not a full commit sha."
           git init --quiet "$skills"
-          git -C "$skills" fetch --quiet --depth 1 "https://github.com/$SKILL_REPO.git" "$SKILL_REPO_SHA"
+          git -C "$skills" fetch --quiet "https://github.com/$SKILL_REPO.git" "+refs/heads/main:refs/remotes/origin/main"
+          git -C "$skills" fetch --quiet "https://github.com/$SKILL_REPO.git" "$SKILL_REPO_SHA"
           git -C "$skills" checkout --quiet --detach FETCH_HEAD
           [ "$(git -C "$skills" rev-parse HEAD)" = "$SKILL_REPO_SHA" ] ||
             stop "The checkout of $SKILL_REPO is not at the pinned $SKILL_REPO_SHA."
-          git -C "$skills" fetch --quiet --depth 1 "https://github.com/$SKILL_REPO.git" main
-          [ "$(git -C "$skills" rev-parse "HEAD:$SKILL_FOLDER")" = "$(git -C "$skills" rev-parse "FETCH_HEAD:$SKILL_FOLDER")" ] ||
+          git -C "$skills" merge-base --is-ancestor "$SKILL_REPO_SHA" origin/main ||
+            stop "The pinned $SKILL_REPO_SHA is not a commit of main of $SKILL_REPO. Nothing was read or posted on a board."
+          [ "$(git -C "$skills" rev-parse "HEAD:$SKILL_FOLDER")" = "$(git -C "$skills" rev-parse "origin/main:$SKILL_FOLDER")" ] ||
             stop "$SKILL_FOLDER on main of $SKILL_REPO differs from the pinned $SKILL_REPO_SHA, and board.sh refuses a folder that differs from main. Review the change, then bump SKILL_REPO_SHA in a pull request. Nothing was read or posted on a board."
           git clone --quiet --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" "${GITHUB_REPOSITORY#*/}"
           echo "$SKILL_REPO is at the pinned $SKILL_REPO_SHA"
           echo "$GITHUB_REPOSITORY main is at $(git -C "${GITHUB_REPOSITORY#*/}" rev-parse HEAD)"
+          chmod -R a-w "$skills" "${GITHUB_REPOSITORY#*/}"
 
       - name: Install Claude Code
         run: |
@@ -140,6 +143,7 @@ jobs:
           cat > "$PRIVATE_DIR/session.jq" <<'CHECK'
           [limit(1; inputs | select(.type == "system" and .subtype == "init"))][0]
           | if . == null then error("the session has not started") else . end
+          | if (.tools | type) == "array" and (.mcp_servers | type) == "array" then . else error("the session's start does not list its tools and tool servers") end
           | "Tools: \(.tools | join(", "))", "Tool servers: \(.mcp_servers | length)",
             (if (.mcp_servers | length) == 0 and (.tools - ($allowed | split(",")) | length) == 0 then empty
              else error("the session started with a tool server or a tool outside \($allowed)") end)
@@ -154,7 +158,10 @@ jobs:
             echo "Refused in the GitHub job: $1 Nothing was read or posted." >&2
             exit 2
           }
-          [ "$*" != --help ] || exec env -u GH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN "$SCRIPT" --help
+          run() {
+            exec env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-}" LC_ALL="${LC_ALL:-}" "$@"
+          }
+          [ "$*" != --help ] || run "$SCRIPT" --help
           [ "${1:-}" = --stamp ] && [ $# -ge 4 ] ||
             refuse "Call it as ./board --stamp <stamp> <command> $BOARD and the command's other arguments."
           case $3 in
@@ -178,7 +185,7 @@ jobs:
           done
           jq -rn --arg allowed "$SESSION_TOOLS" -f "$PRIVATE_DIR/session.jq" "$PRIVATE_DIR/stream.jsonl" > /dev/null 2>&1 ||
             refuse "The session's start could not be read, or it shows a tool server or a tool outside $SESSION_TOOLS."
-          GH_TOKEN=$(< "$PRIVATE_DIR/posting-token") exec env -u CLAUDE_CODE_OAUTH_TOKEN "$SCRIPT" "$@"
+          run GH_TOKEN="$(< "$PRIVATE_DIR/posting-token")" "$SCRIPT" "$@"
           GUARD
           } > board
           chmod 555 board
@@ -203,7 +210,7 @@ jobs:
           status=0
           claude -p "/grill-async $GITHUB_REPOSITORY#$BOARD_NUMBER" --model opus \
             --add-dir "${SKILL_REPO#*/}" --setting-sources project \
-            --strict-mcp-config --disallowedTools "mcp__*" "Read(/$PRIVATE_DIR/**)" \
+            --strict-mcp-config --disallowedTools "mcp__*" "Read(/$PRIVATE_DIR/**)" "Read(//proc/**)" \
             --tools "$SESSION_TOOLS" --allowedTools "$CALLS_ALLOWED" --permission-mode dontAsk \
             --append-system-prompt "$JOB_NOTE" --no-session-persistence \
             --output-format stream-json --verbose > "$PRIVATE_DIR/stream.jsonl" 2> "$PRIVATE_DIR/stderr.log" || status=$?
