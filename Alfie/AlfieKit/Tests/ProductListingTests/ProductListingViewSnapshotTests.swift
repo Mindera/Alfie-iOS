@@ -127,9 +127,7 @@ final class ProductListingViewSnapshotTests: XCTestCase {
 
     func test_no_results_shows_title_and_message_under_the_filter_bar_without_retry() {
         let viewModel = makeViewModel(products: [])
-        viewModel.isNoResults = true
-        viewModel.noResultsTitle = L10n.Search.Screen.NoResultsView.term("zzz")
-        viewModel.noResultsMessage = L10n.Search.Screen.NoResultsView.message
+        viewModel.noResults = .searchTerm("zzz")
         let sut = ProductListingView(viewModel: viewModel)
         assertSnapshot(of: sut.embededInContainer(),
                        as: .defaultImage(),

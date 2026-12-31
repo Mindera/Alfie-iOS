@@ -358,10 +358,7 @@ final class ProductListingPagerTests: XCTestCase {
         var sut = makeSkeletonSUT()
         let ticket = try XCTUnwrap(sut.begin(.firstPage))
 
-        let commit = sut.commit(
-            .success(.fixture(pagination: .fixture(endCursor: "cursor-1", hasNextPage: true), products: [])),
-            for: ticket
-        )
+        let commit = sut.commit(.success(.emptyWithNextPage()), for: ticket)
 
         XCTAssertFalse(sut.isNoResults)
         XCTAssertTrue(sut.state.isLoadingFirstPage)
@@ -369,8 +366,8 @@ final class ProductListingPagerTests: XCTestCase {
         XCTAssertTrue(sut.isFetching)
         XCTAssertEqual(sut.pagination?.endCursor, "cursor-1")
         XCTAssertEqual(sut.pagination?.hasNextPage, true)
-        XCTAssertEqual(commit?.continuation?.cursor, "cursor-1")
-        XCTAssertEqual(commit?.continuation?.request, .firstPage)
+        XCTAssertEqual(commit?.nextTicket?.cursor, "cursor-1")
+        XCTAssertEqual(commit?.nextTicket?.request, .firstPage)
     }
 
     func test_refresh_with_zero_products_and_no_next_page_replaces_loaded_products_with_no_results() throws {
@@ -394,7 +391,7 @@ final class ProductListingPagerTests: XCTestCase {
         let ticket = try XCTUnwrap(sut.begin(.nextPage))
 
         let commit = sut.commit(
-            .success(.fixture(pagination: .fixture(endCursor: "cursor-2", hasNextPage: true), products: [])),
+            .success(.emptyWithNextPage(endCursor: "cursor-2")),
             for: ticket
         )
 
@@ -411,8 +408,35 @@ final class ProductListingPagerTests: XCTestCase {
         XCTAssertFalse(sut.isNoResults)
     }
 
+    func test_failed_refresh_after_an_empty_page_with_a_next_page_keeps_the_loaded_products_pagination() throws {
+        var sut = makeSUT(pagination: .fixture(totalCount: 3, endCursor: "cursor-1", hasNextPage: true))
+        let nextTicket = try beginRefreshOverAnEmptyPageWithNextPage(&sut)
+
+        let commit = sut.commit(.failure(BFFRequestError(type: .serverError(status: 503))), for: nextTicket)
+
+        XCTAssertEqual(sut.state, .success(.init(title: "Clothing", products: page1)))
+        XCTAssertEqual(commit?.transientError, .init(request: .refresh, error: .serverError))
+        XCTAssertEqual(sut.pagination?.totalCount, 3)
+        XCTAssertEqual(sut.pagination?.endCursor, "cursor-1")
+        XCTAssertEqual(sut.pagination?.hasNextPage, true)
+        XCTAssertFalse(sut.isFetching)
+    }
+
+    func test_cancelled_refresh_after_an_empty_page_with_a_next_page_keeps_the_loaded_products_pagination() throws {
+        var sut = makeSUT(pagination: .fixture(totalCount: 3, endCursor: "cursor-1", hasNextPage: true))
+        let nextTicket = try beginRefreshOverAnEmptyPageWithNextPage(&sut)
+
+        let commit = sut.commit(.failure(CancellationError()), for: nextTicket)
+
+        XCTAssertEqual(sut.state, .success(.init(title: "Clothing", products: page1)))
+        XCTAssertNil(commit?.transientError)
+        XCTAssertEqual(sut.pagination?.totalCount, 3)
+        XCTAssertEqual(sut.pagination?.endCursor, "cursor-1")
+        XCTAssertEqual(sut.pagination?.hasNextPage, true)
+    }
+
     func test_failed_refresh_over_no_results_raises_a_blocking_error() throws {
-        var sut = makeNoResultsSUT()
+        var sut = try makeNoResultsSUT()
         let ticket = try XCTUnwrap(sut.begin(.refresh))
 
         let commit = sut.commit(.failure(BFFRequestError(type: .serverError(status: 503))), for: ticket)
@@ -422,15 +446,17 @@ final class ProductListingPagerTests: XCTestCase {
         XCTAssertNil(commit?.transientError)
     }
 
-    func test_first_page_is_not_begun_over_no_results() {
-        var sut = makeNoResultsSUT()
+    func test_first_page_is_not_begun_over_no_results() throws {
+        var sut = try makeNoResultsSUT()
 
-        XCTAssertNil(sut.begin(.firstPage))
+        let ticket = sut.begin(.firstPage)
+
+        XCTAssertNil(ticket)
         XCTAssertTrue(sut.isNoResults)
     }
 
-    func test_changing_the_result_set_leaves_no_results() {
-        var sut = makeNoResultsSUT()
+    func test_changing_the_result_set_leaves_no_results() throws {
+        var sut = try makeNoResultsSUT()
 
         sut.resetResultSet()
 
@@ -440,12 +466,17 @@ final class ProductListingPagerTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeNoResultsSUT() -> ProductListingPager {
+    private func makeNoResultsSUT() throws -> ProductListingPager {
         var sut = makeSkeletonSUT()
-        if let ticket = sut.begin(.firstPage) {
-            _ = sut.commit(.success(.fixture(pagination: .fixture(hasNextPage: false), products: [])), for: ticket)
-        }
+        let ticket = try XCTUnwrap(sut.begin(.firstPage))
+        _ = sut.commit(.success(.fixture(pagination: .fixture(hasNextPage: false), products: [])), for: ticket)
         return sut
+    }
+
+    private func beginRefreshOverAnEmptyPageWithNextPage(_ sut: inout ProductListingPager) throws -> ProductListingPager.Ticket {
+        let ticket = try XCTUnwrap(sut.begin(.refresh))
+        let commit = sut.commit(.success(.emptyWithNextPage(totalCount: 99, endCursor: "cursor-new")), for: ticket)
+        return try XCTUnwrap(commit?.nextTicket)
     }
 
     private func makeSkeletonSUT() -> ProductListingPager {

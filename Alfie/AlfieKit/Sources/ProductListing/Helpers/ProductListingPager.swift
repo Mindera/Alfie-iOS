@@ -3,8 +3,6 @@ import Model
 
 /// Commits page requests onto the loaded products. A failed page request never discards them: it
 /// surfaces as a transient error while any are loaded, and as a blocking error otherwise.
-/// A first page or refresh with zero products is No results when the page has no next page; when it
-/// has one, the page request stays in flight and the commit hands back the ticket for that page.
 struct ProductListingPager {
     typealias State = PaginatedViewState<ProductListingViewStateModel, ProductListingViewErrorType>
 
@@ -15,13 +13,14 @@ struct ProductListingPager {
     }
 
     struct Commit {
-        let transientError: ProductListingTransientError?
-        let continuation: Ticket?
+        var transientError: ProductListingTransientError?
+        var nextTicket: Ticket?
     }
 
     private struct InFlight {
         let generation: Int
         let previousState: State
+        let previousPagination: ProductListing.Pagination?
     }
 
     private static let noProducts = ProductListingViewStateModel(title: "", products: [])
@@ -72,19 +71,20 @@ struct ProductListingPager {
             return nil
         }
 
-        inFlight = InFlight(generation: generation, previousState: previousState)
+        inFlight = InFlight(generation: generation, previousState: previousState, previousPagination: pagination)
         return Ticket(request: request, cursor: cursor, generation: generation)
     }
 
     mutating func commit(_ result: Result<ProductListing, Error>, for ticket: Ticket) -> Commit? {
-        guard ticket.generation == generation, let previousState = inFlight?.previousState else { return nil }
+        guard ticket.generation == generation, let inFlight else { return nil }
+        let previousState = inFlight.previousState
 
         if case .success(let page) = result, ticket.request != .nextPage, page.products.isEmpty, page.pagination.hasNextPage {
             pagination = page.pagination
-            let continuation = Ticket(request: ticket.request, cursor: page.pagination.endCursor, generation: generation)
-            return Commit(transientError: nil, continuation: continuation)
+            let nextTicket = Ticket(request: ticket.request, cursor: page.pagination.endCursor, generation: generation)
+            return Commit(nextTicket: nextTicket)
         }
-        inFlight = nil
+        self.inFlight = nil
 
         switch result {
         case .success(let page):
@@ -94,16 +94,18 @@ struct ProductListingPager {
             } else {
                 state = .success(.init(title: page.title, products: page.products))
             }
-            return Commit(transientError: nil, continuation: nil)
+            return Commit()
 
         case .failure(is CancellationError):
+            pagination = inFlight.previousPagination
             if case .loadingFirstPage = previousState {
                 return fail(with: .generic, for: ticket.request, from: previousState)
             }
             state = previousState
-            return Commit(transientError: nil, continuation: nil)
+            return Commit()
 
         case .failure(let error):
+            pagination = inFlight.previousPagination
             return fail(with: .from(error: error), for: ticket.request, from: previousState)
         }
     }
@@ -126,9 +128,9 @@ struct ProductListingPager {
             !loaded.products.isEmpty
         else {
             state = .error(error)
-            return Commit(transientError: nil, continuation: nil)
+            return Commit()
         }
         state = .success(loaded)
-        return Commit(transientError: .init(request: request, error: error), continuation: nil)
+        return Commit(transientError: .init(request: request, error: error))
     }
 }

@@ -63,17 +63,10 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
         !(state.isLoadingFirstPage || mode == .searchResults)
     }
 
-    public var isNoResults: Bool {
-        pager.isNoResults
-    }
-
-    public var noResultsTitle: String {
-        guard let noResultsSearchTerm else { return L10n.Plp.NoResults.title }
-        return L10n.Search.Screen.NoResultsView.term(noResultsSearchTerm)
-    }
-
-    public var noResultsMessage: String {
-        noResultsSearchTerm == nil ? L10n.Plp.NoResults.message : L10n.Search.Screen.NoResultsView.message
+    public var noResults: ProductListingNoResults? {
+        guard pager.isNoResults else { return nil }
+        guard mode == .searchResults, !isBrandListing, let query else { return .listing }
+        return .searchTerm(query)
     }
 
     public var isBrandListing: Bool {
@@ -242,31 +235,32 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
 
     @MainActor
     private func load(_ request: ProductListingPageRequest) async {
-        guard var ticket = pager.begin(request) else { return }
+        guard let ticket = pager.begin(request) else { return }
         transientError = nil
         publish(pager.state)
 
-        while true {
-            let result: Result<ProductListing, Error>
-            do {
-                result = .success(try await fetchPage(after: ticket.cursor))
-            } catch {
-                result = .failure(error)
-            }
+        var result = await pageResult(after: ticket.cursor)
+        guard var commit = pager.commit(result, for: ticket) else { return }
+        while let nextTicket = commit.nextTicket {
+            result = await pageResult(after: nextTicket.cursor)
+            guard let nextCommit = pager.commit(result, for: nextTicket) else { return }
+            commit = nextCommit
+        }
 
-            guard let commit = pager.commit(result, for: ticket) else { return }
-            if let continuation = commit.continuation {
-                ticket = continuation
-                continue
-            }
-            if case .failure(let error) = result, !(error is CancellationError) {
-                dependencies.log.error("Error fetching product listing (\(request)): \(error)")
-            }
-            publish(pager.state)
-            if let error = commit.transientError {
-                transientError = error
-            }
-            return
+        if case .failure(let error) = result, !(error is CancellationError) {
+            dependencies.log.error("Error fetching product listing (\(request)): \(error)")
+        }
+        publish(pager.state)
+        if let error = commit.transientError {
+            transientError = error
+        }
+    }
+
+    private func pageResult(after cursor: String?) async -> Result<ProductListing, Error> {
+        do {
+            return .success(try await fetchPage(after: cursor))
+        } catch {
+            return .failure(error)
         }
     }
 
@@ -297,10 +291,6 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
                 filters: searchFilters
             )
         }
-    }
-
-    private var noResultsSearchTerm: String? {
-        mode == .searchResults && !isBrandListing ? query : nil
     }
 
     private var searchFilters: ProductFilterInput? {

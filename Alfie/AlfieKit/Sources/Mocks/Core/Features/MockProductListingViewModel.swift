@@ -11,9 +11,7 @@ public class MockProductListingViewModel: ProductListingViewModelProtocol {
     public var wishlistContent: [SelectedProduct]
     public var title: String = "Title"
     public var searchTerm: String?
-    public var isNoResults = false
-    public var noResultsTitle = ""
-    public var noResultsMessage = ""
+    public var noResults: ProductListingNoResults?
     public var isBrandListing = false
     public var totalNumberOfProducts: Int
     public var style: ProductListingListStyle = .grid
