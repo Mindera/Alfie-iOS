@@ -5,7 +5,7 @@ extension ProductListing {
     static func emptyWithNextPage(
         title: String = "",
         totalCount: Int? = 0,
-        endCursor: String = "cursor-1"
+        endCursor: String? = "cursor-1"
     ) -> ProductListing {
         .fixture(
             title: title,

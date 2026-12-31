@@ -370,6 +370,53 @@ final class ProductListingPagerTests: XCTestCase {
         XCTAssertEqual(commit?.nextTicket?.request, .firstPage)
     }
 
+    func test_first_page_with_zero_products_and_a_next_page_without_a_cursor_is_no_results() throws {
+        var sut = makeSkeletonSUT()
+        let ticket = try XCTUnwrap(sut.begin(.firstPage))
+
+        let commit = sut.commit(.success(.emptyWithNextPage(endCursor: nil)), for: ticket)
+
+        XCTAssertNil(commit?.nextTicket)
+        XCTAssertTrue(sut.isNoResults)
+        XCTAssertFalse(sut.isFetching)
+    }
+
+    func test_first_page_chain_ends_in_no_results_when_the_cursor_does_not_advance() throws {
+        var sut = makeSkeletonSUT()
+        let ticket = try XCTUnwrap(sut.begin(.firstPage))
+        let nextTicket = try XCTUnwrap(sut.commit(.success(.emptyWithNextPage(endCursor: "cursor-1")), for: ticket)?.nextTicket)
+
+        let commit = sut.commit(.success(.emptyWithNextPage(endCursor: "cursor-1")), for: nextTicket)
+
+        XCTAssertNil(commit?.nextTicket)
+        XCTAssertTrue(sut.isNoResults)
+        XCTAssertFalse(sut.isFetching)
+    }
+
+    func test_refresh_with_zero_products_and_a_next_page_without_a_cursor_replaces_loaded_products_with_no_results() throws {
+        var sut = makeSUT()
+        let ticket = try XCTUnwrap(sut.begin(.refresh))
+
+        let commit = sut.commit(.success(.emptyWithNextPage(endCursor: nil)), for: ticket)
+
+        XCTAssertNil(commit?.nextTicket)
+        XCTAssertNil(commit?.transientError)
+        XCTAssertTrue(sut.isNoResults)
+        XCTAssertFalse(sut.isFetching)
+    }
+
+    func test_refresh_chain_ends_in_no_results_when_the_cursor_does_not_advance() throws {
+        var sut = makeSUT()
+        let nextTicket = try beginRefreshOverAnEmptyPageWithNextPage(&sut)
+
+        let commit = sut.commit(.success(.emptyWithNextPage(endCursor: "cursor-new")), for: nextTicket)
+
+        XCTAssertNil(commit?.nextTicket)
+        XCTAssertNil(commit?.transientError)
+        XCTAssertTrue(sut.isNoResults)
+        XCTAssertFalse(sut.isFetching)
+    }
+
     func test_refresh_with_zero_products_and_no_next_page_replaces_loaded_products_with_no_results() throws {
         var sut = makeSUT()
         let ticket = try XCTUnwrap(sut.begin(.refresh))

@@ -2,7 +2,6 @@ import Combine
 import Core
 import Foundation
 import Model
-import SharedUI
 import SwiftUI
 
 // MARK: - ProductListingViewModel
@@ -269,8 +268,6 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
         state = newState
     }
 
-    /// Routes a page request to the right operation for the screen's mode: category
-    /// browsing hits `productList`, search results hit `searchProducts`.
     private func fetchPage(after: String?) async throws -> ProductListing {
         switch mode {
         case .listing:

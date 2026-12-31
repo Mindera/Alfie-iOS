@@ -82,9 +82,11 @@ struct ProductListingPager {
         if case .success(let page) = result,
             ticket.request != .nextPage,
             page.products.isEmpty,
-            page.pagination.hasNextPage {
+            page.pagination.hasNextPage,
+            let endCursor = page.pagination.endCursor,
+            endCursor != ticket.cursor {
             pagination = page.pagination
-            let nextTicket = Ticket(request: ticket.request, cursor: page.pagination.endCursor, generation: generation)
+            let nextTicket = Ticket(request: ticket.request, cursor: endCursor, generation: generation)
             return Commit(nextTicket: nextTicket)
         }
         self.inFlight = nil
