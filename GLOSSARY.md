@@ -82,7 +82,8 @@ Real products currently on screen. Skeleton placeholders are not loaded products
 _Avoid_: Grid, products on screen
 
 **No results**:
-A first page or refresh that finds no products to show. On a first page it is a blocking error; on a refresh over loaded products, a transient error._Avoid_: Empty error
+A first page or refresh that comes back with zero products and no next page. It replaces the product grid with a message and is not an error: the filter bar stays and there is no Retry.
+_Avoid_: Empty error, Empty state
 
 ### Search
 

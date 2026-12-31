@@ -36,8 +36,12 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
                     .fill(.clear)
             } else {
                 infoFilterBarView
-                productCardList
-                    .animation(.standardDecelerate, value: viewModel.style)
+                if viewModel.isNoResults {
+                    noResultsView
+                } else {
+                    productCardList
+                        .animation(.standardDecelerate, value: viewModel.style)
+                }
             }
         }
         .animation(.standardDecelerate, value: viewModel.style)
@@ -139,6 +143,11 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
                 viewModel.didApplyFilters(filters, sort: sort?.rawValue)
             }
         }
+    }
+
+    private var noResultsView: some View {
+        Rectangle()
+            .fill(.clear)
     }
 
     private var gridStruct: [GridItem] {

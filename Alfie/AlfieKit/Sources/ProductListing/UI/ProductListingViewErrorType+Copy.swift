@@ -4,7 +4,7 @@ import SharedUI
 extension ProductListingViewErrorType {
     var title: String {
         switch self {
-        case .generic, .noResults:
+        case .generic:
             return L10n.Plp.ErrorView.title
 
         case .noConnection:
@@ -20,7 +20,7 @@ extension ProductListingViewErrorType {
 
     var message: String {
         switch self {
-        case .generic, .noResults:
+        case .generic:
             return L10n.Plp.ErrorView.message
 
         case .noConnection:

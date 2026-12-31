@@ -7,6 +7,9 @@ public protocol ProductListingViewModelProtocol: ObservableObject {
     var transientError: ProductListingTransientError? { get }
     // Pull-to-refresh draws its own spinner; a refresh re-sent from the Snackbar has none.
     var isRetryingRefresh: Bool { get }
+    // A first page or refresh that came back with zero products and no next page. Not a failure:
+    // `state.didFail` is false, the filter bar stays and there is no Retry.
+    var isNoResults: Bool { get }
     var isBrandListing: Bool { get }
     var products: [Product] { get }
     var wishlistContent: [SelectedProduct] { get }

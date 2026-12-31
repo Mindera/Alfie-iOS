@@ -9,7 +9,7 @@ final class FailureKindTests: XCTestCase {
         }
     }
 
-    func test_plp_shows_no_results_for_not_found_and_the_failure_kind_otherwise() {
+    func test_plp_shows_the_failure_kind() {
         for row in BFFFailureRow.all {
             XCTAssertEqual(ProductListingViewErrorType.from(error: row.error), row.plp, row.name)
         }

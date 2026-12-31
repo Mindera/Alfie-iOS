@@ -7,6 +7,8 @@ import SwiftUI
 // MARK: - ProductListingViewModel
 
 public final class ProductListingViewModel: ProductListingViewModelProtocol {
+    private struct MissingListingKey: Error {}
+
     private let dependencies: ProductListingDependencyContainer
     private let category: String?
     private let query: String?
@@ -58,6 +60,10 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
 
     public var showSearchButton: Bool {
         !(state.isLoadingFirstPage || mode == .searchResults)
+    }
+
+    public var isNoResults: Bool {
+        pager.isNoResults
     }
 
     public var isBrandListing: Bool {
@@ -230,7 +236,7 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
         transientError = nil
         publish(pager.state)
 
-        let result: Result<ProductListing?, Error>
+        let result: Result<ProductListing, Error>
         do {
             result = .success(try await fetchPage(after: ticket.cursor))
         } catch {
@@ -253,12 +259,11 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
     }
 
     /// Routes a page request to the right operation for the screen's mode: category
-    /// browsing hits `productList`, search results hit `searchProducts`. Returns nil when
-    /// the key required for the current mode is missing, which the pager commits as no results.
-    private func fetchPage(after: String?) async throws -> ProductListing? {
+    /// browsing hits `productList`, search results hit `searchProducts`.
+    private func fetchPage(after: String?) async throws -> ProductListing {
         switch mode {
         case .listing:
-            guard let collectionHandle = category else { return nil }
+            guard let collectionHandle = category else { throw MissingListingKey() }
             return try await dependencies.productListingService.productListPage(
                 collectionHandle: collectionHandle,
                 after: after,
@@ -267,7 +272,7 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
             )
 
         case .searchResults:
-            guard let searchTerm = isBrandListing ? "" : query else { return nil }
+            guard let searchTerm = isBrandListing ? "" : query else { throw MissingListingKey() }
             return try await dependencies.productListingService.searchPage(
                 searchTerm: searchTerm,
                 after: after,
