@@ -79,7 +79,10 @@ struct ProductListingPager {
         guard ticket.generation == generation, let inFlight else { return nil }
         let previousState = inFlight.previousState
 
-        if case .success(let page) = result, ticket.request != .nextPage, page.products.isEmpty, page.pagination.hasNextPage {
+        if case .success(let page) = result,
+            ticket.request != .nextPage,
+            page.products.isEmpty,
+            page.pagination.hasNextPage {
             pagination = page.pagination
             let nextTicket = Ticket(request: ticket.request, cursor: page.pagination.endCursor, generation: generation)
             return Commit(nextTicket: nextTicket)
