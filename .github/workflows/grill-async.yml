@@ -16,6 +16,7 @@ defaults:
 
 env:
   SKILL_REPO: Mindera/Alfie-Home
+  SKILL_REPO_SHA: c0b5c0d7b79d4f94379371a3a31b8b1be8e8c38b
   POSTING_LOGIN: khoinguyen-mindera
   CLAUDE_CODE_VERSION: 2.1.358
   DISABLE_AUTOUPDATER: "1"
@@ -94,13 +95,28 @@ jobs:
     env:
       BOARD_NUMBER: ${{ needs.gate.outputs.number }}
     steps:
-      - name: Clone main of the skill repo and of this repo, with no token
+      - name: Clone the skill repo at its pinned commit and main of this repo, with no token
         env:
           GIT_TERMINAL_PROMPT: "0"
+          SKILL_FOLDER: .agents/skills/grill-async
         run: |
-          git clone --quiet --depth 1 --branch main "https://github.com/$SKILL_REPO.git" "${SKILL_REPO#*/}"
+          stop() {
+            echo "::error::$1"
+            printf '### grill-async did not start\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          skills=${SKILL_REPO#*/}
+          [[ $SKILL_REPO_SHA =~ ^[0-9a-f]{40}$ ]] || stop "SKILL_REPO_SHA is not a full commit sha."
+          git init --quiet "$skills"
+          git -C "$skills" fetch --quiet --depth 1 "https://github.com/$SKILL_REPO.git" "$SKILL_REPO_SHA"
+          git -C "$skills" checkout --quiet --detach FETCH_HEAD
+          [ "$(git -C "$skills" rev-parse HEAD)" = "$SKILL_REPO_SHA" ] ||
+            stop "The checkout of $SKILL_REPO is not at the pinned $SKILL_REPO_SHA."
+          git -C "$skills" fetch --quiet --depth 1 "https://github.com/$SKILL_REPO.git" main
+          [ "$(git -C "$skills" rev-parse "HEAD:$SKILL_FOLDER")" = "$(git -C "$skills" rev-parse "FETCH_HEAD:$SKILL_FOLDER")" ] ||
+            stop "$SKILL_FOLDER on main of $SKILL_REPO differs from the pinned $SKILL_REPO_SHA, and board.sh refuses a folder that differs from main. Review the change, then bump SKILL_REPO_SHA in a pull request. Nothing was read or posted on a board."
           git clone --quiet --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" "${GITHUB_REPOSITORY#*/}"
-          echo "$SKILL_REPO main is at $(git -C "${SKILL_REPO#*/}" rev-parse HEAD)"
+          echo "$SKILL_REPO is at the pinned $SKILL_REPO_SHA"
           echo "$GITHUB_REPOSITORY main is at $(git -C "${GITHUB_REPOSITORY#*/}" rev-parse HEAD)"
 
       - name: Install Claude Code
@@ -147,10 +163,14 @@ jobs:
           esac
           [ "$4" = "$BOARD" ] ||
             refuse "This run works on $BOARD alone, named that way right after the command."
+          a_mention='^@[A-Za-z0-9-]{1,39}[,:]?[[:space:]]+[^[:space:]]'
           for argument in "$@"; do
             case $argument in
               --dev | --abandon | --agreements) refuse "$argument is the driver's to give, in the terminal." ;;
-              @*) refuse "No argument starts with @ in the job: pass the text itself, never a path, and reword a text that starts with @." ;;
+              @*)
+                { [[ $argument =~ $a_mention ]] && [ ! -e "${argument#@}" ] && [ ! -L "${argument#@}" ]; } ||
+                  refuse "An argument may start with @ only as @<login>, a space and more text: pass the text itself, never a path."
+                ;;
             esac
           done
           for token in "$PRIVATE_DIR"/*-token; do
@@ -174,8 +194,8 @@ jobs:
             This run is unattended, in a GitHub Actions job, on one board. Nobody can answer a question or approve
             a tool call, and the driver gave no arguments beside the board. Run the board script only as ./board
             from the working directory, with the arguments board.sh takes: nothing else posts, and a command that
-            needs approval is denied. There is no file-writing tool and ./board refuses an argument that starts
-            with @, so pass every text itself as an argument in single quotes, never as @<path>. Your last message
+            needs approval is denied. There is no file-writing tool and ./board refuses @<path>, so pass every
+            text itself as an argument in single quotes; one may open with @<login>, a space and more text. Your last message
             is published on a public page: make it the run report the skill asks for and nothing else.
         run: |
           umask 077
