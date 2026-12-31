@@ -1,0 +1,254 @@
+name: grill-async
+
+on:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: "The board: a discussion of this repo, as its number, its URL or Mindera/Alfie-iOS#<number>"
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SKILL_REPO: Mindera/Alfie-Home
+  SKILL_REPO_SHA: c0b5c0d7b79d4f94379371a3a31b8b1be8e8c38b
+  POSTING_LOGIN: khoinguyen-mindera
+  CLAUDE_CODE_VERSION: 2.1.358
+  DISABLE_AUTOUPDATER: "1"
+  SESSION_TOOLS: Read,Grep,Glob,Skill,Bash
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      discussions: read
+    outputs:
+      number: ${{ steps.board.outputs.number }}
+    steps:
+      - name: Stop a starter below write access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STARTER: ${{ github.triggering_actor }}
+        run: |
+          stop() {
+            echo "::error::$1"
+            printf '### grill-async did not start\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$STARTER/permission" --jq .permission) ||
+            stop "The starter's permission on $GITHUB_REPOSITORY could not be read. Nothing was read or posted on a board."
+          case $permission in
+            admin | write) echo "The starter has $permission access" ;;
+            *) stop "Starting a run takes write access on $GITHUB_REPOSITORY. Nothing was read or posted on a board." ;;
+          esac
+
+      - name: Refuse a board that is not a discussion of this repo
+        id: board
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOARD_INPUT: ${{ inputs.board }}
+          BOARD_QUERY: |
+            query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) { discussion(number: $number) { number } }
+            }
+        run: |
+          stop() {
+            echo "::error::$1"
+            printf '### grill-async did not start\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          a_number='^([1-9][0-9]{0,8})$'
+          a_url='^https://github\.com/([^/[:space:]]+/[^/[:space:]]+)/discussions/([1-9][0-9]{0,8})(#[A-Za-z0-9_-]*)?$'
+          a_reference='^([^/#[:space:]]+/[^/#[:space:]]+)#([1-9][0-9]{0,8})$'
+          shopt -s nocasematch
+          if [[ $BOARD_INPUT =~ $a_number ]]; then
+            repo=$GITHUB_REPOSITORY number=${BASH_REMATCH[1]}
+          elif [[ $BOARD_INPUT =~ $a_url || $BOARD_INPUT =~ $a_reference ]]; then
+            repo=${BASH_REMATCH[1]} number=${BASH_REMATCH[2]}
+          else
+            stop "The input is not a board. Give a discussion of $GITHUB_REPOSITORY as its number, its URL or $GITHUB_REPOSITORY#<number>, and nothing else."
+          fi
+          [[ $repo == "$GITHUB_REPOSITORY" ]] ||
+            stop "The job runs boards of $GITHUB_REPOSITORY only. A board on another repo runs in the terminal."
+          found=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -F number="$number" \
+            -f query="$BOARD_QUERY" --jq .data.repository.discussion.number) ||
+            stop "$GITHUB_REPOSITORY has no discussion #$number, or GitHub could not be reached to look."
+          [ "$found" = "$number" ] || stop "$GITHUB_REPOSITORY has no discussion #$number."
+          echo "The board is $GITHUB_REPOSITORY#$number"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+  round:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: grill-async
+    concurrency:
+      group: grill-async-${{ needs.gate.outputs.number }}
+      cancel-in-progress: false
+    permissions: {}
+    env:
+      BOARD_NUMBER: ${{ needs.gate.outputs.number }}
+    steps:
+      - name: Clone the skill repo at its pinned commit and main of this repo, with no token
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+          SKILL_FOLDER: .agents/skills/grill-async
+        run: |
+          stop() {
+            echo "::error::$1"
+            printf '### grill-async did not start\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          skills=${SKILL_REPO#*/}
+          [[ $SKILL_REPO_SHA =~ ^[0-9a-f]{40}$ ]] || stop "SKILL_REPO_SHA is not a full commit sha."
+          git init --quiet "$skills"
+          git -C "$skills" fetch --quiet "https://github.com/$SKILL_REPO.git" "+refs/heads/main:refs/remotes/origin/main"
+          git -C "$skills" fetch --quiet "https://github.com/$SKILL_REPO.git" "$SKILL_REPO_SHA"
+          git -C "$skills" checkout --quiet --detach FETCH_HEAD
+          [ "$(git -C "$skills" rev-parse HEAD)" = "$SKILL_REPO_SHA" ] ||
+            stop "The checkout of $SKILL_REPO is not at the pinned $SKILL_REPO_SHA."
+          git -C "$skills" merge-base --is-ancestor "$SKILL_REPO_SHA" origin/main ||
+            stop "The pinned $SKILL_REPO_SHA is not a commit of main of $SKILL_REPO. Nothing was read or posted on a board."
+          [ "$(git -C "$skills" rev-parse "HEAD:$SKILL_FOLDER")" = "$(git -C "$skills" rev-parse "origin/main:$SKILL_FOLDER")" ] ||
+            stop "$SKILL_FOLDER on main of $SKILL_REPO differs from the pinned $SKILL_REPO_SHA, and board.sh refuses a folder that differs from main. Review the change, then bump SKILL_REPO_SHA in a pull request. Nothing was read or posted on a board."
+          git clone --quiet --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY.git" "${GITHUB_REPOSITORY#*/}"
+          echo "$SKILL_REPO is at the pinned $SKILL_REPO_SHA"
+          echo "$GITHUB_REPOSITORY main is at $(git -C "${GITHUB_REPOSITORY#*/}" rev-parse HEAD)"
+          chmod -R a-w "$skills" "${GITHUB_REPOSITORY#*/}"
+
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Keep the posting token in a folder the agent's tools cannot read
+        env:
+          GH_TOKEN: ${{ secrets.GRILL_ASYNC_GITHUB_TOKEN }}
+        run: |
+          umask 077
+          login=$(gh api user --jq .login) || { echo "::error::GitHub refused the posting token"; exit 1; }
+          [ "$login" = "$POSTING_LOGIN" ] || { echo "::error::The posting token is not $POSTING_LOGIN's"; exit 1; }
+          mkdir "$RUNNER_TEMP/grill-async"
+          printf %s "$GH_TOKEN" > "$RUNNER_TEMP/grill-async/posting-token"
+          echo "PRIVATE_DIR=$RUNNER_TEMP/grill-async" >> "$GITHUB_ENV"
+
+      - name: Put the job's limits around the board script
+        run: |
+          cat > "$PRIVATE_DIR/session.jq" <<'CHECK'
+          [limit(1; inputs | select(.type == "system" and .subtype == "init"))][0]
+          | if . == null then error("the session has not started") else . end
+          | if (.tools | type) == "array" and (.mcp_servers | type) == "array" then . else error("the session's start does not list its tools and tool servers") end
+          | "Tools: \(.tools | join(", "))", "Tool servers: \(.mcp_servers | length)",
+            (if (.mcp_servers | length) == 0 and (.tools - ($allowed | split(",")) | length) == 0 then empty
+             else error("the session started with a tool server or a tool outside \($allowed)") end)
+          CHECK
+          {
+            printf '#!/usr/bin/env bash\n'
+            printf 'BOARD=%q\nSCRIPT=%q\nPRIVATE_DIR=%q\nSESSION_TOOLS=%q\n' "$GITHUB_REPOSITORY#$BOARD_NUMBER" \
+              "$PWD/${SKILL_REPO#*/}/.agents/skills/grill-async/board.sh" "$PRIVATE_DIR" "$SESSION_TOOLS"
+            cat <<'GUARD'
+          set -euo pipefail
+          refuse() {
+            echo "Refused in the GitHub job: $1 Nothing was read or posted." >&2
+            exit 2
+          }
+          run() {
+            exec env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-}" LC_ALL="${LC_ALL:-}" "$@"
+          }
+          [ "$*" != --help ] || run "$SCRIPT" --help
+          [ "${1:-}" = --stamp ] && [ $# -ge 4 ] ||
+            refuse "Call it as ./board --stamp <stamp> <command> $BOARD and the command's other arguments."
+          case $3 in
+            read | ask | fact | propose | settle | reask | reopen | withdraw | summary | context | finish) ;;
+            *) refuse "A run in the job takes no \"$3\": start, where and close stay in the terminal." ;;
+          esac
+          [ "$4" = "$BOARD" ] ||
+            refuse "This run works on $BOARD alone, named that way right after the command."
+          a_mention='^@[A-Za-z0-9-]{1,39}[,:]?[[:space:]]+[^[:space:]]'
+          for argument in "$@"; do
+            case $argument in
+              --dev | --abandon | --agreements) refuse "$argument is the driver's to give, in the terminal." ;;
+              @*)
+                { [[ $argument =~ $a_mention ]] && [ ! -e "${argument#@}" ] && [ ! -L "${argument#@}" ]; } ||
+                  refuse "An argument may start with @ only as @<login>, a space and more text: pass the text itself, never a path."
+                ;;
+            esac
+          done
+          for token in "$PRIVATE_DIR"/*-token; do
+            [[ "$*" != *"$(< "$token")"* ]] || refuse "An argument holds a credential of this run."
+          done
+          jq -rn --arg allowed "$SESSION_TOOLS" -f "$PRIVATE_DIR/session.jq" "$PRIVATE_DIR/stream.jsonl" > /dev/null 2>&1 ||
+            refuse "The session's start could not be read, or it shows a tool server or a tool outside $SESSION_TOOLS."
+          run GH_TOKEN="$(< "$PRIVATE_DIR/posting-token")" "$SCRIPT" "$@"
+          GUARD
+          } > board
+          chmod 555 board
+
+      - name: Run the round
+        id: agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+          CLAUDE_CODE_DISABLE_ARTIFACT: "1"
+          CALLS_ALLOWED: Skill(grill-async),Skill(grilling),Skill(domain-modeling),Bash(./board *)
+          JOB_NOTE: >-
+            This run is unattended, in a GitHub Actions job, on one board. Nobody can answer a question or approve
+            a tool call, and the driver gave no arguments beside the board. Run the board script only as ./board
+            from the working directory, with the arguments board.sh takes: nothing else posts, and a command that
+            needs approval is denied. There is no file-writing tool and ./board refuses @<path>, so pass every
+            text itself as an argument in single quotes; one may open with @<login>, a space and more text. Your last message
+            is published on a public page: make it the run report the skill asks for and nothing else.
+        run: |
+          umask 077
+          printf %s "$CLAUDE_CODE_OAUTH_TOKEN" > "$PRIVATE_DIR/model-token"
+          status=0
+          claude -p "/grill-async $GITHUB_REPOSITORY#$BOARD_NUMBER" --model opus \
+            --add-dir "${SKILL_REPO#*/}" --setting-sources project \
+            --strict-mcp-config --disallowedTools "mcp__*" "Read(/$PRIVATE_DIR/**)" "Read(//proc/**)" \
+            --tools "$SESSION_TOOLS" --allowedTools "$CALLS_ALLOWED" --permission-mode dontAsk \
+            --append-system-prompt "$JOB_NOTE" --no-session-persistence \
+            --output-format stream-json --verbose > "$PRIVATE_DIR/stream.jsonl" 2> "$PRIVATE_DIR/stderr.log" || status=$?
+          echo "The agent ended with status $status"
+          exit "$status"
+
+      - name: Show the session's tools and tool servers
+        if: ${{ !cancelled() && steps.agent.outcome != 'skipped' }}
+        run: jq -rn --arg allowed "$SESSION_TOOLS" -f "$PRIVATE_DIR/session.jq" "$PRIVATE_DIR/stream.jsonl"
+
+      - name: Put the run report on the summary page
+        if: ${{ always() }}
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          report=""
+          if [ -f "$PRIVATE_DIR/stream.jsonl" ]; then
+            report=$(jq -rs '[.[] | select(.type == "result")] | last
+              | select(.is_error == false and .subtype == "success") | .result // empty' "$PRIVATE_DIR/stream.jsonl") || report=""
+          fi
+          for token in "$PRIVATE_DIR"/*-token; do
+            [ -s "$token" ] || continue
+            if [[ $report == *"$(< "$token")"* ]]; then
+              report=""
+              JOB_STATUS="failure"
+              echo "::error::The run report held a credential of this run and was dropped"
+            fi
+            rm -f "$token"
+          done
+          if [ "$JOB_STATUS" = success ] && [ -n "$report" ]; then
+            printf '### grill-async run report\n\n%s\n' "$report" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            printf '### grill-async run failed\n\n'
+            printf 'The run on %s#%s did not end well. The board may not have moved: read it before starting another run.\n' \
+              "$GITHUB_REPOSITORY" "$BOARD_NUMBER"
+            [ -z "$report" ] || printf '\nThe run report it left:\n\n%s\n' "$report"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The run failed, or left no run report"
+          exit 1
