@@ -26,6 +26,10 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func test_search_results_no_results_title_quotes_the_search_term() {
+        XCTAssertEqual(L10n.Search.Screen.NoResultsView.term("zzz"), "No results found for \"zzz\"")
+    }
+
     func test_localizable_search_suggestions_with_args() {
         localizations.forEach { localization in
             let resources: [String] = [

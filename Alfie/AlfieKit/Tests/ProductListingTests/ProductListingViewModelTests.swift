@@ -428,6 +428,36 @@ final class ProductListingViewModelTests: XCTestCase {
         XCTAssertNil(sut.transientError)
     }
 
+    func test_no_results_copy_for_search_results_quotes_the_search_term() {
+        sut = makeSUT(searchText: "zzz", mode: .searchResults)
+
+        XCTAssertEqual(sut.noResultsTitle, "No results found for \"zzz\"")
+        XCTAssertEqual(sut.noResultsMessage, "Please check the spelling or try different words.")
+    }
+
+    func test_no_results_copy_for_search_results_keeps_the_search_term_under_a_refine_filter() {
+        sut = makeSUT(searchText: "zzz", mode: .searchResults)
+
+        sut.didApplyFilters(.init(minPrice: 40), sort: nil)
+
+        XCTAssertEqual(sut.noResultsTitle, "No results found for \"zzz\"")
+        XCTAssertEqual(sut.noResultsMessage, "Please check the spelling or try different words.")
+    }
+
+    func test_no_results_copy_for_a_category_is_no_products_found() {
+        sut = makeSUT(category: "clothing")
+
+        XCTAssertEqual(sut.noResultsTitle, "No products found")
+        XCTAssertEqual(sut.noResultsMessage, "There are no products to show right now.")
+    }
+
+    func test_no_results_copy_for_a_brand_listing_is_no_products_found() {
+        sut = makeSUT(brand: .fixture(key: "acme-key", name: "Acme"), mode: .searchResults)
+
+        XCTAssertEqual(sut.noResultsTitle, "No products found")
+        XCTAssertEqual(sut.noResultsMessage, "There are no products to show right now.")
+    }
+
     func test_fetch_first_page_rate_limited_returns_rate_limited_state() {
         sut = makeSUT(category: "clothing")
         mockProductListing.onProductListPageCalled = { _, _, _, _ in

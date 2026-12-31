@@ -368,6 +368,12 @@ public enum L10n {
       /// Couldn't load more products.
       public static let errorMessage = L10n.tr("L10n", "plp.next_page.error_message")
     }
+    public enum NoResults {
+      /// There are no products to show right now.
+      public static let message = L10n.tr("L10n", "plp.no_results.message")
+      /// No products found
+      public static let title = L10n.tr("L10n", "plp.no_results.title")
+    }
     public enum NumberOfResults {
       /// Plural format key: plp.number_of_results.message
       public static func message(_ p1: Int) -> String {
@@ -622,11 +628,9 @@ public enum L10n {
   public enum Search {
     public enum Screen {
       public enum NoResultsView {
-        /// View all brands sold at Alfie
-        public static let link = L10n.tr("L10n", "search.screen.no_results_view.link")
-        /// Please check that you have typed the word correctly or broaden your search term.
+        /// Please check the spelling or try different words.
         public static let message = L10n.tr("L10n", "search.screen.no_results_view.message")
-        /// We were unable to find any results for your search ‘%@’
+        /// No results found for "%@"
         public static func term(_ p1: Any) -> String {
           return L10n.tr("L10n", "search.screen.no_results_view.term", String(describing: p1))
         }
@@ -1019,6 +1023,8 @@ public extension L10n {
       case plpErrorViewServerErrorTitle = "plp.error_view.server_error.title"
       case plpListStyleOptionTitle = "plp.list_style.option.title"
       case plpNextPageErrorMessage = "plp.next_page.error_message"
+      case plpNoResultsMessage = "plp.no_results.message"
+      case plpNoResultsTitle = "plp.no_results.title"
       case plpNumberOfResultsMessage = "plp.number_of_results.message"
       case plpQuickFilterCottonLabel = "plp.quick_filter.cotton.label"
       case plpQuickFilterLinenLabel = "plp.quick_filter.linen.label"
@@ -1076,7 +1082,6 @@ public extension L10n {
       case scannerLookupFailedServerErrorMessage = "scanner.lookup_failed.server_error.message"
       case scannerNotFoundMessage = "scanner.not_found.message"
       case scannerUnrecognisedMessage = "scanner.unrecognised.message"
-      case searchScreenNoResultsViewLink = "search.screen.no_results_view.link"
       case searchScreenNoResultsViewMessage = "search.screen.no_results_view.message"
       case searchScreenNoResultsViewTerm = "search.screen.no_results_view.term"
       case searchScreenRecentSearchesHeaderTitle = "search.screen.recent_searches.header.title"

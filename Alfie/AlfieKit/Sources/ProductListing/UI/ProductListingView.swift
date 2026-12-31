@@ -146,8 +146,10 @@ public struct ProductListingView<ViewModel: ProductListingViewModelProtocol>: Vi
     }
 
     private var noResultsView: some View {
-        Rectangle()
-            .fill(.clear)
+        ErrorView(icon: nil, title: viewModel.noResultsTitle, message: viewModel.noResultsMessage)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, theme.sizing.spacingSpacingMd)
+            .padding(.top, theme.sizing.spacingSpacingXl)
     }
 
     private var gridStruct: [GridItem] {

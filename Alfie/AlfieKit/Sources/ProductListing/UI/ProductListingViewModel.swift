@@ -2,6 +2,7 @@ import Combine
 import Core
 import Foundation
 import Model
+import SharedUI
 import SwiftUI
 
 // MARK: - ProductListingViewModel
@@ -64,6 +65,15 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
 
     public var isNoResults: Bool {
         pager.isNoResults
+    }
+
+    public var noResultsTitle: String {
+        guard let noResultsSearchTerm else { return L10n.Plp.NoResults.title }
+        return L10n.Search.Screen.NoResultsView.term(noResultsSearchTerm)
+    }
+
+    public var noResultsMessage: String {
+        noResultsSearchTerm == nil ? L10n.Plp.NoResults.message : L10n.Search.Screen.NoResultsView.message
     }
 
     public var isBrandListing: Bool {
@@ -280,6 +290,10 @@ public final class ProductListingViewModel: ProductListingViewModelProtocol {
                 filters: searchFilters
             )
         }
+    }
+
+    private var noResultsSearchTerm: String? {
+        mode == .searchResults && !isBrandListing ? query : nil
     }
 
     private var searchFilters: ProductFilterInput? {

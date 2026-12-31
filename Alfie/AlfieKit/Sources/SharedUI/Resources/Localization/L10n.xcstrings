@@ -1083,6 +1083,28 @@
         }
       }
     },
+    "plp.no_results.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "There are no products to show right now."
+          }
+        }
+      }
+    },
+    "plp.no_results.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No products found"
+          }
+        }
+      }
+    },
     "plp.number_of_results.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1723,24 +1745,13 @@
         }
       }
     },
-    "search.screen.no_results_view.link" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View all brands sold at Alfie"
-          }
-        }
-      }
-    },
     "search.screen.no_results_view.message" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please check that you have typed the word correctly or broaden your search term."
+            "state" : "needs_review",
+            "value" : "Please check the spelling or try different words."
           }
         }
       }
@@ -1750,8 +1761,8 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "We were unable to find any results for your search ‘%@’"
+            "state" : "needs_review",
+            "value" : "No results found for \"%@\""
           }
         }
       }

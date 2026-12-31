@@ -10,6 +10,8 @@ public protocol ProductListingViewModelProtocol: ObservableObject {
     // A first page or refresh that came back with zero products and no next page. Not a failure:
     // `state.didFail` is false, the filter bar stays and there is no Retry.
     var isNoResults: Bool { get }
+    var noResultsTitle: String { get }
+    var noResultsMessage: String { get }
     var isBrandListing: Bool { get }
     var products: [Product] { get }
     var wishlistContent: [SelectedProduct] { get }
